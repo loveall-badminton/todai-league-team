@@ -64,7 +64,9 @@
 			class="z-50 min-w-32 overflow-hidden rounded-xl border border-border bg-white shadow-md"
 			sideOffset={4}
 		>
-			<Select.Viewport class="max-h-64 p-1">
+			<Select.Viewport
+				class="max-h-[min(16rem,var(--bits-select-content-available-height,16rem))] overflow-y-auto p-1"
+			>
 				{#each normalizedItems as item, index (`${item.value}-${index}`)}
 					<Select.Item
 						value={item.value}
