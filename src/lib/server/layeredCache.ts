@@ -15,7 +15,9 @@ import {
  * - 読み込み: エッジ → DO → compute(D1)
  * - 書き込み: compute 結果を DO(waitUntil)とエッジの両方へ
  * - 失効: notifyLiveBoard 等のブロードキャストが DO を通過する際、
- *   invalidateOn と交差するトピックのエントリが DO 側で即時削除される
+ *   invalidateOn と交差するトピックのエントリが DO 側で即時失効する。
+ *   スコア更新は試合単位で届くため、scopes(依存する試合)を申告したエントリは
+ *   その試合の更新でだけ失効する(申告しないエントリは全スコア更新で失効)
  *
  * エッジ層のミスは PoP ごとに独立して起きるが、DO 層が吸収するため
  * D1 への再計算は「失効イベント後の最初の1リクエスト」だけになる。
@@ -34,15 +36,18 @@ export type LayeredJsonCacheOptions<TSchema extends Schema> = JsonCacheOptions<T
 	doTtlMs?: number;
 };
 
+/** エントリが依存する対象(例: matchScope(id))。null は全体に依存 */
+export type CacheScopes = readonly string[] | null;
+
 const DoEntryHitSchema = v.object({
 	ok: v.literal(true),
 	data: v.unknown(),
-	epoch: v.number()
+	version: v.number()
 });
 
 const DoEntryMissSchema = v.object({
 	ok: v.literal(false),
-	epoch: v.number()
+	version: v.number()
 });
 
 export function createLayeredJsonCache<TSchema extends Schema>(
@@ -69,36 +74,42 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 	}
 
 	type DoGetResult =
-		| { hit: true; value: Output; epoch: number }
-		| { hit: false; epoch: number }
-		| { hit: false; epoch: null };
+		| { hit: true; value: Output; version: number }
+		| { hit: false; version: number }
+		| { hit: false; version: null };
 
 	async function getFromDo(key: string): Promise<DoGetResult> {
 		const stub = getLiveBoardStub();
-		if (!stub) return { hit: false, epoch: null };
+		if (!stub) return { hit: false, version: null };
 		try {
 			const res = await stub.fetch(`${DO_ENTRY_URL}?key=${encodeURIComponent(key)}`);
 			const raw = await res.json();
 			if (!res.ok) {
 				const miss = v.safeParse(DoEntryMissSchema, raw);
-				return { hit: false, epoch: miss.success ? miss.output.epoch : null };
+				return { hit: false, version: miss.success ? miss.output.version : null };
 			}
 			const body = v.safeParse(DoEntryHitSchema, raw);
-			if (!body.success) return { hit: false, epoch: null };
+			if (!body.success) return { hit: false, version: null };
 			const value = v.safeParse(options.schema, body.output.data);
 			return value.success
-				? { hit: true, value: value.output, epoch: body.output.epoch }
-				: { hit: false, epoch: body.output.epoch };
+				? { hit: true, value: value.output, version: body.output.version }
+				: { hit: false, version: body.output.version };
 		} catch {
-			return { hit: false, epoch: null };
+			return { hit: false, version: null };
 		}
 	}
 
 	// DO 層エントリ TTL のスキーマ上限(LiveBoard 側 CacheEntryPutSchema の maxValue)
 	const DO_TTL_MAX_MS = 300_000;
 
-	// epoch は GET 時点のものを渡す。計算中に失効が走っていた場合 DO 側が PUT を拒否する
-	function putToDo(key: string, value: Output, epoch: number, ttlMs: number): void {
+	// version は GET 時点のものを渡す。計算中に該当する失効が走っていた場合 DO 側が PUT を拒否する
+	function putToDo(
+		key: string,
+		value: Output,
+		version: number,
+		ttlMs: number,
+		scopes: CacheScopes
+	): void {
 		const stub = getLiveBoardStub();
 		if (!stub) return;
 		try {
@@ -111,7 +122,8 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 						data: value,
 						ttlMs,
 						topics: [...options.invalidateOn],
-						epoch
+						scopes: scopes === null ? null : [...scopes],
+						version
 					})
 				})
 				.then(() => undefined)
@@ -126,10 +138,16 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 		}
 	}
 
-	async function remember(
+	type RememberOptions = { ttlSecondsFor?: TtlSecondsFor<Output> };
+
+	/**
+	 * compute が値と一緒に依存対象(scopes)も返す版。値の中身だけでは依存する試合を
+	 * 決められない場合(例: まだ得点の無い試合を含む得点推移)に使う。
+	 */
+	async function rememberScoped(
 		input: CacheInput,
-		compute: () => Promise<Output>,
-		rememberOptions?: { ttlSecondsFor?: TtlSecondsFor<Output> }
+		compute: () => Promise<{ value: Output; scopes: CacheScopes }>,
+		rememberOptions?: RememberOptions
 	): Promise<Output> {
 		const cached = await edge.get(input);
 		if (cached.ok && cached.hit) return cached.value;
@@ -143,16 +161,32 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 			return fromDo.value;
 		}
 
-		const fresh = await compute();
+		const { value: fresh, scopes } = await compute();
 		const ttlSeconds = ttlFor(fresh);
-		// epoch が取れなかった場合(DO 不達など)は古さを検証できないため DO には書かない
-		if (fromDo.epoch !== null) {
+		// version が取れなかった場合(DO 不達など)は古さを検証できないため DO には書かない
+		if (fromDo.version !== null) {
 			const doTtl = ttlSeconds !== undefined ? Math.min(ttlSeconds * 1000, DO_TTL_MAX_MS) : doTtlMs;
-			putToDo(key, fresh, fromDo.epoch, doTtl);
+			putToDo(key, fresh, fromDo.version, doTtl, scopes);
 		}
 		await edge.set(fresh, { ...input, ttlSeconds });
 		return fresh;
 	}
 
-	return { ...edge, remember };
+	async function remember(
+		input: CacheInput,
+		compute: () => Promise<Output>,
+		rememberOptions?: RememberOptions & { scopesFor?: (value: Output) => CacheScopes }
+	): Promise<Output> {
+		const scopesFor = rememberOptions?.scopesFor;
+		return rememberScoped(
+			input,
+			async () => {
+				const value = await compute();
+				return { value, scopes: scopesFor ? scopesFor(value) : null };
+			},
+			rememberOptions
+		);
+	}
+
+	return { ...edge, remember, rememberScoped };
 }

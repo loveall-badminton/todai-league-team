@@ -18,7 +18,12 @@ vi.mock('$lib/server/repositories/tokyoLeagueRepository', () => ({
 	listTies: mockListTies
 }));
 
-import { getScheduleTieData, getScoreProgressionForTie, getStandingsData } from './livePageService';
+import {
+	getScheduleTieData,
+	getScoreProgressionForTie,
+	getScoreProgressionWithRubbersForTie,
+	getStandingsData
+} from './livePageService';
 
 type LivePageDb = {
 	select: (fields?: object) => {
@@ -234,6 +239,29 @@ describe('livePageService', () => {
 			{ gameNo: 1, scoreA: 1, scoreB: 0 },
 			{ gameNo: 1, scoreA: 1, scoreB: 1 }
 		]);
+	});
+
+	test('getScoreProgressionWithRubbersForTie returns every rubber, including unassigned ones', async () => {
+		const tieRubbers = [
+			{ id: 'rubber-1', matchId: 'match-1' },
+			{ id: 'rubber-2', matchId: null }
+		];
+		mockGetRequestDb.mockReturnValue(createScoreProgressionDb(tieRubbers, []));
+
+		const result = await getScoreProgressionWithRubbersForTie('tie-1');
+
+		expect(result.rubbers).toEqual(tieRubbers);
+		expect(result.progression).toEqual({ byMatchId: {}, eventsByMatchId: {} });
+	});
+
+	test('getScoreProgressionWithRubbersForTie skips the event query when no match is assigned', async () => {
+		const select = vi.fn(() => createSelectChain([{ id: 'rubber-1', matchId: null }], true));
+		mockGetRequestDb.mockReturnValue({ select } as unknown as LivePageDb);
+
+		const result = await getScoreProgressionWithRubbersForTie('tie-1');
+
+		expect(select).toHaveBeenCalledTimes(1);
+		expect(result.progression).toEqual({ byMatchId: {}, eventsByMatchId: {} });
 	});
 
 	test('getScheduleTieData returns null when tie is not found', async () => {

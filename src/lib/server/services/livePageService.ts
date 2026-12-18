@@ -3,7 +3,7 @@ import { rubbers, scoreEvents } from '$lib/server/db/schema';
 import { listTeams, listTies } from '$lib/server/repositories/tokyoLeagueRepository';
 import { calculateAllGroupStandings } from '$lib/server/services/standingService';
 import type { GroupStanding } from '$lib/server/services/standingService';
-import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { buildProgressionFromEvents, type ProgressionEvent } from '$lib/utils/scoreProgression';
 
 type ScheduleTieRow = Awaited<ReturnType<typeof listTies>>[number];
@@ -149,20 +149,29 @@ export async function getStandingsData() {
 export type StandingsData = Awaited<ReturnType<typeof getStandingsData>>;
 
 export async function getScoreProgressionForTie(tieId: string) {
+	return (await getScoreProgressionWithRubbersForTie(tieId)).progression;
+}
+
+/**
+ * 得点推移と、その tie の全ルバーの matchId(未割り当ては null)を返す。
+ * 得点推移には得点のある試合しか含まれないため、キャッシュの依存対象は
+ * ルバー側から決める必要がある(cacheScopes.matchScopesForRubbers)。
+ */
+export async function getScoreProgressionWithRubbersForTie(tieId: string) {
 	const db = getRequestDb();
-	const activeRubbers = await db
+	const tieRubbers = await db
 		.select({ id: rubbers.id, matchId: rubbers.matchId })
 		.from(rubbers)
-		.where(and(eq(rubbers.tieId, tieId), isNotNull(rubbers.matchId)));
+		.where(eq(rubbers.tieId, tieId));
 
-	if (!activeRubbers.length) return EMPTY_PROGRESSION;
+	const matchIds = tieRubbers.flatMap((r) => (r.matchId ? [r.matchId] : []));
+	if (!matchIds.length) return { progression: EMPTY_PROGRESSION, rubbers: tieRubbers };
 
-	const matchIds = activeRubbers.flatMap((r) => (r.matchId ? [r.matchId] : []));
 	const rows = await db
 		.select(PROGRESSION_EVENT_COLUMNS)
 		.from(scoreEvents)
 		.where(inArray(scoreEvents.matchId, matchIds))
 		.orderBy(asc(scoreEvents.matchId), asc(scoreEvents.seqNo));
 
-	return buildProgressionData(rows);
+	return { progression: buildProgressionData(rows), rubbers: tieRubbers };
 }

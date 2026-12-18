@@ -24,7 +24,9 @@ function createCache() {
 function setupEvent(params: { doResponse?: Response | null; fetchSpy?: ReturnType<typeof vi.fn> }) {
 	const fetchSpy =
 		params.fetchSpy ??
-		vi.fn(async () => params.doResponse ?? Response.json({ ok: false, epoch: 5 }, { status: 404 }));
+		vi.fn(
+			async () => params.doResponse ?? Response.json({ ok: false, version: 5 }, { status: 404 })
+		);
 	const waitUntil = vi.fn();
 	mockGetRequestEvent.mockReturnValue({
 		url: new URL('https://example.com/'),
@@ -45,7 +47,7 @@ describe('createLayeredJsonCache', () => {
 
 	test('returns DO-cached value without recomputing', async () => {
 		const { fetchSpy } = setupEvent({
-			doResponse: Response.json({ ok: true, data: { value: 42 }, epoch: 5 })
+			doResponse: Response.json({ ok: true, data: { value: 42 }, version: 5 })
 		});
 		const compute = vi.fn(async () => ({ value: 0 }));
 
@@ -73,15 +75,20 @@ describe('createLayeredJsonCache', () => {
 			key: string;
 			data: unknown;
 			topics: string[];
-			epoch: number;
+			version: number;
 		};
-		expect(body).toMatchObject({ data: { value: 7 }, topics: ['score'], epoch: 5 });
+		expect(body).toMatchObject({
+			data: { value: 7 },
+			topics: ['score'],
+			scopes: null,
+			version: 5
+		});
 		expect(body.key).toContain('test-cache');
 		expect(body.key).toContain('/a');
 	});
 
 	test('recomputes when DO returns schema-invalid data', async () => {
-		setupEvent({ doResponse: Response.json({ ok: true, data: { value: 'broken' }, epoch: 5 }) });
+		setupEvent({ doResponse: Response.json({ ok: true, data: { value: 'broken' }, version: 5 }) });
 		const compute = vi.fn(async () => ({ value: 1 }));
 
 		const result = await createCache().remember({ parts: ['a'] }, compute);
@@ -104,7 +111,7 @@ describe('createLayeredJsonCache', () => {
 		expect(compute).toHaveBeenCalledTimes(1);
 	});
 
-	test('skips the DO write when no epoch could be obtained', async () => {
+	test('skips the DO write when no version could be obtained', async () => {
 		const fetchSpy = vi.fn(async () => Response.json({ unexpected: true }, { status: 404 }));
 		setupEvent({ fetchSpy });
 		const compute = vi.fn(async () => ({ value: 5 }));
@@ -130,4 +137,30 @@ describe('createLayeredJsonCache', () => {
 		expect(result).toEqual({ value: 9 });
 		expect(compute).toHaveBeenCalledTimes(1);
 	});
+
+	test('sends the scopes declared by scopesFor with the DO write', async () => {
+		const { fetchSpy } = setupEvent({});
+		await createCache().remember({ parts: ['a'] }, async () => ({ value: 7 }), {
+			scopesFor: (value) => [`match:m${value.value}`]
+		});
+		expect(putBody(fetchSpy)).toMatchObject({ scopes: ['match:m7'], version: 5 });
+	});
+
+	test('rememberScoped caches the value and sends the scopes returned by compute', async () => {
+		const { fetchSpy } = setupEvent({});
+		const result = await createCache().rememberScoped({ parts: ['a'] }, async () => ({
+			value: { value: 2 },
+			scopes: ['match:x']
+		}));
+		expect(result).toEqual({ value: 2 });
+		expect(putBody(fetchSpy)).toMatchObject({ data: { value: 2 }, scopes: ['match:x'] });
+	});
 });
+
+function putBody(fetchSpy: ReturnType<typeof vi.fn>) {
+	const putCall = fetchSpy.mock.calls.find(
+		(call: unknown[]) => (call[1] as RequestInit | undefined)?.method === 'PUT'
+	);
+	expect(putCall).toBeDefined();
+	return JSON.parse(String((putCall![1] as RequestInit).body)) as Record<string, unknown>;
+}

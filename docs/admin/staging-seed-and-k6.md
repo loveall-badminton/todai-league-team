@@ -178,6 +178,18 @@ npx tsx scripts/seed-staging-data.ts --local --persist-to=.wrangler/loadtest-sta
 k6 run load-tests/liveboard.js -e BASE_URL=http://localhost:4175 -e VIEWERS=20 -e REFEREE_COUNT=5 -e DURATION=1m -e RAMP=10s -e STORM_AT=40s -e VIEWER_ACCOUNT_COUNT=3
 ```
 
+### キャッシュ整合性チェック(`cache-consistency.js`)
+
+負荷ではなく正しさの確認用。1VU で「得点 → 得点 → 取り消し」を繰り返し、観戦者向けの対抗戦詳細・得点推移が最新の値に追従するか、一度最新になった後に古い値へ戻らないか、無関係な対抗戦の表示が変わらないかを確かめる。LiveBoard のキャッシュ(`src/parties/entryCacheStore.ts`)を変更したら流す。
+
+```bash
+k6 run load-tests/cache-consistency.js -e BASE_URL=http://localhost:4175
+```
+
+- `ROUNDS`(既定 30)、`FRESH_DEADLINE_MS`(既定 2000)で回数と「最新になるまでの許容時間」を変えられる。
+- ローカル(localhost)ではエッジキャッシュが無効なので、DO 層(L2)の失効だけを検証できる。
+- ステージング等の `*.workers.dev` ではエッジキャッシュ(L1)が効くため、得点直後の再取得は TTL(対抗戦詳細 10 秒・得点推移 30 秒)まで古い値が返り得る。観戦画面は WebSocket の得点データを直接反映するので表示上は追従するが、この検証は既定の 2 秒では失敗する。
+
 ### 管理者認証情報のカスタマイズ
 
 ```bash
