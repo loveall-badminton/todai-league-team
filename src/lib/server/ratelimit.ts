@@ -17,8 +17,9 @@ export const API_RATE_LIMIT: RateLimitConfig = {
 	maxTokens: 60
 };
 
+// 会場では観客・関係者が同じ Wi-Fi(同一 IP)からログインするため、IP 単位で 30 回/分まで許容する
 export const AUTH_RATE_LIMIT: RateLimitConfig = {
-	maxTokens: 10
+	maxTokens: 30
 };
 
 const WINDOW_MS = 60_000;
