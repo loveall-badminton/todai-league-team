@@ -3,7 +3,8 @@ import * as v from 'valibot';
 import { createLayeredJsonCache } from '$lib/server/layeredCache';
 import { CACHE_TTL, ScoreProgressionDataSchema, TiePageDataSchema } from '$lib/server/cacheSchemas';
 import { getTiePageData } from '$lib/server/services/liveBoardService';
-import { getScoreProgressionForTie } from '$lib/server/services/livePageService';
+import { getScoreProgressionWithRubbersForTie } from '$lib/server/services/livePageService';
+import { matchScopesForRubbers } from '$lib/realtime/cacheScopes';
 
 // 存在しない tie の null も含めてキャッシュし、ヒット時に D1 を触らないようにする
 const tieDetailCache = createLayeredJsonCache({
@@ -33,12 +34,18 @@ const settledTieTtl = (data: { tie: { status: string } } | null) =>
 		? SETTLED_TIE_TTL_SECONDS
 		: undefined;
 
+// スコア更新は試合単位で届くため、この tie の試合のスコアが変わったときだけ失効させる
+// (以前は他の対抗戦の1点でも全部失効していた)。ルバーの試合が未確定なら全体依存のまま。
 export const getTieDetail = query(v.string(), async (tieId) => {
 	return tieDetailCache.remember({ parts: [tieId] }, () => getTiePageData(tieId), {
-		ttlSecondsFor: settledTieTtl
+		ttlSecondsFor: settledTieTtl,
+		scopesFor: (data) => (data ? matchScopesForRubbers(data.rubbers) : null)
 	});
 });
 
 export const getTieProgression = query(v.string(), async (tieId) => {
-	return progressionCache.remember({ parts: [tieId] }, () => getScoreProgressionForTie(tieId));
+	return progressionCache.rememberScoped({ parts: [tieId] }, async () => {
+		const { progression, rubbers } = await getScoreProgressionWithRubbersForTie(tieId);
+		return { value: progression, scopes: matchScopesForRubbers(rubbers) };
+	});
 });

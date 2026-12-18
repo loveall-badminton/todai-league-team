@@ -116,6 +116,80 @@ k6 run load-tests/combined.js -e BASE_URL=https://todai-league-staging.qwg2pfmvz
 - `live_viewers`: 500VUまでランプアップ、`/live` をポーリング
 - `referees`: 50VUまでランプアップ、ラリースコアをポスト
 
+## 耐久テスト(LiveBoard / タイムアウト)
+
+2026 年 7 月 5 日の本番障害(504 が全体の 27%、LiveBoard への負荷集中)を踏まえた長時間テストです。人数は上の負荷テストと同じ(視聴者 500・審判 50)を「最低限耐えるべきライン」とし、既定で 30 分間かけ続けます。
+
+| スクリプト                | 見るもの                                                                                                                                                                                          |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `load-tests/liveboard.js` | 視聴者が `live-board` チャンネルに WebSocket を張り続け(20 秒ごとの ping、スマホ復帰・再読み込み相当の張り直し、resync)、中盤に一斉再接続(Wi-Fi 瞬断想定)を起こす。配信遅延・接続失敗・切断を測る |
+| `load-tests/timeout.js`   | WebSocket が死んでポーリングに落ちた最悪ケース。視聴者が 15 秒ごとに remote query を叩き、審判が得点し続ける(=キャッシュ失効が起き続ける)中で 504 / 5xx / タイムアウト / 応答時間を測る           |
+
+どちらも審判は実際の審判画面と同じ `rallyWonCommand` / `undoCommand` を叩き、「10 回得点 → 10 回 undo」を繰り返して試合を 0-0〜5-5 に留めます(試合が終わらないので長時間回せる)。
+
+### 実行
+
+```bash
+# ステージングに対して 30 分(既定)
+k6 run load-tests/liveboard.js -e BASE_URL=https://todai-league-staging.qwg2pfmvzk.workers.dev
+k6 run load-tests/timeout.js -e BASE_URL=https://todai-league-staging.qwg2pfmvzk.workers.dev
+
+# 時間や人数を変える
+k6 run load-tests/timeout.js -e BASE_URL=... -e DURATION=60m -e VIEWERS=500 -e REFEREE_COUNT=50
+```
+
+主な環境変数:
+
+| 変数                            | 既定        | 内容                                                   |
+| ------------------------------- | ----------- | ------------------------------------------------------ |
+| `DURATION` / `RAMP`             | `30m`/`2m`  | 定常負荷の時間 / 立ち上げ時間                          |
+| `VIEWERS` / `REFEREE_COUNT`     | `500`/`50`  | 視聴者数 / 審判数                                      |
+| `VIEWER_ACCOUNT_COUNT`          | `10`        | 視聴者が使い回すセッション数(下記の注意参照)           |
+| `STORM` / `STORM_AT`            | 有効/`10m`  | liveboard.js の一斉再接続。`STORM=0` で無効            |
+| `HOLD_MIN_SEC` / `HOLD_MAX_SEC` | `120`/`480` | liveboard.js で 1 接続を保持する秒数                   |
+| `POLLS_PER_VISIT`               | `8`         | timeout.js で 1 回ページを開いてからポーリングする回数 |
+| `RALLY_INTERVAL_MIN` / `_MAX`   | `0.2`/`0.5` | 審判の入力間隔(秒)。実際より速いストレス値             |
+
+### 合否の目安(thresholds)
+
+- 504・5xx・429・k6 側タイムアウト・remote 関数のエラーが **0 件**
+- WebSocket: 接続成功率 > 99%、想定外の切断 < 1%、`hello` 未着 0 件、配信遅延 p95 < 2 秒
+- 応答時間: 得点入力 p95 < 1 秒、query p95 < 1.5 秒・最大 15 秒未満、ページ p95 < 2 秒
+- サーバーエラー率が 20% を超えたら 1 分後に自動で打ち切る(壊れた状態で課金だけ進むのを防ぐ)
+
+### 注意
+
+- **テストの前後にシードし直す**。途中で止めると得点 → undo のサイクルが中断し、試合が 1-0 などで残る。
+- **視聴者アカウントは少数を使い回す**。ログイン系は IP あたり 30 回/分の制限があるため、setup は 2.2 秒間隔でログインする(10 アカウントで約 1 分)。作れなかった場合は前提が崩れるのでテストを中止する。
+- remote 関数は失敗しても HTTP 200 を返す(得点入力は `{error}` を含む結果を返す)ため、ステータスコードではなくボディで成否を判定している。
+- `ws_update_latency` はサーバー時刻(`updated.at`)との差なので、k6 を動かす PC の時計ずれを含む。
+- 504 や LiveBoard の詰まりはローカルの wrangler dev では再現しない。本番相当の確認はステージングで行う(Workers Paid plan の従量課金が発生する)。
+- 審判の得点は `score` トピックだけを配信するため、`/live` 視聴者の再取得(schedule 更新)はほとんど起きない。試合終了に伴う一斉再取得は再現していない。
+
+### ローカルでの動作確認
+
+本番相当の負荷は測れないが、スクリプトの動作確認はローカルでできる。
+
+```bash
+pnpm build
+npx wrangler dev --port 4175 --persist-to .wrangler/loadtest-state   # 別ターミナル
+npx wrangler d1 migrations apply todai-league --local --persist-to .wrangler/loadtest-state
+npx tsx scripts/seed-staging-data.ts --local --persist-to=.wrangler/loadtest-state --base-url=http://localhost:4175
+k6 run load-tests/liveboard.js -e BASE_URL=http://localhost:4175 -e VIEWERS=20 -e REFEREE_COUNT=5 -e DURATION=1m -e RAMP=10s -e STORM_AT=40s -e VIEWER_ACCOUNT_COUNT=3
+```
+
+### キャッシュ整合性チェック(`cache-consistency.js`)
+
+負荷ではなく正しさの確認用。1VU で「得点 → 得点 → 取り消し」を繰り返し、観戦者向けの対抗戦詳細・得点推移が最新の値に追従するか、一度最新になった後に古い値へ戻らないか、無関係な対抗戦の表示が変わらないかを確かめる。LiveBoard のキャッシュ(`src/parties/entryCacheStore.ts`)を変更したら流す。
+
+```bash
+k6 run load-tests/cache-consistency.js -e BASE_URL=http://localhost:4175
+```
+
+- `ROUNDS`(既定 30)、`FRESH_DEADLINE_MS`(既定 2000)で回数と「最新になるまでの許容時間」を変えられる。
+- ローカル(localhost)ではエッジキャッシュが無効なので、DO 層(L2)の失効だけを検証できる。
+- ステージング等の `*.workers.dev` ではエッジキャッシュ(L1)が効くため、得点直後の再取得は TTL(対抗戦詳細 10 秒・得点推移 30 秒)まで古い値が返り得る。観戦画面は WebSocket の得点データを直接反映するので表示上は追従するが、この検証は既定の 2 秒では失敗する。
+
 ### 管理者認証情報のカスタマイズ
 
 ```bash

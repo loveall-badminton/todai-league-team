@@ -12,6 +12,9 @@
  * Usage:
  *   npx tsx scripts/seed-staging-data.ts --db=todai-league-staging --base-url=https://...
  *
+ *   # ローカルの wrangler dev(wrangler.jsonc / ローカル D1)に投入する場合
+ *   npx tsx scripts/seed-staging-data.ts --local --persist-to=.wrangler/loadtest-state --base-url=http://localhost:4175
+ *
  * Prerequisites:
  *   - D1 database already created (wrangler d1 create ...)
  *   - wrangler.jsonc points to the correct DB
@@ -29,7 +32,15 @@ const __dirname = resolve(__filename, '..');
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
-const DB_NAME = process.argv.find((a) => a.startsWith('--db='))?.slice(5) ?? 'todai-league-staging';
+const LOCAL = process.argv.includes('--local');
+const PERSIST_TO = process.argv.find((a) => a.startsWith('--persist-to='))?.slice(13);
+const DB_NAME =
+	process.argv.find((a) => a.startsWith('--db='))?.slice(5) ??
+	(LOCAL ? 'todai-league' : 'todai-league-staging');
+// wrangler に渡す接続先(ステージングはリモート D1、--local はローカル D1)
+const WRANGLER_TARGET = LOCAL
+	? `-c wrangler.jsonc --local${PERSIST_TO ? ` --persist-to=${PERSIST_TO}` : ''}`
+	: '-c wrangler.staging.jsonc --remote';
 const BASE_URL =
 	process.argv.find((a) => a.startsWith('--base-url='))?.slice(11) ?? process.env.BASE_URL;
 if (!BASE_URL) {
@@ -85,7 +96,7 @@ for (let ti = 0; ti < TIE_COUNT; ti++) {
 const MATCHES_PER_TIE = RUBBER_CODES.length;
 
 function d1(sql: string) {
-	const cmd = `npx wrangler d1 execute ${DB_NAME} -c wrangler.staging.jsonc --remote --command="${sql.replace(/"/g, '\\"')}"`;
+	const cmd = `npx wrangler d1 execute ${DB_NAME} ${WRANGLER_TARGET} --command="${sql.replace(/"/g, '\\"')}"`;
 	try {
 		execSync(cmd, { stdio: 'pipe', timeout: 60_000 } satisfies ExecSyncOptions);
 	} catch (e: unknown) {
@@ -96,7 +107,7 @@ function d1(sql: string) {
 }
 
 function d1File(sqlFile: string) {
-	const cmd = `npx wrangler d1 execute ${DB_NAME} -c wrangler.staging.jsonc --remote --file="${sqlFile}"`;
+	const cmd = `npx wrangler d1 execute ${DB_NAME} ${WRANGLER_TARGET} --file="${sqlFile}"`;
 	try {
 		execSync(cmd, { stdio: 'inherit', timeout: 120_000 } satisfies ExecSyncOptions);
 	} catch (e: unknown) {
@@ -131,6 +142,9 @@ function seedSql(): string {
 	lines.push(`DELETE FROM match_side_players;`);
 	lines.push(`DELETE FROM match_sides;`);
 	lines.push(`DELETE FROM officiating_assignments;`);
+	// matches.rubber_id → rubbers は実 DB 上 ON DELETE NO ACTION で、D1 のトランザクション内では
+	// PRAGMA foreign_keys=OFF も効かないため、再シード時は先に参照を外す
+	lines.push(`UPDATE matches SET rubber_id = NULL;`);
 	lines.push(`DELETE FROM rubbers;`);
 	lines.push(`DELETE FROM matches;`);
 	lines.push(`DELETE FROM ties;`);
@@ -317,7 +331,7 @@ function seedSql(): string {
 			`INSERT INTO match_snapshots (match_id, seq_no, state_json, updated_at) VALUES ('${md.matchId}', 0, '${escapedJson}', '${now}');`
 		);
 		lines.push(
-			`INSERT INTO match_service_states (match_id, seq_no, game_no, serving_side, server_player_id, receiver_player_id, server_position, receiver_position, service_side, service_number, is_first_servers_game, service_over, updated_at) VALUES ('${md.matchId}', 0, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 0, '${now}');`
+			`INSERT INTO match_service_states (match_id, game_no, serving_side, service_court, server_player_id, receiver_player_id, court_assignments_json, updated_at) VALUES ('${md.matchId}', 1, NULL, NULL, NULL, NULL, '{}', '${now}');`
 		);
 	}
 
@@ -440,7 +454,8 @@ async function ensureAdmin(): Promise<string> {
 	}
 
 	console.log('[SEED] Admin session obtained');
-	return match[1];
+	// http(ローカル)では __Secure- なしの Cookie 名になるため、返ってきた名前ごと使う
+	return match[0];
 }
 
 // ── 3. Start all matches ────────────────────────────────────────────────────
@@ -451,9 +466,8 @@ interface MatchAssignment {
 	receiverPlayerId: string;
 }
 
-async function startMatches(token: string): Promise<MatchAssignment[]> {
+async function startMatches(cookie: string): Promise<MatchAssignment[]> {
 	const assignments: MatchAssignment[] = [];
-	const cookie = `__Secure-better-auth.session_token=${token}`;
 
 	matchIdx = 0;
 	for (let ti = 0; ti < TIE_COUNT; ti++) {
@@ -504,7 +518,7 @@ async function main() {
 	// 1. Run migrations
 	console.log('[SEED] Running D1 migrations...');
 	try {
-		execSync(`npx wrangler d1 migrations apply ${DB_NAME} -c wrangler.staging.jsonc --remote`, {
+		execSync(`npx wrangler d1 migrations apply ${DB_NAME} ${WRANGLER_TARGET}`, {
 			stdio: 'inherit',
 			timeout: 120_000
 		} satisfies ExecSyncOptions);
@@ -521,11 +535,11 @@ async function main() {
 	console.log('[SEED] Static data seeded');
 
 	// 3. Ensure admin user
-	const token = await ensureAdmin();
+	const adminCookie = await ensureAdmin();
 
 	// 4. Start matches
 	console.log('[SEED] Starting matches...');
-	const assignments = await startMatches(token);
+	const assignments = await startMatches(adminCookie);
 
 	// 5. Write match assignments for k6
 	const outPath = resolve(__dirname, '..', 'load-tests', 'match-assignments.json');

@@ -28,6 +28,7 @@
 		{
 			"binding": "DB",
 			"database_name": "todai-league-staging",
+			"database_id": "7deaf164-bd24-4d18-bae2-52d548ef07ac",
 			"migrations_dir": "drizzle"
 		}
 	],
