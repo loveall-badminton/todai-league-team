@@ -70,16 +70,19 @@ const scenarios = {
 		],
 		gracefulRampDown: '30s',
 		gracefulStop: '30s'
-	},
-	referees: {
+	}
+};
+// REFEREE_COUNT=0 で審判なし(別プロセスで観戦者1人分だけ計測する用途など)
+if (REFEREE_COUNT > 0) {
+	scenarios.referees = {
 		executor: 'constant-vus',
 		exec: 'referee',
 		vus: REFEREE_COUNT,
 		duration: DURATION,
 		startTime: RAMP,
 		gracefulStop: '30s'
-	}
-};
+	};
+}
 if (STORM) {
 	scenarios.reconnect_storm = {
 		executor: 'per-vu-iterations',
