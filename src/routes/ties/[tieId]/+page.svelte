@@ -380,15 +380,15 @@
 	{/if}
 </Card>
 
-<!-- Steps 1-2: Lineup panels -->
-{#if currentStep <= 2}
+<!-- Steps 1-3: Lineup panels -->
+{#if currentStep <= 3}
 	<!-- Per-team lineup panels -->
 	<div class="grid gap-5 lg:grid-cols-2">
 		{@render lineupPanel('A', teamA, tie.teamAId)}
 		{@render lineupPanel('B', teamB, tie.teamBId)}
 	</div>
 
-	<!-- Steps 3+: Rubber results -->
+	<!-- Steps 4+: Rubber results -->
 {:else}
 	{#snippet rubberExtraHead()}
 		<th class="w-24 px-4 py-3 text-left text-xs font-medium text-muted">状態</th>
