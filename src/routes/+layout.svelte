@@ -173,7 +173,7 @@
 		{/if}
 		<nav class="flex flex-col gap-0.5 p-3">
 			{#each visibleNavItems as item (item.href)}
-				{@const Icon = item.icon}
+				{const Icon = $derived(item.icon)}
 				<a
 					href={item.href}
 					onclick={closeDrawer}
@@ -212,7 +212,7 @@
 			{/if}
 			<nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
 				{#each visibleNavItems as item (item.href)}
-					{@const Icon = item.icon}
+					{const Icon = $derived(item.icon)}
 					<a
 						href={item.href}
 						class={cn(

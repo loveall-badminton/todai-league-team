@@ -175,7 +175,7 @@
 		</div>
 		<DragOverlay dropAnimation={null}>
 			{#snippet children(draggable)}
-				{@const tie = allTies.find((t) => t.id === String(draggable.id))}
+				{const tie = $derived(allTies.find((t) => t.id === String(draggable.id)))}
 				{#if tie}
 					<div
 						class="overflow-hidden rounded-xl border border-border bg-white opacity-95 shadow-xl"

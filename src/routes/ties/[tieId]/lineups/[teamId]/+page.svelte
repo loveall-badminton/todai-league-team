@@ -188,7 +188,7 @@
 		</div>
 		<div class="divide-y divide-zinc-100">
 			{#each RUBBER_DEFINITIONS as rubber (rubber.code)}
-				{@const item = data.items.find((i: Item) => i.rubberCode === rubber.code)}
+				{const item = $derived(data.items.find((i: Item) => i.rubberCode === rubber.code))}
 				<div class="grid grid-cols-[8rem_1fr] gap-3 px-5 py-3.5">
 					<p class="pt-0.5 text-xs font-medium text-muted-foreground">{rubberLabel(rubber.code)}</p>
 					<div class="space-y-0.5">

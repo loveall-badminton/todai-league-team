@@ -192,6 +192,17 @@ test.describe.serial('live page with real data', () => {
 		}
 	});
 
+	test('live tie page shows the score progression chart for the playing rubber', async ({
+		page
+	}) => {
+		const tieId = new URL(tieUrl).pathname.split('/').pop()!;
+		await page.goto(`/live/ties/${tieId}`);
+
+		// 進行中の種目の行(緑背景)を開くと、スコア推移グラフを遅延読み込みして描画する
+		await page.locator('button[class*="bg-emerald-50/50"]').first().click();
+		await expect(page.locator('svg[role="img"]')).toBeVisible({ timeout: 10000 });
+	});
+
 	test('live page loads without console errors with real data', async ({ page }) => {
 		const errors: string[] = [];
 		page.on('console', (msg) => {

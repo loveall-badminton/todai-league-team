@@ -142,6 +142,7 @@
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#content-collections": "./.content-collections/generated/index.js"
 	}
 }

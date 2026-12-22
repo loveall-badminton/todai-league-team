@@ -99,8 +99,9 @@
 				<Card flush class="overflow-hidden">
 					<div class="divide-y divide-zinc-50">
 						{#each finalRanks as entry (entry.rank)}
-							{@const matchLabel =
-								entry.rank <= 2 ? '決勝' : entry.rank <= 4 ? '3位決定戦' : '5位決定戦'}
+							{const matchLabel = $derived(
+								entry.rank <= 2 ? '決勝' : entry.rank <= 4 ? '3位決定戦' : '5位決定戦'
+							)}
 							<a
 								href={resolve('/live/ties/[tieId]', { tieId: entry.tieId })}
 								data-sveltekit-preload-data="tap"
@@ -123,7 +124,7 @@
 								{#if entry.confirmed}
 									<span class="shrink-0 text-[11px] text-zinc-400">{matchLabel}</span>
 								{:else}
-									{@const tie = finalsTies.find((t) => t.id === entry.tieId)}
+									{const tie = $derived(finalsTies.find((t) => t.id === entry.tieId))}
 									<span class="shrink-0 text-[11px] text-zinc-400">
 										{tie ? tieStatusLabel(tie.status) : ''}
 									</span>
@@ -139,7 +140,7 @@
 			<SectionLabel>予選順位表</SectionLabel>
 			<div class="grid gap-4 xl:grid-cols-2">
 				{#each groups as group (group.label)}
-					{@const teams = groupTeams(group.rows, query.current!.teams)}
+					{const teams = $derived(groupTeams(group.rows, query.current!.teams))}
 					<Card class="overflow-hidden" flush>
 						{#snippet header()}
 							<h3 class="text-xs font-semibold tracking-wide text-muted-foreground">

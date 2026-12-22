@@ -36,8 +36,8 @@
 </script>
 
 {#snippet playerCell(playerId: string, accent: 'pink' | 'cyan', hasBorderBottom: boolean)}
-	{@const isServer = service?.serverPlayerId === playerId}
-	{@const isReceiver = service?.receiverPlayerId === playerId}
+	{const isServer = $derived(service?.serverPlayerId === playerId)}
+	{const isReceiver = $derived(service?.receiverPlayerId === playerId)}
 	<div
 		class={cn(
 			'flex min-h-18 flex-col items-center justify-center gap-0.5 p-3 text-center',
@@ -113,8 +113,8 @@
 				</div>
 			</div>
 		{:else}
-			{@const leftPlayer = leftSidePlayers[0]}
-			{@const rightPlayer = rightSidePlayers[0]}
+			{const leftPlayer = $derived(leftSidePlayers[0])}
+			{const rightPlayer = $derived(rightSidePlayers[0])}
 			<div
 				class="grid grid-cols-[1fr_2rem_1fr] overflow-hidden rounded-xl border-2 border-zinc-300"
 			>

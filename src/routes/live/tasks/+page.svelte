@@ -159,7 +159,7 @@
 												/>
 											{/if}
 											{#if tie.lineupDueAt}
-												{@const min = remainingMin(tie.lineupDueAt)}
+												{const min = $derived(remainingMin(tie.lineupDueAt))}
 												<span
 													class={cn(
 														'inline-flex items-center gap-1 font-bold',
@@ -275,13 +275,13 @@
 			{:else}
 				<div class="space-y-3">
 					{#each officiatingTies as tie (tie.id)}
-						{@const rubbers = data.publicRubbersByTieId[tie.id] ?? []}
-						{@const playableRubbers = rubbers.filter((r) => r.matchId)}
-						{@const hasPlayingRubber = playableRubbers.some((r) => r.status === 'playing')}
-						{@const notStarted = ['scheduled', 'lineup_pending', 'lineup_submitted'].includes(
-							tie.status
+						{const rubbers = $derived(data.publicRubbersByTieId[tie.id] ?? [])}
+						{const playableRubbers = $derived(rubbers.filter((r) => r.matchId))}
+						{const hasPlayingRubber = $derived(playableRubbers.some((r) => r.status === 'playing'))}
+						{const notStarted = $derived(
+							['scheduled', 'lineup_pending', 'lineup_submitted'].includes(tie.status)
 						)}
-						{@const startMin = notStarted ? remainingMin(tie.scheduledStartAt) : null}
+						{const startMin = $derived(notStarted ? remainingMin(tie.scheduledStartAt) : null)}
 						<Card class={cn('overflow-hidden', hasPlayingRubber && 'border-emerald-300')} flush>
 							<div
 								class={cn(
@@ -325,8 +325,10 @@
 									</p>
 								{:else}
 									{#each playableRubbers as rubber (rubber.id)}
-										{@const isPlaying = rubber.status === 'playing'}
-										{@const isDone = ['finished', 'confirmed', 'cancelled'].includes(rubber.status)}
+										{const isPlaying = $derived(rubber.status === 'playing')}
+										{const isDone = $derived(
+											['finished', 'confirmed', 'cancelled'].includes(rubber.status)
+										)}
 										<a
 											href={resolve('/referee/[matchId]', { matchId: rubber.matchId! })}
 											data-sveltekit-preload-data="tap"

@@ -82,7 +82,7 @@
 	{:else}
 		<div class="divide-y divide-zinc-100">
 			{#each RUBBER_DEFINITIONS as rubber (rubber.code)}
-				{@const item = lineup.items.find((i) => i.rubberCode === rubber.code)}
+				{const item = $derived(lineup.items.find((i) => i.rubberCode === rubber.code))}
 				<div class="grid grid-cols-[6rem_1fr] gap-3 px-5 py-3.5 sm:grid-cols-[8rem_1fr]">
 					<p class="pt-0.5 text-xs font-medium text-muted-foreground">
 						{rubberLabel(rubber.code)}

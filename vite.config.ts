@@ -32,7 +32,6 @@ const sveltekitPlugin = () =>
 					platformProxy: { configPath: 'wrangler.jsonc' }
 				}),
 		experimental: { remoteFunctions: true },
-		alias: { 'content-collections': './.content-collections/generated' },
 		version: { pollInterval: 300_000 /* 5分ごとにバージョンをチェックする */ }
 	});
 
