@@ -49,7 +49,7 @@ test.describe.serial('tournament simulation', () => {
 	async function addPlayer(page: Page, name: string, teamUrl: string, gender: string = 'unknown') {
 		await page.goto(teamUrl);
 		const form = page.locator('form').filter({ hasText: '氏名' });
-		const input = form.locator('input[name="name"]');
+		const input = form.locator('input[name^="name/"]');
 		await input.evaluate((el: HTMLInputElement, value: string) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
@@ -142,7 +142,7 @@ test.describe.serial('tournament simulation', () => {
 			await page.goto('/teams');
 			await page.waitForTimeout(500);
 			await page.getByRole('button', { name: '+ 追加' }).click();
-			await page.locator('input[name="name"]').fill(team.name);
+			await page.locator('input[name^="name/"]').fill(team.name);
 			const group = key.startsWith('A') ? 'Aリーグ' : 'Bリーグ';
 			await selectAppOption(page, 'リーグ', group);
 			await page.getByRole('button', { name: '追加', exact: true }).click();

@@ -1,11 +1,12 @@
-import { now as nowIso } from '$lib/utils/now';
-import { getRequestDb } from '$lib/server/db/request';
+import { env } from 'cloudflare:workers';
+import { now as nowIso } from '#lib/utils/now.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
 import {
 	MatchActionCoordinatorResponseSchema,
 	MATCH_ACTION_COORDINATOR_URL
 } from './matchActionProtocol';
 import { applyMatchActionWithDb, type ApplyMatchActionParams } from './matchActionCore';
-import type { ScoreEventInput } from '$lib/domain/types';
+import type { ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
 
 const DO_FETCH_RETRY_DELAY_MS = 100;
@@ -130,10 +131,5 @@ export async function applySerializedMatchAction(requested: ApplyMatchActionPara
 }
 
 async function getMatchActionCoordinatorNamespace() {
-	try {
-		const { getRequestEvent } = await import('$app/server');
-		return getRequestEvent().platform?.env?.MatchActionCoordinator ?? null;
-	} catch {
-		return null;
-	}
+	return env.MatchActionCoordinator ?? null;
 }

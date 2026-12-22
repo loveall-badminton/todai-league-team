@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildRealtimeScoreEvent, resolveRealtimeInput } from './matchScorePayload';
-import type { MatchState, ScoreEventInput } from '$lib/domain/types';
+import type { MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 
 function state(overrides: Partial<MatchState> = {}): MatchState {
 	return {

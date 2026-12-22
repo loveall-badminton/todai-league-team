@@ -1,17 +1,17 @@
 <script lang="ts">
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
-	import AppTabs from '$lib/components/ui/AppTabs.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
-	import SortableTieItem from '$lib/components/SortableTieItem.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
+	import AppTabs from '#lib/components/ui/AppTabs.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
+	import SortableTieItem from '#lib/components/SortableTieItem.svelte';
 	import { DragDropProvider } from '@dnd-kit/svelte';
 	import { TriangleAlert, Trophy } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
-	import { shouldRefreshFinalsPage } from '$lib/realtime/updates';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
+	import { shouldRefreshFinalsPage } from '#lib/realtime/updates.ts';
 	import {
 		generateFifthPlace,
 		generateFinals,

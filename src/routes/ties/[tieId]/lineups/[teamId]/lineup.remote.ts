@@ -1,7 +1,7 @@
 import { form, getRequestEvent } from '$app/server';
-import { requireTeamLineupAccess } from '$lib/server/auth/access';
-import { notifyTie } from '$lib/server/realtime/broadcast';
-import { saveLineupDraft, submitLineup } from '$lib/server/services/lineupService';
+import { requireTeamLineupAccess } from '#lib/server/auth/access.ts';
+import { notifyTie } from '#lib/server/realtime/broadcast.ts';
+import { saveLineupDraft, submitLineup } from '#lib/server/services/lineupService.ts';
 import { error } from '@sveltejs/kit';
 import { submitLineupSchema } from './lineup.schema';
 

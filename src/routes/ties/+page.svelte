@@ -2,23 +2,23 @@
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
-	import { createSortableHandlers } from '$lib/utils/dndEvents';
+	import { createSortableHandlers } from '#lib/utils/dndEvents.ts';
 	import { GripVertical, Plus } from '@lucide/svelte';
-	import AppTabs from '$lib/components/ui/AppTabs.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import SortableTieItem from '$lib/components/SortableTieItem.svelte';
-	import { shouldRefreshTiesPage } from '$lib/realtime/updates';
-	import { parseSearchParams, updateUrlSearchParams } from '$lib/utils/searchParams';
+	import AppTabs from '#lib/components/ui/AppTabs.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import SortableTieItem from '#lib/components/SortableTieItem.svelte';
+	import { shouldRefreshTiesPage } from '#lib/realtime/updates.ts';
+	import { parseSearchParams, updateUrlSearchParams } from '#lib/utils/searchParams.ts';
 	import { getTiesData, getTiesPageData, reorder } from './ties.remote';
 	import { tieMatchesFilter, VALID_TIE_FILTERS, type TieFilter } from './tieFilter';
 	import * as v from 'valibot';
 	import { toast } from 'svelte-sonner';
 	import TieCreateDialog from './TieCreateDialog.svelte';
-	import type { TieSummary } from '$lib/server/repositories/tokyoLeagueRepository';
+	import type { TieSummary } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 
 	const tiesQuery = getTiesData();
 	const tiesPageQuery = getTiesPageData();
@@ -52,7 +52,7 @@
 		if (!url) return;
 
 		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(resolve('/ties') + url.search, { replaceState: true, noScroll: true, keepFocus: true });
+		goto(resolve('ties') + url.search, { replace: true, reset: false });
 	}
 
 	const filters: { id: TieFilter; label: string }[] = [
@@ -126,10 +126,10 @@
 				pollInterval={12000}
 			/>
 		{/if}
-		<AppButton type="button" onclick={() => (dialogOpen = true)}>
-			<Plus class="size-4" />
-			新規作成
-		</AppButton>
+
+		<AppButton type="button" onclick={() => (dialogOpen = true)}
+			><Plus class="size-4" /> 新規作成</AppButton
+		>
 	</div>
 {/snippet}
 

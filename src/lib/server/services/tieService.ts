@@ -1,4 +1,4 @@
-import { now as nowIso } from '$lib/utils/now';
+import { now as nowIso } from '#lib/utils/now.ts';
 import { and, asc, eq, like, sql } from 'drizzle-orm';
 import {
 	groupPhaseFor,
@@ -6,11 +6,11 @@ import {
 	type GroupCode,
 	type TiePhase,
 	type VenueCode
-} from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchAll } from '$lib/server/db/utils';
-import { rubbers, teams, ties } from '$lib/server/db/schema';
-import { subtractMinutesFromHhMm } from '$lib/utils/timeOfDay';
+} from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
+import { rubbers, teams, ties } from '#lib/server/db/schema.ts';
+import { subtractMinutesFromHhMm } from '#lib/utils/timeOfDay.ts';
 import { ensureDefaultSettings } from './tokyoLeagueSetupService';
 
 type LineupDuePolicy = 'first_match_before_opening' | 'ten_minutes_before' | 'manual';

@@ -21,15 +21,15 @@ async function globalSetup(_config: FullConfig) {
 	await page.goto('/auth/bootstrap', { waitUntil: 'load' });
 	console.log('[SETUP] Bootstrap page load URL:', page.url());
 
-	const bootstrapInput = page.locator('input[name="accountId"]');
+	const bootstrapInput = page.locator('input[name^="accountId/"]');
 	const formVisible = await bootstrapInput.isVisible({ timeout: 5000 }).catch(() => false);
 
 	if (formVisible) {
 		// Fresh DB — fill and submit the bootstrap form
 		console.log('[SETUP] Bootstrap form visible — creating admin…');
-		await page.fill('input[name="accountId"]', ADMIN.accountId);
-		await page.fill('input[name="name"]', ADMIN.name);
-		await page.fill('input[name="password"]', ADMIN.password);
+		await page.fill('input[name^="accountId/"]', ADMIN.accountId);
+		await page.fill('input[name^="name/"]', ADMIN.name);
+		await page.fill('input[name^="password/"]', ADMIN.password);
 		await page.locator('button[type="submit"]').click();
 		await page.waitForTimeout(3000);
 		await page.waitForLoadState('load');
@@ -47,9 +47,9 @@ async function globalSetup(_config: FullConfig) {
 
 	if (page.url().includes('/auth/login')) {
 		console.log('[SETUP] On login page — signing in…');
-		await page.waitForSelector('input[name="accountId"]', { timeout: 5000 });
-		await page.fill('input[name="accountId"]', ADMIN.accountId);
-		await page.fill('input[name="password"]', ADMIN.password);
+		await page.waitForSelector('input[name^="accountId/"]', { timeout: 5000 });
+		await page.fill('input[name^="accountId/"]', ADMIN.accountId);
+		await page.fill('input[name^="password/"]', ADMIN.password);
 		await page.locator('button[type="submit"]').click();
 		await page.waitForTimeout(3000);
 		await page.waitForLoadState('load');

@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import Callout from '$lib/components/ui/Callout.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import Callout from '#lib/components/ui/Callout.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
 	import { confirmWinner, saveRefereeName, unconfirmWinner } from './referee.remote';
 	import { hasFormError } from './refereeUtils';
 

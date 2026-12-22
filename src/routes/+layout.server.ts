@@ -1,5 +1,5 @@
-import { displayAccountId, type AuthUserWithAccountId } from '$lib/server/auth/accountIds';
-import { getCachedAppSettings } from '$lib/server/services/tokyoLeagueSetupService';
+import { displayAccountId, type AuthUserWithAccountId } from '#lib/server/auth/accountIds.ts';
+import { getCachedAppSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
 import type { LayoutServerLoad } from './$types';
 
 const userRole = (user: App.Locals['user']) => {

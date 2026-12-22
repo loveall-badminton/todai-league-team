@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppTextarea from '$lib/components/ui/AppTextarea.svelte';
-	import FormToast from '$lib/components/ui/FormToast.svelte';
+	import { refreshAll } from '$app/navigation';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppTextarea from '#lib/components/ui/AppTextarea.svelte';
+	import FormToast from '#lib/components/ui/FormToast.svelte';
 	import { toast } from 'svelte-sonner';
 	import { bulkCreatePlayers } from './team.remote';
 
@@ -11,7 +11,7 @@
 			if (await f.submit()) {
 				toast.success(f.result?.message ?? '選手を一括登録しました');
 				bulkCreatePlayers.fields.set({ namesText: '', gender: 'unknown' });
-				await invalidateAll();
+				await refreshAll();
 			}
 		} catch (e) {
 			toast.error(e instanceof Error ? e.message : '一括登録に失敗しました');

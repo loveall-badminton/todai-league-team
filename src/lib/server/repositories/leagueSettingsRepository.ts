@@ -1,11 +1,11 @@
 // 大会設定(app_settings)とスコアリングルールの読み書き。
-import { getRequestDb } from '$lib/server/db/request';
-import { appSettings, scoringRules } from '$lib/server/db/schema';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { appSettings, scoringRules } from '#lib/server/db/schema.ts';
 import {
 	ensureDefaultSettings,
 	getCachedAppSettings,
 	invalidateAppSettingsCache
-} from '$lib/server/services/tokyoLeagueSetupService';
+} from '#lib/server/services/tokyoLeagueSetupService.ts';
 import { asc, eq } from 'drizzle-orm';
 
 export type ScoringRule = typeof scoringRules.$inferSelect;

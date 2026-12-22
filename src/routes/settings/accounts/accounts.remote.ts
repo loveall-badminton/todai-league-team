@@ -1,7 +1,7 @@
 import { command, form, getRequestEvent } from '$app/server';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
-import { invalidateAuthProfile, requireAdmin } from '$lib/server/auth/access';
+import { invalidateAuthProfile, requireAdmin } from '#lib/server/auth/access.ts';
 import { createAccountSchema, resetPasswordSchema, updateAccountSchema } from './accounts.schema';
 import {
 	assertTeamExists,
@@ -10,10 +10,10 @@ import {
 	findAuthProfileRow,
 	roleForAccountType,
 	upsertAuthProfile
-} from '$lib/server/auth/accountManagement';
-import { normalizeAccountId } from '$lib/server/auth/accountIds';
-import { accountPermissionsChanged } from '$lib/server/auth/accountPermissions';
-import { actionErrorMessage } from '$lib/server/errors';
+} from '#lib/server/auth/accountManagement.ts';
+import { normalizeAccountId } from '#lib/server/auth/accountIds.ts';
+import { accountPermissionsChanged } from '#lib/server/auth/accountPermissions.ts';
+import { actionErrorMessage } from '#lib/server/errors.ts';
 
 export const createAccount = form(
 	createAccountSchema,

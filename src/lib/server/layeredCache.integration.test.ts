@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import * as v from 'valibot';
-import type { MatchState } from '$lib/domain/types';
-import { createLiveUpdatedMessage, type LiveTopic } from '$lib/realtime/channels';
-import { matchScopesForRubbers } from '$lib/realtime/cacheScopes';
+import type { MatchState } from '#lib/domain/types.ts';
+import { createLiveUpdatedMessage, type LiveTopic } from '#lib/realtime/channels.ts';
+import { matchScopesForRubbers } from '#lib/realtime/cacheScopes.ts';
 import {
 	EntryCacheStore,
 	handleEntryCacheRequest,
@@ -11,7 +11,15 @@ import {
 } from '../../parties/entryCacheStore';
 
 const mockGetRequestEvent = vi.hoisted(() => vi.fn());
+const mockEnv = vi.hoisted(() => ({}) as { LiveBoard?: unknown });
+const mockWaitUntil = vi.hoisted(() => ({
+	current: ((promise: Promise<unknown>) => void promise) as (promise: Promise<unknown>) => void
+}));
 vi.mock('$app/server', () => ({ getRequestEvent: mockGetRequestEvent }));
+vi.mock('cloudflare:workers', () => ({
+	env: mockEnv,
+	waitUntil: (promise: Promise<unknown>) => mockWaitUntil.current(promise)
+}));
 
 import { createLayeredJsonCache } from './layeredCache';
 
@@ -64,13 +72,13 @@ function setupPlatform() {
 	);
 	mockGetRequestEvent.mockReturnValue({
 		url: new URL('https://example.com/'),
-		request: new Request('https://example.com/'),
-		platform: {
-			env: { LiveBoard: { getByName: () => ({ fetch }) } },
-			ctx: { waitUntil: (p: Promise<unknown>) => pending.push(p) },
-			caches: undefined
-		}
+		request: new Request('https://example.com/')
 	});
+	mockEnv.LiveBoard = { getByName: () => ({ fetch }) };
+	mockWaitUntil.current = (p) => {
+		pending.push(p);
+	};
+	vi.stubGlobal('caches', undefined);
 }
 
 async function flush() {

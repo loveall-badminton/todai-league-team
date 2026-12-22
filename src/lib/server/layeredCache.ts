@@ -1,6 +1,6 @@
-import { getRequestEvent } from '$app/server';
+import { env, waitUntil } from 'cloudflare:workers';
 import * as v from 'valibot';
-import { LIVE_BOARD_CHANNEL, type LiveTopic } from '$lib/realtime/channels';
+import { LIVE_BOARD_CHANNEL, type LiveTopic } from '#lib/realtime/channels.ts';
 import {
 	createJsonCache,
 	type CacheKeyPart,
@@ -59,7 +59,7 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 
 	function getLiveBoardStub() {
 		try {
-			const namespace = getRequestEvent().platform?.env?.LiveBoard;
+			const namespace = env.LiveBoard;
 			return namespace ? namespace.getByName(LIVE_BOARD_CHANNEL) : null;
 		} catch {
 			return null;
@@ -129,7 +129,7 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 				.then(() => undefined)
 				.catch(() => undefined);
 			try {
-				getRequestEvent().platform?.ctx?.waitUntil?.(task);
+				waitUntil(task);
 			} catch {
 				// リクエストコンテキスト外(テスト等)— best-effort のまま流す
 			}

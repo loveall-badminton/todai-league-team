@@ -1,5 +1,6 @@
-import { dev } from '$app/environment';
+import { dev } from '$app/env';
 import { getRequestEvent } from '$app/server';
+import { waitUntil } from 'cloudflare:workers';
 import * as v from 'valibot';
 
 type JsonPrimitive = string | number | boolean | null;
@@ -41,7 +42,9 @@ export type TtlSecondsFor<T> = (value: T) => number | undefined;
 
 function getPlatformCache() {
 	const event = getRequestEvent();
-	const cacheStorage = event.platform?.caches as (CacheStorage & { default?: Cache }) | undefined;
+	// Workers では caches はグローバル(caches.default)。Node や vite dev には無い。
+	const cacheStorage =
+		typeof caches === 'undefined' ? undefined : (caches as CacheStorage & { default?: Cache });
 	return {
 		event,
 		cache: cacheStorage?.default ?? null
@@ -52,6 +55,7 @@ function isLocalRequest(): boolean {
 	try {
 		const event = getRequestEvent();
 		const { hostname } = new URL(event.request.url);
+
 		return (
 			hostname === 'localhost' ||
 			hostname === '127.0.0.1' ||
@@ -164,7 +168,8 @@ export function createJsonCache<TSchema extends Schema>(options: JsonCacheOption
 	async function key(input?: { parts?: CacheKeyPart[]; args?: unknown }) {
 		const { event } = getPlatformCache();
 		return buildCacheKey({
-			origin: event.url.origin,
+			// remote query の中では event.url を読めない(SvelteKit 3)ので request から取る
+			origin: new URL(event.request.url).origin,
 			namespace: options.namespace,
 			version: options.version,
 			parts: input?.parts,
@@ -201,7 +206,7 @@ export function createJsonCache<TSchema extends Schema>(options: JsonCacheOption
 	): Promise<void> {
 		if (!enabled || dev || isLocalRequest()) return;
 
-		const { event, cache } = getPlatformCache();
+		const { cache } = getPlatformCache();
 		if (!cache) return;
 
 		const parsed = v.safeParse(options.schema, value);
@@ -220,7 +225,7 @@ export function createJsonCache<TSchema extends Schema>(options: JsonCacheOption
 		if (input?.blocking) {
 			await put;
 		} else {
-			event.platform?.ctx?.waitUntil?.(put);
+			waitUntil(put);
 		}
 	}
 

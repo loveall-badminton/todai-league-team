@@ -1,9 +1,9 @@
 <script lang="ts">
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
 	import { create } from './teams.remote';
-	import type { SelectItem } from '$lib/types/ui';
+	import type { SelectItem } from '#lib/types/ui.ts';
 
 	let {
 		groupCodeItems,

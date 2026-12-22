@@ -1,7 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { getRequestEvent } from '$app/server';
 import type { PageServerLoad } from './$types';
-import { loadLiveTasksPageData } from '$lib/server/services/liveTasksService';
+import { loadLiveTasksPageData } from '#lib/server/services/liveTasksService.ts';
 
 export const load: PageServerLoad = async () => {
 	const { locals } = getRequestEvent();

@@ -2,8 +2,8 @@
 	import { tick } from 'svelte';
 	import { Select } from 'bits-ui';
 	import { ChevronDown } from '@lucide/svelte';
-	import { cn } from '$lib/utils/cn';
-	import type { SelectItem } from '$lib/types/ui';
+	import { cn } from '#lib/utils/cn.ts';
+	import type { SelectItem } from '#lib/types/ui.ts';
 
 	let {
 		name,
@@ -17,7 +17,7 @@
 		'aria-invalid': ariaInvalid = undefined,
 		...restProps
 	}: {
-		name: string;
+		name?: string;
 		value?: string;
 		placeholder?: string;
 		required?: boolean;

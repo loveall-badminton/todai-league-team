@@ -9,7 +9,11 @@ type CourtPickerProps = {
 };
 
 async function renderCourtPicker(props: CourtPickerProps = {}) {
-	const result = await render(CourtPicker, props);
+	const result = await render(CourtPicker, {
+		venueName: 'venue',
+		courtBlockCodeName: 'courtBlockCode',
+		...props
+	});
 
 	const getVenueTrigger = () => {
 		const trigger = result.container.querySelector<HTMLButtonElement>('[data-select-trigger]');

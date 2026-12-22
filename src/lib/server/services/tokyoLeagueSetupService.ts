@@ -1,9 +1,9 @@
-import { now as nowIso } from '$lib/utils/now';
+import { now as nowIso } from '#lib/utils/now.ts';
 import { eq, inArray } from 'drizzle-orm';
-import type { ScoringConfig } from '$lib/domain/types';
-import { TOKYO_LEAGUE_SCORING_RULES } from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { appSettings, scoringRules, tournaments } from '$lib/server/db/schema';
+import type { ScoringConfig } from '#lib/domain/types.ts';
+import { TOKYO_LEAGUE_SCORING_RULES } from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { appSettings, scoringRules, tournaments } from '#lib/server/db/schema.ts';
 
 async function ensureDefaultScoringRules(now = nowIso()) {
 	const db = getRequestDb();

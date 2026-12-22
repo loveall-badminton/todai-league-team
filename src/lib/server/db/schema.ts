@@ -10,7 +10,7 @@ import {
 	uniqueIndex,
 	index
 } from 'drizzle-orm/sqlite-core';
-import { TIE_STATUSES } from '$lib/domain/tieProgress';
+import { TIE_STATUSES } from '#lib/domain/tieProgress.ts';
 
 export const scoringRules = sqliteTable('scoring_rules', {
 	id: text('id').primaryKey(),

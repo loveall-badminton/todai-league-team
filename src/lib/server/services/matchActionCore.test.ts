@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { MatchState, MatchPlayer, ScoreEventInput } from '$lib/domain/types';
-import { createInitialMatchState } from '$lib/domain/scoring';
+import type { MatchState, MatchPlayer, ScoreEventInput } from '#lib/domain/types.ts';
+import { createInitialMatchState } from '#lib/domain/scoring.ts';
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => ({})
 }));
 
@@ -11,7 +11,7 @@ const mockGetLastUndoableScoreEvent = vi.hoisted(() => vi.fn());
 const mockGetScoreEventBySeqNo = vi.hoisted(() => vi.fn());
 const mockHasUndoLink = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/repositories/scoreEventRepository', () => ({
+vi.mock('#lib/server/repositories/scoreEventRepository.ts', () => ({
 	getScoreEventByIdempotencyKey: mockGetScoreEventByIdempotencyKey,
 	getLastUndoableScoreEvent: mockGetLastUndoableScoreEvent,
 	getScoreEventBySeqNo: mockGetScoreEventBySeqNo,
@@ -20,7 +20,7 @@ vi.mock('$lib/server/repositories/scoreEventRepository', () => ({
 
 const mockRecalculateTieResult = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/services/tieOperationService', () => ({
+vi.mock('#lib/server/services/tieOperationService.ts', () => ({
 	recalculateTieResult: mockRecalculateTieResult
 }));
 

@@ -1,9 +1,9 @@
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { requireRefereeMatchAccess } from '$lib/server/auth/access';
+import { requireRefereeMatchAccess } from '#lib/server/auth/access.ts';
 import { getRequestEvent } from '$app/server';
-import { getMatchWithPlayers, getMatchState } from '$lib/server/repositories/matchRepository';
-import { getScoreEvents } from '$lib/server/repositories/scoreEventRepository';
+import { getMatchWithPlayers, getMatchState } from '#lib/server/repositories/matchRepository.ts';
+import { getScoreEvents } from '#lib/server/repositories/scoreEventRepository.ts';
 
 export const load: PageServerLoad = async () => {
 	const event = getRequestEvent();

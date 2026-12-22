@@ -1,5 +1,5 @@
-import { requireAdmin } from '$lib/server/auth/access';
-import { listAllTeamsWithPlayers } from '$lib/server/repositories/tokyoLeagueRepository';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { listAllTeamsWithPlayers } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import type { RequestHandler } from './$types';
 
 const genderLabel = (gender: string) => {

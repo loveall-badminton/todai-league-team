@@ -1,7 +1,7 @@
 import { getRequestEvent } from '$app/server';
-import { user } from '$lib/server/db/auth.schema';
-import { getRequestDb } from '$lib/server/db/request';
-import { authUserProfiles, teams } from '$lib/server/db/schema';
+import { user } from '#lib/server/db/auth.schema.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { authUserProfiles, teams } from '#lib/server/db/schema.ts';
 import { asc, eq, sql } from 'drizzle-orm';
 import {
 	accountIdToInternalEmail,

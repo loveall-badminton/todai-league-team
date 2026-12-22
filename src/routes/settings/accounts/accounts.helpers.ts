@@ -1,8 +1,8 @@
 import { ShieldCheck, UserRound, UsersRound } from '@lucide/svelte';
 import type { Component } from 'svelte';
-import type { ManagedAccount } from '$lib/server/auth/accountManagement';
+import type { AccountType, ManagedAccount } from '#lib/server/auth/accountManagement.ts';
 
-export function accountTypeValue(account: ManagedAccount): string {
+export function accountTypeValue(account: ManagedAccount): AccountType {
 	if (account.profile?.accountType) return account.profile.accountType;
 	return account.role === 'admin' ? 'admin' : 'participant';
 }

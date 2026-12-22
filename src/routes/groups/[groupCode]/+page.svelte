@@ -1,19 +1,19 @@
 <script lang="ts">
 	import { page } from '$app/state';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
-	import { createSortableHandlers } from '$lib/utils/dndEvents';
-	import Card from '$lib/components/ui/Card.svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import GroupStandingsTable from '$lib/components/GroupStandingsTable.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import { createSortableHandlers } from '#lib/utils/dndEvents.ts';
+	import Card from '#lib/components/ui/Card.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import GroupStandingsTable from '#lib/components/GroupStandingsTable.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import { GripVertical } from '@lucide/svelte';
-	import SortableTieItem from '$lib/components/SortableTieItem.svelte';
-	import { shouldRefreshGroupPage } from '$lib/realtime/updates';
-	import type { GroupStanding } from '$lib/server/services/standingService';
-	import type { TieSummary } from '$lib/server/repositories/tokyoLeagueRepository';
+	import SortableTieItem from '#lib/components/SortableTieItem.svelte';
+	import { shouldRefreshGroupPage } from '#lib/realtime/updates.ts';
+	import type { GroupStanding } from '#lib/server/services/standingService.ts';
+	import type { TieSummary } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 	import { toast } from 'svelte-sonner';
 	import {
 		generateRoundRobin,

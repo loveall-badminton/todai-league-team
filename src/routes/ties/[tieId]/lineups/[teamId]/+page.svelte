@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import type { EntityOption } from '$lib/types/entities';
+	import type { EntityOption } from '#lib/types/entities.ts';
 	import { ArrowLeft } from '@lucide/svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import Callout from '$lib/components/ui/Callout.svelte';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import { RUBBER_DEFINITIONS, type RubberCode } from '$lib/domain/tokyoLeague';
-	import { rubberLabel, submissionStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import Callout from '#lib/components/ui/Callout.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import { RUBBER_DEFINITIONS, type RubberCode } from '#lib/domain/tokyoLeague.ts';
+	import { rubberLabel, submissionStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import type { PageProps } from './$types';
 	import {
 		lineupStatusBadgeClass,
@@ -16,19 +16,19 @@
 		savedPlayerValue
 	} from './lineupHelpers';
 	import LineupForm from './LineupForm.svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
-	import { invalidateAll } from '$app/navigation';
-	import { shouldRefreshTieLineups } from '$lib/realtime/updates';
-	import { tieChannel } from '$lib/realtime/channels';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
+	import { refreshAll } from '$app/navigation';
+	import { shouldRefreshTieLineups } from '#lib/realtime/updates.ts';
+	import { tieChannel } from '#lib/realtime/channels.ts';
 	import { onMount } from 'svelte';
 	import {
 		clearLocalLineupDraft,
 		loadLocalLineupDraft,
 		saveLocalLineupDraft
 	} from '../lineupDraftStorage';
-	import { useLineupClock } from '$lib/utils/lineupCountdown.svelte';
-	import { formatDurationMin } from '$lib/utils/timeOfDay';
-	import { cn } from '$lib/utils/cn';
+	import { useLineupClock } from '#lib/utils/lineupCountdown.svelte.ts';
+	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { data }: PageProps = $props();
 
@@ -54,6 +54,7 @@
 		if (a.length !== b.length) return false;
 		return a.every((item, i) => {
 			const other = b[i];
+
 			return (
 				other !== undefined &&
 				item.rubberCode === other.rubberCode &&
@@ -123,7 +124,7 @@
 	<!-- 運営のロック/公開/期限変更を即時反映する。下書き(draftItems)はローカル $state なので refresh では消えない -->
 	<RealtimeSync
 		topics={['schedule']}
-		refresh={() => invalidateAll()}
+		refresh={() => refreshAll()}
 		shouldRefresh={(update) => shouldRefreshTieLineups(update, data.tie.id)}
 		pollInterval={15000}
 		channel={tieChannel(data.tie.id)}
@@ -136,7 +137,7 @@
 		class="flex items-center text-sm text-muted-foreground hover:text-zinc-700"
 		href={data.user?.role === 'admin'
 			? resolve('/ties/[tieId]', { tieId: data.tie.id })
-			: resolve('/live/tasks')}
+			: resolve('live/tasks')}
 	>
 		<ArrowLeft class="size-3" />
 		{#if data.user?.role === 'admin'}

@@ -1,5 +1,5 @@
 import { command, form, getRequestEvent } from '$app/server';
-import { requireAdmin } from '$lib/server/auth/access';
+import { requireAdmin } from '#lib/server/auth/access.ts';
 import {
 	bulkCreateTeamPlayers,
 	createTeamPlayer,
@@ -9,7 +9,7 @@ import {
 	reorderTeamPlayers,
 	updateTeamPlayer,
 	updateTeam as updateTeamRepo
-} from '$lib/server/repositories/tokyoLeagueRepository';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import {

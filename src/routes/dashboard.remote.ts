@@ -1,6 +1,6 @@
 import { getRequestEvent, query } from '$app/server';
-import { isAdminUser } from '$lib/server/auth/access';
-import { listTies } from '$lib/server/repositories/tokyoLeagueRepository';
+import { isAdminUser } from '#lib/server/auth/access.ts';
+import { listTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { error } from '@sveltejs/kit';
 
 async function getDashboardTies() {

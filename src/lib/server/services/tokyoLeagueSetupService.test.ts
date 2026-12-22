@@ -2,11 +2,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mockGetRequestDb = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
 }));
 
-import { tournaments } from '$lib/server/db/schema';
+import { tournaments } from '#lib/server/db/schema.ts';
 import {
 	ensureDefaultSettings,
 	ensureInternalTournament,

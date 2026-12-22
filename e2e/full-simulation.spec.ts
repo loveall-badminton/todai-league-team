@@ -132,7 +132,7 @@ async function selectAppOption(page: Page, labelText: string, optionText: string
 async function addPlayer(page: Page, name: string, gender: string): Promise<string> {
 	const form = page.locator('form').filter({ hasText: '氏名' });
 	await expect(form).toBeVisible({ timeout: 5000 });
-	const input = form.locator('input[name="name"]');
+	const input = form.locator('input[name^="name/"]');
 	await input.evaluate((el: HTMLInputElement, value: string) => {
 		const setter = Object.getOwnPropertyDescriptor(
 			window.HTMLInputElement.prototype,
@@ -152,11 +152,11 @@ async function addPlayer(page: Page, name: string, gender: string): Promise<stri
 	await page.waitForTimeout(100);
 	await expect(page.getByText(name)).toBeVisible({ timeout: 10000 });
 	// Extract player ID from the DOM without entering edit mode
-	// The hidden input [name="id"] exists inside the <form> that appears when editing.
+	// The hidden input [name^="id/"] exists inside the <form> that appears when editing.
 	// We can trigger edit mode briefly via the button[onclick=startEditing]
 	await page.locator('button').filter({ hasText: name }).first().click();
 	await page.waitForTimeout(100);
-	const playerId = await page.locator('input[name="id"]').inputValue();
+	const playerId = await page.locator('input[name^="id/"]').inputValue();
 	await page.getByRole('button', { name: 'キャンセル', exact: true }).click();
 	await page.waitForTimeout(100);
 	return playerId;
@@ -203,7 +203,7 @@ async function submitTeamLineup(page: Page, teamName: string, teamKey: string, t
 
 	for (const [rubberCode, slotIndex, playerName] of lineup) {
 		const rubberSection = page
-			.locator(`input[name$=".rubberCode"][value="${rubberCode}"]`)
+			.locator(`input[name*=".rubberCode/"][value="${rubberCode}"]`)
 			.locator('..');
 		const triggers = rubberSection.locator('button[data-select-trigger]');
 		await triggers.nth(slotIndex).click();
@@ -254,10 +254,10 @@ async function startMatchViaUI(page: Page) {
 
 	await page.evaluate(({ serverId, receiverId }) => {
 		const si = document.querySelector(
-			'input[name="initialServerPlayerId"]'
+			'input[name^="initialServerPlayerId/"]'
 		) as HTMLInputElement | null;
 		const ri = document.querySelector(
-			'input[name="initialReceiverPlayerId"]'
+			'input[name^="initialReceiverPlayerId/"]'
 		) as HTMLInputElement | null;
 		if (si) si.value = serverId;
 		if (ri) ri.value = receiverId;
@@ -342,7 +342,7 @@ async function startNextGameViaUI(page: Page) {
 
 async function confirmMatch(page: Page) {
 	// Save referee name if the form is visible
-	const nameInput = page.locator('input[name="refereeName"]');
+	const nameInput = page.locator('input[name^="refereeName/"]');
 	if (await nameInput.isVisible({ timeout: 2000 }).catch(() => false)) {
 		await nameInput.fill('Sim Referee');
 		const saveBtn = page.getByRole('button', { name: '保存' });
@@ -560,9 +560,9 @@ async function createTeamAccount(page: Page, teamKey: keyof typeof TEAM_IDS) {
 	await page.getByRole('option', { name: TEAMS[teamKey].name }).click();
 	await page.waitForTimeout(50);
 
-	await page.locator('input[name="accountId"]').fill(TEAM_ACCOUNT.accountId);
-	await page.locator('input[name="name"]').fill(TEAM_ACCOUNT.name);
-	await page.locator('input[name="password"]').fill(TEAM_ACCOUNT.password);
+	await page.locator('input[name^="accountId/"]').fill(TEAM_ACCOUNT.accountId);
+	await page.locator('input[name^="name/"]').fill(TEAM_ACCOUNT.name);
+	await page.locator('input[name^="password/"]').fill(TEAM_ACCOUNT.password);
 	await page.getByRole('button', { name: '発行' }).click();
 	await page.waitForTimeout(300);
 }
@@ -570,8 +570,8 @@ async function createTeamAccount(page: Page, teamKey: keyof typeof TEAM_IDS) {
 async function switchToTeamPerspective(page: Page) {
 	await page.getByRole('button', { name: 'ログアウト' }).click();
 	await page.waitForURL(/\/auth\/login/, { timeout: 10000 });
-	await page.locator('input[name="accountId"]').fill(TEAM_ACCOUNT.accountId);
-	await page.locator('input[name="password"]').fill(TEAM_ACCOUNT.password);
+	await page.locator('input[name^="accountId/"]').fill(TEAM_ACCOUNT.accountId);
+	await page.locator('input[name^="password/"]').fill(TEAM_ACCOUNT.password);
 	await page.getByRole('button', { name: 'ログイン' }).click();
 	await page.waitForURL(/^(?!.*\/auth\/login).*$/, { timeout: 10000 });
 	await page.waitForTimeout(300);
@@ -590,7 +590,7 @@ test.describe.serial('full tournament simulation', () => {
 			await page.goto('/teams');
 			await page.waitForTimeout(100);
 			await page.getByRole('button', { name: '+ 追加' }).click();
-			await page.locator('input[name="name"]').fill(team.name);
+			await page.locator('input[name^="name/"]').fill(team.name);
 			await selectAppOption(page, 'リーグ', team.group === 'A' ? 'Aリーグ' : 'Bリーグ');
 			await page.getByRole('button', { name: '追加', exact: true }).click();
 			await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);

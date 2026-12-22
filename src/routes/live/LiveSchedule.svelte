@@ -1,14 +1,14 @@
 <script lang="ts">
-	import Card from '$lib/components/ui/Card.svelte';
-	import { phaseLabel, tieStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import type { ScheduleData } from '$lib/server/services/livePageService';
-	import type { QueryValue } from '$lib/types/ui';
+	import Card from '#lib/components/ui/Card.svelte';
+	import { phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import type { ScheduleData } from '#lib/server/services/livePageService.ts';
+	import type { QueryValue } from '#lib/types/ui.ts';
 	import { groupTiesByPhase, statusDot, statusText } from './scheduleHelpers';
-	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
+	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
 	import { Clock, ArrowRight, CircleCheck, CircleAlert } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 
 	type ScheduleTie = ScheduleData[number];
 

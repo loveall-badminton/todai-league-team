@@ -1,9 +1,9 @@
 import { asc, eq } from 'drizzle-orm';
-import { getRequestDb } from '$lib/server/db/request';
-import { createInitialMatchState } from '$lib/domain/scoring';
-import { MatchStateSchema } from '$lib/domain/schemas';
-import type { MatchDiscipline, MatchPlayer, MatchState } from '$lib/domain/types';
-import type { ScoringConfig } from '$lib/domain/types';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { createInitialMatchState } from '#lib/domain/scoring.ts';
+import { MatchStateSchema } from '#lib/domain/schemas.ts';
+import type { MatchDiscipline, MatchPlayer, MatchState } from '#lib/domain/types.ts';
+import type { ScoringConfig } from '#lib/domain/types.ts';
 import * as v from 'valibot';
 import type { RequestDb } from './matchStateStore';
 import {
@@ -13,7 +13,7 @@ import {
 	matches,
 	rubbers,
 	ties
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 import {
 	buildMatchServiceStateUpsert,
 	buildMatchSnapshotUpsert,

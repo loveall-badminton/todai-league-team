@@ -1,8 +1,8 @@
 <script lang="ts">
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import { createSortableHandlers } from '$lib/utils/dndEvents';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import { createSortableHandlers } from '#lib/utils/dndEvents.ts';
 	import { DragDropProvider } from '@dnd-kit/svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
@@ -54,7 +54,7 @@
 		<input
 			bind:this={fileInput}
 			type="file"
-			name="file"
+			name={importTeams.fields.file.as('file').name}
 			accept=".csv"
 			onchange={(e) => e.currentTarget.form?.requestSubmit()}
 		/>

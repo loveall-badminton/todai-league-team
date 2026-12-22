@@ -1,7 +1,7 @@
 import { query } from '$app/server';
-import { createLayeredJsonCache } from '$lib/server/layeredCache';
-import { CACHE_TTL, ScheduleDataSchema } from '$lib/server/cacheSchemas';
-import { getScheduleData, type ScheduleData } from '$lib/server/services/livePageService';
+import { createLayeredJsonCache } from '#lib/server/layeredCache.ts';
+import { CACHE_TTL, ScheduleDataSchema } from '#lib/server/cacheSchemas.ts';
+import { getScheduleData, type ScheduleData } from '#lib/server/services/livePageService.ts';
 
 const scheduleCache = createLayeredJsonCache({
 	namespace: 'schedule-page',

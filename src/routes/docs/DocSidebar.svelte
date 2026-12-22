@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let {
 		sections,
@@ -28,7 +28,7 @@
 			<div class="mt-1.5 flex flex-col gap-0.5">
 				{#each section.docs as doc (doc.slug)}
 					<a
-						href={resolve(doc.slug ? `/docs/${doc.slug}` : '/docs')}
+						href={doc.slug ? resolve('/docs/[...slug]', { slug: doc.slug }) : resolve('docs')}
 						onclick={onNavigate}
 						class={cn(
 							'block rounded-lg px-3 py-1.5 text-sm transition-colors',

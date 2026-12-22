@@ -1,11 +1,11 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import AppCheckbox from '$lib/components/ui/AppCheckbox.svelte';
-	import AppMultipleSelect from '$lib/components/ui/AppMultipleSelect.svelte';
-	import CourtPicker from '$lib/components/CourtPicker.svelte';
-	import FormToast from '$lib/components/ui/FormToast.svelte';
-	import type { EntityOption } from '$lib/types/entities';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import AppCheckbox from '#lib/components/ui/AppCheckbox.svelte';
+	import AppMultipleSelect from '#lib/components/ui/AppMultipleSelect.svelte';
+	import CourtPicker from '#lib/components/CourtPicker.svelte';
+	import FormToast from '#lib/components/ui/FormToast.svelte';
+	import type { EntityOption } from '#lib/types/entities.ts';
 	import { updateTie } from '../../routes/_shared/tieEditForm.remote';
 
 	type TieFields = {
@@ -75,7 +75,7 @@
 			<label class="grid gap-1">
 				<span class="text-xs font-medium text-zinc-500">審判担当</span>
 				<AppMultipleSelect
-					name="assignedTeamIds"
+					name={updateTieInstance.fields.assignedTeamIds.as('select multiple').name}
 					value={assignedTeamIds}
 					items={teamItems}
 					placeholder="未割当"
@@ -86,7 +86,12 @@
 
 	<label class="grid gap-1">
 		<span class="text-xs font-medium text-zinc-500">体育館・コート</span>
-		<CourtPicker initialVenue={tie.venue} initialCourts={tie.courtBlockCode} />
+		<CourtPicker
+			venueName={updateTieInstance.fields.venue.as('text').name}
+			courtBlockCodeName={updateTieInstance.fields.courtBlockCode.as('text').name}
+			initialVenue={tie.venue}
+			initialCourts={tie.courtBlockCode}
+		/>
 	</label>
 
 	<div class="grid gap-3 sm:grid-cols-2">
@@ -104,7 +109,11 @@
 		{/if}
 	</div>
 
-	<AppCheckbox name="scheduleChanged" checked={tie.scheduleChanged} label="変更あり" />
+	<AppCheckbox
+		name={updateTieInstance.fields.scheduleChanged.as('text').name}
+		checked={tie.scheduleChanged}
+		label="変更あり"
+	/>
 
 	{#if children}
 		{@render children()}

@@ -1,5 +1,5 @@
-import { groupPhaseFor, type GroupCode, type TiePhase } from '$lib/domain/tokyoLeague';
-import { isTerminalMatchStatus } from '$lib/domain/matchStatus';
+import { groupPhaseFor, type GroupCode, type TiePhase } from '#lib/domain/tokyoLeague.ts';
+import { isTerminalMatchStatus } from '#lib/domain/matchStatus.ts';
 import { hasScoreUpdate, type LiveTopic, type LiveUpdateData } from './channels';
 
 /**

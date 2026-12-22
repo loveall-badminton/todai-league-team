@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import {
 		AlarmClock,
@@ -10,21 +10,21 @@
 		ClipboardList,
 		UserRound
 	} from '@lucide/svelte';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppTabs from '$lib/components/ui/AppTabs.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import IconMeta from '$lib/components/ui/IconMeta.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import StatusBadge from '$lib/components/StatusBadge.svelte';
-	import { statusBadgeColor } from '$lib/utils/statusStyles';
-	import { rubberLabel, rubberStatusLabel, tieStatusLabel } from '$lib/domain/tokyoLeagueLabels';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppTabs from '#lib/components/ui/AppTabs.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import IconMeta from '#lib/components/ui/IconMeta.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import { statusBadgeColor } from '#lib/utils/statusStyles.ts';
+	import { rubberLabel, rubberStatusLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { PageProps } from './$types';
-	import { useLineupClock } from '$lib/utils/lineupCountdown.svelte';
-	import { formatDurationMin } from '$lib/utils/timeOfDay';
-	import { cn } from '$lib/utils/cn';
+	import { useLineupClock } from '#lib/utils/lineupCountdown.svelte.ts';
+	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { data }: PageProps = $props();
 
@@ -100,7 +100,7 @@
 		{#if isTeamAccount}
 			<RealtimeSync
 				topics={['score', 'schedule']}
-				refresh={() => invalidateAll()}
+				refresh={() => refreshAll()}
 				shouldRefresh={(update) => update.topics.includes('schedule')}
 				debounceMs={0}
 			/>

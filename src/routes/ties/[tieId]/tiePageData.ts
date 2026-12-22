@@ -4,8 +4,8 @@ import {
 	getTieWithRubbers,
 	listPlayersByIds,
 	listTeams
-} from '$lib/server/repositories/tokyoLeagueRepository';
-import { getLineupsForTie } from '$lib/server/services/lineupService';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { getLineupsForTie } from '#lib/server/services/lineupService.ts';
 import { error } from '@sveltejs/kit';
 
 export async function getTieHeaderData(tieId: string) {

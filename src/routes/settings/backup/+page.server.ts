@@ -1,5 +1,5 @@
-import { env } from '$env/dynamic/private';
-import { requireAdmin } from '$lib/server/auth/access';
+import { BACKUP_WORKER_URL, BACKUP_DOWNLOAD_TOKEN } from '$app/env/private';
+import { requireAdmin } from '#lib/server/auth/access.ts';
 import { fetchBackupWorker } from './backupClient.server';
 import type { PageServerLoad } from './$types';
 import * as v from 'valibot';
@@ -32,8 +32,8 @@ async function fetchJson<T>(path: string, schema: v.GenericSchema<unknown, T>): 
 export const load: PageServerLoad = async () => {
 	requireAdmin();
 
-	const workerUrl = env.BACKUP_WORKER_URL ?? '';
-	const token = env.BACKUP_DOWNLOAD_TOKEN ?? '';
+	const workerUrl = BACKUP_WORKER_URL ?? '';
+	const token = BACKUP_DOWNLOAD_TOKEN ?? '';
 	const configured = Boolean(workerUrl && token);
 
 	let manifest: BackupManifest | null = null;

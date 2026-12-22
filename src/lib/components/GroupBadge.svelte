@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Badge from './ui/Badge.svelte';
-	import { groupBadgeColor } from '$lib/utils/statusStyles';
+	import { groupBadgeColor } from '#lib/utils/statusStyles.ts';
 
 	let { groupCode }: { groupCode: string | null } = $props();
 

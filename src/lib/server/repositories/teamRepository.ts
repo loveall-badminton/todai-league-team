@@ -1,8 +1,8 @@
 // チーム・選手の読み書き。
-import { type GroupCode } from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchAll } from '$lib/server/db/utils';
-import { teamPlayers, teams } from '$lib/server/db/schema';
+import { type GroupCode } from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
+import { teamPlayers, teams } from '#lib/server/db/schema.ts';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 
 export type Team = typeof teams.$inferSelect;

@@ -1,25 +1,25 @@
 import { command, getRequestEvent, query } from '$app/server';
-import { requireAdmin } from '$lib/server/auth/access';
-import { notifyLiveBoard, notifyScoreChange, notifyTie } from '$lib/server/realtime/broadcast';
-import { actionErrorMessage } from '$lib/server/errors';
-import { deleteTie as deleteTieRepo } from '$lib/server/repositories/tokyoLeagueRepository';
-import { getMatchState } from '$lib/server/repositories/matchRepository';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { notifyLiveBoard, notifyScoreChange, notifyTie } from '#lib/server/realtime/broadcast.ts';
+import { actionErrorMessage } from '#lib/server/errors.ts';
+import { deleteTie as deleteTieRepo } from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { getMatchState } from '#lib/server/repositories/matchRepository.ts';
 import {
 	lockLineup as lockLineupService,
 	unlockLineup as unlockLineupService
-} from '$lib/server/services/lineupService';
-import { getPublicRubbers } from '$lib/server/services/liveBoardService';
+} from '#lib/server/services/lineupService.ts';
+import { getPublicRubbers } from '#lib/server/services/liveBoardService.ts';
 import {
 	confirmTie as confirmTieService,
 	cutoffTie as cutoffTieService,
 	startTie as startTieService,
 	unstartTie as unstartTieService
-} from '$lib/server/services/tieOperationService';
+} from '#lib/server/services/tieOperationService.ts';
 import { error } from '@sveltejs/kit';
-import { applyMatchActionWithRealtime } from '$lib/server/services/matchRealtimeActionService';
+import { applyMatchActionWithRealtime } from '#lib/server/services/matchRealtimeActionService.ts';
 import * as v from 'valibot';
 import { getTieHeaderData, getTieLineupsData } from './tiePageData';
-import { getMatchWithPlayers } from '$lib/server/repositories/matchRepository';
+import { getMatchWithPlayers } from '#lib/server/repositories/matchRepository.ts';
 
 // header / lineups / liveRubbers を1リクエストで返す(3クエリに分けると
 // 初期表示・全体 refresh のたびに Workers リクエストが3倍になるため)
@@ -175,7 +175,7 @@ async function applyLifecycleMatchAction(
 }
 
 async function getMatchSeqNo(matchId: string): Promise<number> {
-	const { getMatchState } = await import('$lib/server/repositories/matchRepository');
+	const { getMatchState } = await import('#lib/server/repositories/matchRepository.ts');
 	const state = await getMatchState(matchId);
 	return state.lastSeqNo;
 }

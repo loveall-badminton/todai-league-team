@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { DEFAULT_BWF_SCORING_CONFIG, type MatchState } from '$lib/domain/types';
+import { DEFAULT_BWF_SCORING_CONFIG, type MatchState } from '#lib/domain/types.ts';
 import {
 	createLivePingMessage,
 	createLivePongMessage,

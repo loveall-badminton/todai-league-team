@@ -1,10 +1,10 @@
-import { updateTieFormFields } from '$lib/domain/tieFormSchema';
+import { updateTieFormFields } from '#lib/domain/tieFormSchema.ts';
 import {
 	assignOfficiatingTeams,
 	updateTieSchedule
-} from '$lib/server/repositories/tokyoLeagueRepository';
-import { notifyTie } from '$lib/server/realtime/broadcast';
-import { emptyToNull, uniqueNonEmpty, venueOrNull } from '$lib/utils/validation';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { notifyTie } from '#lib/server/realtime/broadcast.ts';
+import { emptyToNull, uniqueNonEmpty, venueOrNull } from '#lib/utils/validation.ts';
 import * as v from 'valibot';
 
 export { updateTieFormFields };

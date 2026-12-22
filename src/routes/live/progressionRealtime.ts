@@ -2,8 +2,8 @@ import {
 	buildProgressionFromEvents,
 	type ProgressionEvent,
 	type ScorePoint
-} from '$lib/utils/scoreProgression';
-import type { LiveScoreEvent } from '$lib/realtime/channels';
+} from '#lib/utils/scoreProgression.ts';
+import type { LiveScoreEvent } from '#lib/realtime/channels.ts';
 
 export type ProgressionRealtimeState = {
 	byMatchId: Record<string, ScorePoint[]>;

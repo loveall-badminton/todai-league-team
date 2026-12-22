@@ -2,10 +2,30 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import * as v from 'valibot';
 
 const mockGetRequestEvent = vi.hoisted(() => vi.fn());
+const mockEnv = vi.hoisted(() => ({}) as { LiveBoard?: unknown });
+const mockWaitUntil = vi.hoisted(() => ({
+	current: ((promise: Promise<unknown>) => void promise) as (promise: Promise<unknown>) => void
+}));
 
 vi.mock('$app/server', () => ({
 	getRequestEvent: mockGetRequestEvent
 }));
+
+vi.mock('cloudflare:workers', () => ({
+	env: mockEnv,
+	waitUntil: (promise: Promise<unknown>) => mockWaitUntil.current(promise)
+}));
+
+function setupRequest(params: { liveBoard?: unknown; waitUntil?: ReturnType<typeof vi.fn> }) {
+	mockGetRequestEvent.mockReturnValue({
+		url: new URL('https://example.com/'),
+		request: new Request('https://example.com/')
+	});
+	if (params.liveBoard) mockEnv.LiveBoard = params.liveBoard;
+	else delete mockEnv.LiveBoard;
+	mockWaitUntil.current = (params.waitUntil ?? vi.fn()) as (promise: Promise<unknown>) => void;
+	vi.stubGlobal('caches', undefined);
+}
 
 import { createLayeredJsonCache } from './layeredCache';
 
@@ -28,15 +48,7 @@ function setupEvent(params: { doResponse?: Response | null; fetchSpy?: ReturnTyp
 			async () => params.doResponse ?? Response.json({ ok: false, version: 5 }, { status: 404 })
 		);
 	const waitUntil = vi.fn();
-	mockGetRequestEvent.mockReturnValue({
-		url: new URL('https://example.com/'),
-		request: new Request('https://example.com/'),
-		platform: {
-			env: { LiveBoard: { getByName: () => ({ fetch: fetchSpy }) } },
-			ctx: { waitUntil },
-			caches: undefined
-		}
-	});
+	setupRequest({ liveBoard: { getByName: () => ({ fetch: fetchSpy }) }, waitUntil });
 	return { fetchSpy, waitUntil };
 }
 
@@ -98,11 +110,7 @@ describe('createLayeredJsonCache', () => {
 	});
 
 	test('falls back to compute when the LiveBoard binding is unavailable', async () => {
-		mockGetRequestEvent.mockReturnValue({
-			url: new URL('https://example.com/'),
-			request: new Request('https://example.com/'),
-			platform: { env: {}, ctx: { waitUntil: vi.fn() }, caches: undefined }
-		});
+		setupRequest({});
 		const compute = vi.fn(async () => ({ value: 3 }));
 
 		const result = await createCache().remember({ parts: ['a'] }, compute);

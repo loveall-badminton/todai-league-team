@@ -4,12 +4,12 @@ const mockUpdateTieSchedule = vi.hoisted(() => vi.fn());
 const mockAssignOfficiatingTeams = vi.hoisted(() => vi.fn());
 const mockNotifyTie = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/repositories/tokyoLeagueRepository', () => ({
+vi.mock('#lib/server/repositories/tokyoLeagueRepository.ts', () => ({
 	assignOfficiatingTeams: mockAssignOfficiatingTeams,
 	updateTieSchedule: mockUpdateTieSchedule
 }));
 
-vi.mock('$lib/server/realtime/broadcast', () => ({
+vi.mock('#lib/server/realtime/broadcast.ts', () => ({
 	notifyTie: mockNotifyTie
 }));
 

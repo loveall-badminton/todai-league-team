@@ -1,14 +1,14 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
+	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
-	import AccountTypeBadge from '$lib/components/AccountTypeBadge.svelte';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import EmptyState from '$lib/components/ui/EmptyState.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import AccountTypeBadge from '#lib/components/AccountTypeBadge.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import { Pencil } from '@lucide/svelte';
-	import type { SelectItem } from '$lib/types/ui';
+	import type { SelectItem } from '#lib/types/ui.ts';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 	import { deleteAccount } from './accounts.remote';
@@ -46,7 +46,7 @@
 </svelte:head>
 
 {#snippet headerActions()}
-	<AppButton variant="secondary" href={resolve('/settings')}>設定へ戻る</AppButton>
+	<AppButton variant="secondary" href={resolve('settings')}>設定へ戻る</AppButton>
 {/snippet}
 
 <PageHeader eyebrow="設定" title="ユーザー管理" actions={headerActions} />
@@ -55,6 +55,7 @@
 	{#snippet header()}
 		<h2 class="font-semibold text-default">アカウント発行</h2>
 	{/snippet}
+
 	<AccountCreateForm {accountTypeItems} {teamItems} />
 </Card>
 
@@ -101,9 +102,9 @@
 									</div>
 								</div>
 							</td>
-							<td class="hidden px-4 py-3 sm:table-cell">
-								<AccountTypeBadge {accountType} />
-							</td>
+
+							<td class="hidden px-4 py-3 sm:table-cell"><AccountTypeBadge {accountType} /></td>
+
 							<td class="hidden px-4 py-3 md:table-cell">
 								<span class="text-xs text-muted-emphasis"
 									>{teamName(account.profile?.teamId) || '—'}</span
@@ -119,7 +120,7 @@
 										onConfirm={async () => {
 											try {
 												await deleteAccount({ userId: account.id });
-												await invalidateAll();
+												await refreshAll();
 												toast.success('アカウントを削除しました');
 											} catch (e) {
 												toast.error(

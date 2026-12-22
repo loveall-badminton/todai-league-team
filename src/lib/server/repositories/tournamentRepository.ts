@@ -1,7 +1,13 @@
 import { asc, eq, inArray } from 'drizzle-orm';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchQuery } from '$lib/server/db/utils';
-import { courts, matchSidePlayers, matchSides, matches, tournaments } from '$lib/server/db/schema';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchQuery } from '#lib/server/db/utils.ts';
+import {
+	courts,
+	matchSidePlayers,
+	matchSides,
+	matches,
+	tournaments
+} from '#lib/server/db/schema.ts';
 
 export type Tournament = typeof tournaments.$inferSelect;
 export type Court = typeof courts.$inferSelect;

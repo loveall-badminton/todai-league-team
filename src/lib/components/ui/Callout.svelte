@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import { Info, Lightbulb, ShieldAlert, TriangleAlert } from '@lucide/svelte';
 
 	type Variant = 'info' | 'warning' | 'danger' | 'tip';

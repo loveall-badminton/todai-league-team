@@ -3,7 +3,7 @@ import {
 	DEFAULT_BWF_SCORING_CONFIG,
 	type MatchState,
 	type ScoreEventInput
-} from '$lib/domain/types';
+} from '#lib/domain/types.ts';
 import {
 	applyRefereeScorePayload,
 	buildRealtimeScoreEvent,

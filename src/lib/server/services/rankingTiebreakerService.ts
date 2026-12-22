@@ -1,18 +1,18 @@
-import { now as nowIso } from '$lib/utils/now';
+import { now as nowIso } from '#lib/utils/now.ts';
 import { eq } from 'drizzle-orm';
-import type { MatchDiscipline } from '$lib/domain/types';
-import type { GroupCode } from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchAll } from '$lib/server/db/utils';
+import type { MatchDiscipline } from '#lib/domain/types.ts';
+import type { GroupCode } from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
 import {
 	matches,
 	rankingTiebreakers,
 	scoringRules,
 	teamPlayers,
 	teams
-} from '$lib/server/db/schema';
-import { buildCreateMatchWithPlayersStatementsForId } from '$lib/server/repositories/matchRepository';
-import { rubberStatusFromMatchResultStatus } from '$lib/domain/tieProgress';
+} from '#lib/server/db/schema.ts';
+import { buildCreateMatchWithPlayersStatementsForId } from '#lib/server/repositories/matchRepository.ts';
+import { rubberStatusFromMatchResultStatus } from '#lib/domain/tieProgress.ts';
 import {
 	INTERNAL_TOURNAMENT_ID,
 	ensureDefaultSettings,

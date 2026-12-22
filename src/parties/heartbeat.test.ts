@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { computeHeartbeatReply } from './heartbeat';
-import type { LiveMessage } from '$lib/realtime/channels';
+import type { LiveMessage } from '#lib/realtime/channels.ts';
 
 describe('computeHeartbeatReply', () => {
 	test('replies with a pong to a ping message', () => {

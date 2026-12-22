@@ -1,7 +1,7 @@
 import { query } from '$app/server';
-import { createLayeredJsonCache } from '$lib/server/layeredCache';
-import { CACHE_TTL, StandingsDataSchema } from '$lib/server/cacheSchemas';
-import { getStandingsData } from '$lib/server/services/livePageService';
+import { createLayeredJsonCache } from '#lib/server/layeredCache.ts';
+import { CACHE_TTL, StandingsDataSchema } from '#lib/server/cacheSchemas.ts';
+import { getStandingsData } from '#lib/server/services/livePageService.ts';
 
 const standingsCache = createLayeredJsonCache({
 	namespace: 'standings-page',

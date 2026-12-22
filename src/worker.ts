@@ -2,7 +2,7 @@ import sveltekitWorker from 'sveltekit-worker';
 import { routePartykitRequest } from 'partyserver';
 import { LiveBoard } from './parties/LiveBoard';
 import { MatchActionCoordinator } from './parties/MatchActionCoordinator';
-import { checkPartySessionAuthorized } from '$lib/server/realtime/wsAuth';
+import { checkPartySessionAuthorized } from '#lib/server/realtime/wsAuth.ts';
 
 export { LiveBoard, MatchActionCoordinator };
 

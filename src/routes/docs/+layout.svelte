@@ -3,7 +3,7 @@
 	import { ChevronDown } from '@lucide/svelte';
 	import DocSidebar from './DocSidebar.svelte';
 	import type { LayoutProps } from './$types';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { data, children }: LayoutProps = $props();
 

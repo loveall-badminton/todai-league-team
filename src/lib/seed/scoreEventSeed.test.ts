@@ -4,7 +4,7 @@ import {
 	buildProgressionFromEvents,
 	filterScorePointsByGame,
 	getScoreProgressionGameNos
-} from '$lib/utils/scoreProgression';
+} from '#lib/utils/scoreProgression.ts';
 
 // ライブページ(getScoreProgressionForTie / LiveTieDetail)が消費する形式に変換する
 function toProgressionEvents(events: SeedScoreEvent[]) {

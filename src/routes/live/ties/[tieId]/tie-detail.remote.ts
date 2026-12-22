@@ -1,10 +1,14 @@
 import { query } from '$app/server';
 import * as v from 'valibot';
-import { createLayeredJsonCache } from '$lib/server/layeredCache';
-import { CACHE_TTL, ScoreProgressionDataSchema, TiePageDataSchema } from '$lib/server/cacheSchemas';
-import { getTiePageData } from '$lib/server/services/liveBoardService';
-import { getScoreProgressionWithRubbersForTie } from '$lib/server/services/livePageService';
-import { matchScopesForRubbers } from '$lib/realtime/cacheScopes';
+import { createLayeredJsonCache } from '#lib/server/layeredCache.ts';
+import {
+	CACHE_TTL,
+	ScoreProgressionDataSchema,
+	TiePageDataSchema
+} from '#lib/server/cacheSchemas.ts';
+import { getTiePageData } from '#lib/server/services/liveBoardService.ts';
+import { getScoreProgressionWithRubbersForTie } from '#lib/server/services/livePageService.ts';
+import { matchScopesForRubbers } from '#lib/realtime/cacheScopes.ts';
 
 // 存在しない tie の null も含めてキャッシュし、ヒット時に D1 を触らないようにする
 const tieDetailCache = createLayeredJsonCache({

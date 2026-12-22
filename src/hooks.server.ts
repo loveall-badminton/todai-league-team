@@ -1,11 +1,12 @@
-import type { Handle } from '@sveltejs/kit';
-import { building, dev } from '$app/environment';
-import { createJsonCache } from '$lib/server/cache';
-import { createAuth } from '$lib/server/auth';
-import { getAuthProfile } from '$lib/server/auth/access';
+import type { Handle } from '@sveltejs/kit/hooks';
+import { env as workerEnv } from 'cloudflare:workers';
+import { building, dev } from '$app/env';
+import { createJsonCache } from '#lib/server/cache.ts';
+import { createAuth } from '#lib/server/auth.ts';
+import { getAuthProfile } from '#lib/server/auth/access.ts';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
-import { checkRateLimit, type RateLimiter } from '$lib/server/ratelimit';
-import { isPublicSignUpBlocked } from '$lib/server/auth/signupGuard';
+import { checkRateLimit, type RateLimiter } from '#lib/server/ratelimit.ts';
+import { isPublicSignUpBlocked } from '#lib/server/auth/signupGuard.ts';
 import * as v from 'valibot';
 
 const PUBLIC_PATHS = ['/auth/login', '/auth/bootstrap'];
@@ -133,6 +134,7 @@ function normalizeCachedSession(value: CachedSessionShape): NonNullSessionResult
 function isLocalHostname(request: Request): boolean {
 	try {
 		const { hostname } = new URL(request.url);
+
 		return (
 			hostname === 'localhost' ||
 			hostname === '127.0.0.1' ||
@@ -231,10 +233,9 @@ async function getSessionWithCache(auth: Auth, request: Request): Promise<Sessio
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const platform = event.platform;
-	if (!platform) throw new Error('No platform - are you running with wrangler?');
-	const db = platform.env.DB;
-	const authRateLimiter = platform.env.AUTH_RATE_LIMITER;
+	if (!workerEnv.DB) throw new Error('No D1 binding - are you running with wrangler?');
+	const db = workerEnv.DB;
+	const authRateLimiter = workerEnv.AUTH_RATE_LIMITER;
 
 	const { pathname } = event.url;
 	const method = event.request.method;
@@ -256,7 +257,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	}
 
 	// Auth インスタンスをキャッシュ（isolate 内で再利用）
-	const env = platform.env as AuthEnv;
+	const env = workerEnv as AuthEnv;
 	const authOrigin = getAuthOrigin(event.url, env);
 	const authSecret = getAuthSecret(env);
 	let authByOrigin = authCache.get(db);

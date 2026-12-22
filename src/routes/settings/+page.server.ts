@@ -1,8 +1,8 @@
-import { requireAdmin } from '$lib/server/auth/access';
+import { requireAdmin } from '#lib/server/auth/access.ts';
 import {
 	getLeagueSettings,
 	listScoringRules
-} from '$lib/server/repositories/tokyoLeagueRepository';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {

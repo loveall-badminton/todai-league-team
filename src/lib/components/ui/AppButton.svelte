@@ -3,7 +3,7 @@
 	import { LoaderCircle } from '@lucide/svelte';
 	import type { ComponentProps } from 'svelte';
 	import { tv, type VariantProps } from 'tailwind-variants';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let {
 		variant = 'primary',

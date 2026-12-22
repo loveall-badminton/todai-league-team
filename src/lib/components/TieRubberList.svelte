@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
-	import { rubberLabel, rubberStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import { cn } from '$lib/utils/cn';
-	import type { RubberRow } from '$lib/types/entities';
+	import { rubberLabel, rubberStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import { cn } from '#lib/utils/cn.ts';
+	import type { RubberRow } from '#lib/types/entities.ts';
 
 	let {
 		rubbers,

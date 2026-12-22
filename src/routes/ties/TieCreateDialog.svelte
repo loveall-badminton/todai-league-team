@@ -1,11 +1,11 @@
 <script lang="ts">
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
-	import CourtPicker from '$lib/components/CourtPicker.svelte';
-	import DialogCloseButton from '$lib/components/ui/DialogCloseButton.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
+	import CourtPicker from '#lib/components/CourtPicker.svelte';
+	import DialogCloseButton from '#lib/components/ui/DialogCloseButton.svelte';
 	import { Dialog } from 'bits-ui';
-	import type { EntityOption } from '$lib/types/entities';
+	import type { EntityOption } from '#lib/types/entities.ts';
 	import { create } from './ties.remote';
 
 	type DialogData = {
@@ -115,7 +115,10 @@
 
 				<label class="space-y-1">
 					<span class="text-xs font-medium text-muted-emphasis">体育館・コート</span>
-					<CourtPicker />
+					<CourtPicker
+						venueName={create.fields.venue.as('text').name}
+						courtBlockCodeName={create.fields.courtBlockCode.as('text').name}
+					/>
 				</label>
 
 				<div class="flex justify-end gap-2 pt-1">

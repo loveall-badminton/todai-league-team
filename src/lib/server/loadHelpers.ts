@@ -1,6 +1,6 @@
-import { requireAdmin } from '$lib/server/auth/access';
-import { getCachedAppSettings } from '$lib/server/services/tokyoLeagueSetupService';
-import { listScoringRules, listTeams } from '$lib/server/repositories/tokyoLeagueRepository';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { getCachedAppSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
+import { listScoringRules, listTeams } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 
 export async function adminPageLoad() {
 	requireAdmin();

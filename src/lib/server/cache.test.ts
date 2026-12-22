@@ -3,12 +3,19 @@ import * as v from 'valibot';
 
 const mockGetRequestEvent = vi.hoisted(() => vi.fn());
 const mockDev = vi.hoisted(() => vi.fn(() => false));
+const mockWaitUntil = vi.hoisted(() => ({
+	current: ((promise: Promise<unknown>) => void promise) as (promise: Promise<unknown>) => void
+}));
+
+vi.mock('cloudflare:workers', () => ({
+	waitUntil: (promise: Promise<unknown>) => mockWaitUntil.current(promise)
+}));
 
 vi.mock('$app/server', () => ({
 	getRequestEvent: mockGetRequestEvent
 }));
 
-vi.mock('$app/environment', () => ({
+vi.mock('$app/env', () => ({
 	get dev() {
 		return mockDev();
 	}
@@ -34,13 +41,13 @@ function setupEvent(options: {
 	const cache = options.cache === undefined ? createMockCache() : options.cache;
 	mockGetRequestEvent.mockReturnValue({
 		url: new URL(options.url ?? 'https://example.com/'),
-		request: new Request(options.url ?? 'https://example.com/'),
-		platform: {
-			env: {},
-			ctx: { waitUntil: options.ctx?.waitUntil ?? vi.fn() },
-			caches: cache ? { default: cache } : undefined
-		}
+		request: new Request(options.url ?? 'https://example.com/')
 	});
+	// Workers では caches はグローバル、waitUntil は cloudflare:workers から読む
+	vi.stubGlobal('caches', cache ? { default: cache } : undefined);
+	mockWaitUntil.current = (options.ctx?.waitUntil ?? vi.fn()) as (
+		promise: Promise<unknown>
+	) => void;
 	return { cache };
 }
 

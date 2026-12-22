@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import { RUBBER_DEFINITIONS } from '$lib/domain/tokyoLeague';
-	import { rubberLabel, submissionStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import type { EntityOption } from '$lib/types/entities';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import { RUBBER_DEFINITIONS } from '#lib/domain/tokyoLeague.ts';
+	import { rubberLabel, submissionStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import type { EntityOption } from '#lib/types/entities.ts';
 	import { submissionBadgeColor } from './tiePageHelpers';
 	import type { TieAdminLineup } from './tieAdminTypes';
 

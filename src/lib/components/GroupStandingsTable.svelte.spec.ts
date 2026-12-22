@@ -2,7 +2,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import GroupStandingsTable from './GroupStandingsTable.svelte';
-import type { StandingsTieRecord } from '$lib/utils/standings';
+import type { StandingsTieRecord } from '#lib/utils/standings.ts';
 
 // Minimal GroupStanding shape (type-only, avoids importing server module)
 type Standing = {

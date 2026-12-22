@@ -1,6 +1,6 @@
 <script lang="ts">
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
 	import { toast } from 'svelte-sonner';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -11,7 +11,7 @@
 		const result = createAdmin.result;
 		if (!result) return;
 		if ('ok' in result) {
-			goto(resolve('/auth/login'));
+			goto(resolve('auth/login'));
 			return;
 		}
 		const msg = result.data?.message;

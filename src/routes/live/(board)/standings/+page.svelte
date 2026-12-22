@@ -1,6 +1,6 @@
 <script lang="ts">
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import LiveStandings from '../../LiveStandings.svelte';
 	import { getStandingsPageData } from './standings.remote';
 

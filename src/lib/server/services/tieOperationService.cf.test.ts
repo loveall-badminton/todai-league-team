@@ -3,7 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { createCfTestDb, type CfTestDb } from '$lib/server/cfTestDb';
+import { createCfTestDb, type CfTestDb } from '#lib/server/cfTestDb.ts';
 import {
 	lineupItems,
 	lineupSubmissions,
@@ -12,13 +12,13 @@ import {
 	teamPlayers,
 	teams,
 	ties
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 
 const mockState = vi.hoisted(() => ({
 	db: null as CfTestDb['db'] | null
 }));
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => {
 		if (!mockState.db) throw new Error('test db is not initialized');
 		return mockState.db;

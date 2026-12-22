@@ -6,7 +6,7 @@ import {
 	matchServiceStates,
 	matches,
 	rankingTiebreakers
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 import { validateRankingTiebreakerSelection } from './rankingTiebreakerService';
 
 type ScoringRuleRow = {
@@ -85,7 +85,7 @@ const mockState = vi.hoisted(
 	})
 );
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => {
 		if (!mockState.db) throw new Error('test db is not initialized');
 		return mockState.db;

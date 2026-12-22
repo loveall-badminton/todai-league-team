@@ -1,28 +1,24 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import type { MatchState, ScoreEventInput } from '$lib/domain/types';
+import type { MatchState, ScoreEventInput } from '#lib/domain/types.ts';
+
+type CoordinatorNamespace = {
+	getByName: (name: string) => {
+		fetch: (url: string, init?: RequestInit) => Promise<Response>;
+	};
+};
 
 const mockState = vi.hoisted(() => ({
-	event: {} as {
-		platform?: {
-			env?: {
-				MatchActionCoordinator?: {
-					getByName: (name: string) => {
-						fetch: (url: string, init?: RequestInit) => Promise<Response>;
-					};
-				};
-			};
-		};
-	},
+	env: {} as { MatchActionCoordinator?: CoordinatorNamespace },
 	db: {} as object
 }));
 
 const applyMatchActionWithDb = vi.hoisted(() => vi.fn());
 
-vi.mock('$app/server', () => ({
-	getRequestEvent: () => mockState.event
+vi.mock('cloudflare:workers', () => ({
+	env: mockState.env
 }));
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => mockState.db
 }));
 
@@ -73,7 +69,7 @@ function createMatchState(overrides: Partial<MatchState> = {}): MatchState {
 describe('applySerializedMatchAction', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		mockState.event = {};
+		delete mockState.env.MatchActionCoordinator;
 		mockState.db = { tag: 'db' };
 	});
 
@@ -118,14 +114,8 @@ describe('applySerializedMatchAction', () => {
 				input
 			})
 		);
-		mockState.event = {
-			platform: {
-				env: {
-					MatchActionCoordinator: {
-						getByName: () => ({ fetch })
-					}
-				}
-			}
+		mockState.env.MatchActionCoordinator = {
+			getByName: () => ({ fetch })
 		};
 
 		const result = await applySerializedMatchAction({
@@ -183,14 +173,8 @@ describe('applySerializedMatchAction', () => {
 			.fn()
 			.mockRejectedValueOnce(new Error('network blip'))
 			.mockResolvedValueOnce(Response.json({ ok: true, afterState, input }));
-		mockState.event = {
-			platform: {
-				env: {
-					MatchActionCoordinator: {
-						getByName: () => ({ fetch })
-					}
-				}
-			}
+		mockState.env.MatchActionCoordinator = {
+			getByName: () => ({ fetch })
 		};
 
 		const result = await applySerializedMatchAction({
@@ -213,14 +197,8 @@ describe('applySerializedMatchAction', () => {
 			idempotencyKey: 'idem-down'
 		};
 		const fetch = vi.fn().mockRejectedValue(new Error('do down'));
-		mockState.event = {
-			platform: {
-				env: {
-					MatchActionCoordinator: {
-						getByName: () => ({ fetch })
-					}
-				}
-			}
+		mockState.env.MatchActionCoordinator = {
+			getByName: () => ({ fetch })
 		};
 		applyMatchActionWithDb.mockResolvedValue({ afterState, input });
 		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -256,14 +234,8 @@ describe('applySerializedMatchAction', () => {
 			name: 'TimeoutError'
 		});
 		const fetch = vi.fn().mockRejectedValue(timeoutError);
-		mockState.event = {
-			platform: {
-				env: {
-					MatchActionCoordinator: {
-						getByName: () => ({ fetch })
-					}
-				}
-			}
+		mockState.env.MatchActionCoordinator = {
+			getByName: () => ({ fetch })
 		};
 		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
 
@@ -289,16 +261,10 @@ describe('applySerializedMatchAction', () => {
 			observedSeqNo: 0,
 			idempotencyKey: 'idem-3'
 		};
-		mockState.event = {
-			platform: {
-				env: {
-					MatchActionCoordinator: {
-						getByName: () => ({
-							fetch: async () => Response.json({ ok: false, error: 'conflict' }, { status: 409 })
-						})
-					}
-				}
-			}
+		mockState.env.MatchActionCoordinator = {
+			getByName: () => ({
+				fetch: async () => Response.json({ ok: false, error: 'conflict' }, { status: 409 })
+			})
 		};
 
 		await expect(

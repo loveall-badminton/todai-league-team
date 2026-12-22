@@ -1,4 +1,4 @@
-import type { MatchPlayer } from '$lib/domain/types';
+import type { MatchPlayer } from '#lib/domain/types.ts';
 
 /**
  * MatchActionCoordinator の players キャッシュ更新ロジック。

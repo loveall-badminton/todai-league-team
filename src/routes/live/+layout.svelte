@@ -3,22 +3,22 @@
 	import { resolve } from '$app/paths';
 	import { AlarmClock } from '@lucide/svelte';
 	import type { LayoutProps } from './$types';
-	import { useLineupClock } from '$lib/utils/lineupCountdown.svelte';
-	import { formatDurationMin, toTimestamp, tournamentDateBaseMs } from '$lib/utils/timeOfDay';
-	import { cn } from '$lib/utils/cn';
+	import { useLineupClock } from '#lib/utils/lineupCountdown.svelte.ts';
+	import { formatDurationMin, toTimestamp, tournamentDateBaseMs } from '#lib/utils/timeOfDay.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { data, children }: LayoutProps = $props();
 
-	const livePath = resolve('/live');
-	const standingsPath = resolve('/live/standings');
-	const tasksPath = resolve('/live/tasks');
+	const livePath = resolve('live');
+	const standingsPath = resolve('live/standings');
+	const tasksPath = resolve('live/tasks');
 
 	let showTabs = $derived(!page.url.pathname.startsWith(tasksPath));
 
 	function isTabActive(path: string) {
 		const pathname = page.url.pathname;
 		if (path === livePath) {
-			return pathname === livePath || pathname.startsWith(resolve('/live/ties/'));
+			return pathname === livePath || pathname.startsWith(resolve('live/ties/'));
 		}
 		return pathname.startsWith(path);
 	}
@@ -33,6 +33,7 @@
 
 	let urgentTie = $derived.by(() => {
 		const baseMs = tournamentDateBaseMs(data.tournamentDate);
+
 		return (
 			[...pendingLineups]
 				.filter((t) => t.lineupDueAt)
@@ -66,10 +67,9 @@
 											? 'font-semibold text-amber-900'
 											: ''
 							)}
-							>{urgentRemainingMin > 0
-								? `あと ${formatDurationMin(urgentRemainingMin)}`
-								: '締切済'}</span
 						>
+							{urgentRemainingMin > 0 ? `あと ${formatDurationMin(urgentRemainingMin)}` : '締切済'}
+						</span>
 					{/if}
 				</span>
 			{:else}
@@ -86,10 +86,9 @@
 											? 'font-semibold text-amber-900'
 											: ''
 							)}
-							>{urgentRemainingMin > 0
-								? `あと ${formatDurationMin(urgentRemainingMin)}`
-								: '締切済'}</span
 						>
+							{urgentRemainingMin > 0 ? `あと ${formatDurationMin(urgentRemainingMin)}` : '締切済'}
+						</span>
 					{/if}
 				</span>
 			{/if}

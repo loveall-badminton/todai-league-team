@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import type { GroupCode } from '$lib/domain/tokyoLeague';
+import type { GroupCode } from '#lib/domain/tokyoLeague.ts';
 import type { LiveTopic, LiveUpdateData } from './channels';
 import type { RealtimeUpdate } from './updates';
 import {

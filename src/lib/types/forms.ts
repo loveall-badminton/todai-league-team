@@ -1,4 +1,4 @@
-import type { RemoteForm, RemoteFormInput } from '@sveltejs/kit';
+import type { RemoteForm, RemoteFormInput } from '$app/server';
 import type * as v from 'valibot';
 
 export type FormActionResult = { message?: string };

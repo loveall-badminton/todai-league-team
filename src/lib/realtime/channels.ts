@@ -1,7 +1,7 @@
 import * as v from 'valibot';
-import { MatchStateSchema } from '$lib/domain/schemas';
-import { TIE_STATUSES } from '$lib/domain/tieProgress';
-import { now } from '$lib/utils/now';
+import { MatchStateSchema } from '#lib/domain/schemas.ts';
+import { TIE_STATUSES } from '#lib/domain/tieProgress.ts';
+import { now } from '#lib/utils/now.ts';
 
 const liveTopicSchema = v.picklist(['score', 'standings', 'schedule', 'finals'] as const);
 

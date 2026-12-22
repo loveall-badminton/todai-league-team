@@ -1,16 +1,20 @@
 <script lang="ts">
-	import { isConfirmableMatchStatus } from '$lib/domain/matchStatus';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import CourtSideToggle from '$lib/components/CourtSideToggle.svelte';
-	import LongPressButton from '$lib/components/ui/LongPressButton.svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
-	import { hasScoreUpdate, matchChannel, type LiveTopicPayloadMap } from '$lib/realtime/channels';
-	import type { RealtimeUpdate } from '$lib/realtime/updates';
+	import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import CourtSideToggle from '#lib/components/CourtSideToggle.svelte';
+	import LongPressButton from '#lib/components/ui/LongPressButton.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
+	import {
+		hasScoreUpdate,
+		matchChannel,
+		type LiveTopicPayloadMap
+	} from '#lib/realtime/channels.ts';
+	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import { applyRefereeScorePayload, type RefereeLiveView } from './refereeRealtime';
-	import { OptimisticOverlay } from '$lib/optimistic';
-	import { cn } from '$lib/utils/cn';
-	import { invalidateAll } from '$app/navigation';
+	import { OptimisticOverlay } from '#lib/optimistic/index.ts';
+	import { cn } from '#lib/utils/cn.ts';
+	import { refreshAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
@@ -20,7 +24,7 @@
 	import RefereeMatchFinishedCard from './RefereeMatchFinishedCard.svelte';
 	import RefereeScoresheet from './RefereeScoresheet.svelte';
 	import { rallyWonCommand, start, startGame, undoCommand } from './referee.remote';
-	import { loadJsonFromLocalStorage, saveJsonToLocalStorage } from '$lib/utils/localStorage';
+	import { loadJsonFromLocalStorage, saveJsonToLocalStorage } from '#lib/utils/localStorage.ts';
 	import {
 		hasFormError,
 		undoLabel as buildUndoLabel,
@@ -28,7 +32,7 @@
 		playerOptions
 	} from './refereeUtils';
 	import * as v from 'valibot';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
 	import { Undo2 } from '@lucide/svelte';
 
 	let { data }: PageProps = $props();
@@ -60,11 +64,11 @@
 			if (result.error) {
 				toast.error(result.error);
 				// 他の端末の操作と競合した: 手元の表示が古いので最新に読み直す
-				if (result.conflict) await invalidateAll();
+				if (result.conflict) await refreshAll();
 				return;
 			}
 			if (result.scorePayload && scoreOverlay.apply(result.scorePayload) === 'refresh') {
-				await invalidateAll();
+				await refreshAll();
 			}
 		} catch (err) {
 			toast.error(err instanceof Error ? err.message : '操作に失敗しました');
@@ -78,11 +82,11 @@
 	async function handleStartFormResult(result: unknown) {
 		if (hasFormError(result)) {
 			toast.error(result.error);
-			if ('conflict' in result && result.conflict) await invalidateAll();
+			if ('conflict' in result && result.conflict) await refreshAll();
 			return;
 		}
 		if (hasScorePayload(result) && scoreOverlay.apply(result.scorePayload) === 'refresh') {
-			await invalidateAll();
+			await refreshAll();
 		}
 	}
 
@@ -242,7 +246,7 @@
 			<RealtimeSync
 				topics={['score']}
 				channel={matchChannel(matchState.matchId)}
-				refresh={() => invalidateAll()}
+				refresh={() => refreshAll()}
 				applyUpdate={applyRealtimeUpdate}
 				debounceMs={0}
 			/>
@@ -288,7 +292,7 @@
 					<label class="grid gap-1">
 						<span class="text-xs font-medium text-muted-foreground">1st サーバー</span>
 						<AppSelect
-							name="initialServerPlayerId"
+							name={start.fields.initialServerPlayerId.as('select').name}
 							bind:value={initialServerPlayerId}
 							items={allPlayerItems}
 							required
@@ -297,7 +301,7 @@
 					<label class="grid gap-1">
 						<span class="text-xs font-medium text-muted-foreground">1st レシーバー</span>
 						<AppSelect
-							name="initialReceiverPlayerId"
+							name={start.fields.initialReceiverPlayerId.as('select').name}
 							bind:value={initialReceiverPlayerId}
 							items={bFirstPlayerItems}
 							required
@@ -313,7 +317,7 @@
 					<label class="grid gap-1">
 						<span class="text-xs font-medium text-muted-foreground">1st サーバー</span>
 						<AppSelect
-							name="initialServerPlayerId"
+							name={startGame.fields.initialServerPlayerId.as('select').name}
 							bind:value={initialServerPlayerId}
 							items={allPlayerItems}
 							required
@@ -322,7 +326,7 @@
 					<label class="grid gap-1">
 						<span class="text-xs font-medium text-muted-foreground">1st レシーバー</span>
 						<AppSelect
-							name="initialReceiverPlayerId"
+							name={startGame.fields.initialReceiverPlayerId.as('select').name}
 							bind:value={initialReceiverPlayerId}
 							items={bFirstPlayerItems}
 							required

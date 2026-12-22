@@ -1,9 +1,9 @@
 import { form } from '$app/server';
 import { error } from '@sveltejs/kit';
-import { requireAdmin } from '$lib/server/auth/access';
-import { persistUpdateTie } from '$lib/server/services/updateTieForm';
-import { updateTieFormFields } from '$lib/domain/tieFormSchema';
-import { actionErrorMessage } from '$lib/server/errors';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { persistUpdateTie } from '#lib/server/services/updateTieForm.ts';
+import { updateTieFormFields } from '#lib/domain/tieFormSchema.ts';
+import { actionErrorMessage } from '#lib/server/errors.ts';
 import * as v from 'valibot';
 
 const updateTieSchema = v.object({

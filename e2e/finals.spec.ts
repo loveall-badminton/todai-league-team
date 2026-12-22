@@ -24,7 +24,7 @@ test.describe.serial('finals operations', () => {
 			await page.goto('/teams');
 			await page.waitForTimeout(500);
 			await page.getByRole('button', { name: '+ 追加' }).click();
-			await page.locator('input[name="name"]').fill(name);
+			await page.locator('input[name^="name/"]').fill(name);
 
 			const group = key === 'F1' || key === 'F2' ? 'A' : 'B';
 			await selectGroup(page, group);

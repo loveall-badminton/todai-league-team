@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { browser } from '$app/environment';
+import { browser } from '$app/env';
 
 export function loadJsonFromLocalStorage<const TSchema extends v.GenericSchema>(
 	key: string,

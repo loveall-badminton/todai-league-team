@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Tabs } from 'bits-ui';
-	import { cn } from '$lib/utils/cn';
-	import type { SelectItemWithCount } from '$lib/types/ui';
+	import { cn } from '#lib/utils/cn.ts';
+	import type { SelectItemWithCount } from '#lib/types/ui.ts';
 
 	let {
 		value = $bindable(''),

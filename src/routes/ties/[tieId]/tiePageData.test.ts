@@ -7,7 +7,7 @@ const mockGetTeam = vi.hoisted(() => vi.fn());
 const mockGetLineupsForTie = vi.hoisted(() => vi.fn());
 const mockListPlayersByIds = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/repositories/tokyoLeagueRepository', () => ({
+vi.mock('#lib/server/repositories/tokyoLeagueRepository.ts', () => ({
 	getOfficiatingAssignment: mockGetOfficiatingAssignment,
 	getTeam: mockGetTeam,
 	getTieWithRubbers: mockGetTieWithRubbers,
@@ -15,7 +15,7 @@ vi.mock('$lib/server/repositories/tokyoLeagueRepository', () => ({
 	listTeams: mockListTeams
 }));
 
-vi.mock('$lib/server/services/lineupService', () => ({
+vi.mock('#lib/server/services/lineupService.ts', () => ({
 	getLineupsForTie: mockGetLineupsForTie
 }));
 

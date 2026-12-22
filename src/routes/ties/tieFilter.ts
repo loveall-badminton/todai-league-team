@@ -1,4 +1,4 @@
-import type { TieStatus } from '$lib/domain/tieProgress';
+import type { TieStatus } from '#lib/domain/tieProgress.ts';
 
 // 一覧画面でフィルタとして提供するステータスのサブセット。
 // TieStatus からの逸脱(タイプミスや廃止漏れ)は satisfies で検出する。

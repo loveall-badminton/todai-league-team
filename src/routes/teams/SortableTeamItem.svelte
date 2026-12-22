@@ -2,9 +2,9 @@
 	import { resolve } from '$app/paths';
 	import { ArrowRight, GripVertical } from '@lucide/svelte';
 	import { createSortable } from '@dnd-kit/svelte/sortable';
-	import GroupBadge from '$lib/components/GroupBadge.svelte';
-	import type { TeamSummary } from '$lib/server/repositories/tokyoLeagueRepository';
-	import { cn } from '$lib/utils/cn';
+	import GroupBadge from '#lib/components/GroupBadge.svelte';
+	import type { TeamSummary } from '#lib/server/repositories/tokyoLeagueRepository.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { team, index }: { team: TeamSummary; index: number } = $props();
 

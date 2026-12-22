@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Badge from './ui/Badge.svelte';
-	import { tieStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import { statusBadgeColor } from '$lib/utils/statusStyles';
+	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import { statusBadgeColor } from '#lib/utils/statusStyles.ts';
 
 	let {
 		status,

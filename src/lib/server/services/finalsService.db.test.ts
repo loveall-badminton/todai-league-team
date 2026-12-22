@@ -5,7 +5,7 @@ const mockEnsureDefaultSettings = vi.hoisted(() => vi.fn());
 const mockCreateTieWithRubbers = vi.hoisted(() => vi.fn());
 const mockEnsureRubbersForTie = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
 }));
 

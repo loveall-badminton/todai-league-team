@@ -1,7 +1,7 @@
 // 対抗戦(tie)・審判割り当て・順位の手動上書き・順位決定戦の読み書き。
-import { isGroupPhase, type GroupCode, type TiePhase } from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchAll, batchQuery } from '$lib/server/db/utils';
+import { isGroupPhase, type GroupCode, type TiePhase } from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll, batchQuery } from '#lib/server/db/utils.ts';
 import {
 	groupStandingOverrides,
 	matches,
@@ -10,9 +10,9 @@ import {
 	rubbers,
 	teams,
 	ties
-} from '$lib/server/db/schema';
-import { ensureDefaultSettings } from '$lib/server/services/tokyoLeagueSetupService';
-import { resolveUpdatedLineupDueAt } from '$lib/server/services/tieService';
+} from '#lib/server/db/schema.ts';
+import { ensureDefaultSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
+import { resolveUpdatedLineupDueAt } from '#lib/server/services/tieService.ts';
 import { and, asc, eq, inArray, isNotNull, ne, or } from 'drizzle-orm';
 
 export type Tie = typeof ties.$inferSelect;

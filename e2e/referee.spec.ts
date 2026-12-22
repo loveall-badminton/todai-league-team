@@ -35,7 +35,7 @@ test.describe.serial('referee scoring', () => {
 	async function addPlayer(page: Page, name: string, teamUrl: string, gender = 'unknown') {
 		await page.goto(teamUrl);
 		const playerForm = page.locator('form').filter({ hasText: '氏名' });
-		const input = playerForm.locator('input[name="name"]');
+		const input = playerForm.locator('input[name^="name/"]');
 		await input.evaluate((el: HTMLInputElement, value: string) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
@@ -55,7 +55,7 @@ test.describe.serial('referee scoring', () => {
 	}
 
 	async function openTeamCreateForm(page: Page) {
-		const input = page.locator('input[name="name"]').first();
+		const input = page.locator('input[name^="name/"]').first();
 		await page.getByRole('button', { name: '+ 追加' }).click();
 		if (!(await input.isVisible().catch(() => false))) {
 			await page.getByRole('button', { name: '+ 追加' }).click();
@@ -87,7 +87,7 @@ test.describe.serial('referee scoring', () => {
 		playerName: string
 	) {
 		const rubberSection = page
-			.locator(`input[name$=".rubberCode"][value="${rubberCode}"]`)
+			.locator(`input[name*=".rubberCode/"][value="${rubberCode}"]`)
 			.locator('..');
 		const triggers = rubberSection.locator('button[data-select-trigger]');
 		await triggers.nth(slotIndex).click();

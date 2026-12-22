@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import { signOut } from './signout.remote';
 
 	let { class: className }: { class?: string } = $props();

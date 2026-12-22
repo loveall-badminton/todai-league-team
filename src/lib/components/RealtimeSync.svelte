@@ -1,8 +1,8 @@
 <script lang="ts" generics="TTopic extends LiveTopic">
-	import { dev } from '$app/environment';
+	import { dev } from '$app/env';
 	import { onMount } from 'svelte';
 	import { LoaderCircle, RefreshCw } from '@lucide/svelte';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import {
 		LIVE_BOARD_CHANNEL,
 		filterSubscribedTopics,
@@ -10,13 +10,13 @@
 		isResyncFailedMessage,
 		type LiveTopic,
 		type LiveUpdateData
-	} from '$lib/realtime/channels';
-	import type { LiveChannel } from '$lib/realtime/liveChannel.svelte';
-	import { subscribeSharedLiveChannel } from '$lib/realtime/sharedLiveChannel';
-	import { getRealtimeConnectionManager } from '$lib/realtime/realtimeConnectionContext';
-	import type { RealtimeUpdate } from '$lib/realtime/updates';
-	import { computePollDelay } from '$lib/realtime/polling';
-	import { createRealtimeQueryFlow, type RealtimeApplyResult } from '$lib/realtime/queryFlow';
+	} from '#lib/realtime/channels.ts';
+	import type { LiveChannel } from '#lib/realtime/liveChannel.svelte.ts';
+	import { subscribeSharedLiveChannel } from '#lib/realtime/sharedLiveChannel.ts';
+	import { getRealtimeConnectionManager } from '#lib/realtime/realtimeConnectionContext.ts';
+	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
+	import { computePollDelay } from '#lib/realtime/polling.ts';
+	import { createRealtimeQueryFlow, type RealtimeApplyResult } from '#lib/realtime/queryFlow.ts';
 
 	interface Props {
 		/** 購読トピック。ここで指定した型がコールバックの update に伝播する */

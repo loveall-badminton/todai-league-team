@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { invalidateAll } from '$app/navigation';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
+	import { refreshAll } from '$app/navigation';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import type { PageProps } from './$types';
 	import { triggerBackup } from './backup.remote';
 
@@ -26,7 +26,7 @@
 		try {
 			const result = await triggerBackup();
 			message = `緊急パケットを生成しました (最終イベント番号: ${result.lastEventId}${result.pdfGenerated ? '' : ' / PDFは未生成'})`;
-			await invalidateAll();
+			await refreshAll();
 		} catch (err) {
 			errorMessage = err instanceof Error ? err.message : '生成に失敗しました';
 		} finally {

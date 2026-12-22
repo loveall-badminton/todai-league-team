@@ -1,4 +1,4 @@
-import { createLivePongMessage, type LiveMessage } from '$lib/realtime/channels';
+import { createLivePongMessage, type LiveMessage } from '#lib/realtime/channels.ts';
 
 /**
  * パース済みメッセージがハートビート ping なら pong を返す純粋関数。

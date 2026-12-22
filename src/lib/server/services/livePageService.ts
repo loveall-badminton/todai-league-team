@@ -1,10 +1,10 @@
-import { getRequestDb } from '$lib/server/db/request';
-import { rubbers, scoreEvents } from '$lib/server/db/schema';
-import { listTeams, listTies } from '$lib/server/repositories/tokyoLeagueRepository';
-import { calculateAllGroupStandings } from '$lib/server/services/standingService';
-import type { GroupStanding } from '$lib/server/services/standingService';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { rubbers, scoreEvents } from '#lib/server/db/schema.ts';
+import { listTeams, listTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { calculateAllGroupStandings } from '#lib/server/services/standingService.ts';
+import type { GroupStanding } from '#lib/server/services/standingService.ts';
 import { asc, eq, inArray } from 'drizzle-orm';
-import { buildProgressionFromEvents, type ProgressionEvent } from '$lib/utils/scoreProgression';
+import { buildProgressionFromEvents, type ProgressionEvent } from '#lib/utils/scoreProgression.ts';
 
 type ScheduleTieRow = Awaited<ReturnType<typeof listTies>>[number];
 

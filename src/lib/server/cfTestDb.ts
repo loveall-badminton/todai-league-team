@@ -1,4 +1,4 @@
-import * as schema from '$lib/server/db/schema';
+import * as schema from '#lib/server/db/schema.ts';
 import { drizzle } from 'drizzle-orm/d1';
 
 export type CfTestDb = ReturnType<typeof createCfTestDb>;

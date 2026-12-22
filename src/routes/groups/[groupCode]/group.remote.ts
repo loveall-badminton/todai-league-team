@@ -1,8 +1,8 @@
 import { command, form, getRequestEvent, query } from '$app/server';
-import { groupPhaseFor } from '$lib/domain/tokyoLeague';
-import { requireAdmin } from '$lib/server/auth/access';
-import { notifyLiveBoard } from '$lib/server/realtime/broadcast';
-import { emptyToNull } from '$lib/utils/validation';
+import { groupPhaseFor } from '#lib/domain/tokyoLeague.ts';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { notifyLiveBoard } from '#lib/server/realtime/broadcast.ts';
+import { emptyToNull } from '#lib/utils/validation.ts';
 import {
 	getTeamWithPlayers,
 	listGroupTies,
@@ -12,14 +12,14 @@ import {
 	listTeamsByGroup,
 	reorderTies,
 	setGroupStandingOverride
-} from '$lib/server/repositories/tokyoLeagueRepository';
-import { calculateGroupStandings } from '$lib/server/services/standingService';
-import { ensureDefaultSettings } from '$lib/server/services/tokyoLeagueSetupService';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { calculateGroupStandings } from '#lib/server/services/standingService.ts';
+import { ensureDefaultSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
 import {
 	createRankingTiebreaker,
 	syncRankingTiebreakerResult
-} from '$lib/server/services/rankingTiebreakerService';
-import { generateGroupRoundRobinTies } from '$lib/server/services/tieService';
+} from '#lib/server/services/rankingTiebreakerService.ts';
+import { generateGroupRoundRobinTies } from '#lib/server/services/tieService.ts';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { createTiebreakerSchema, setManualRankSchema } from './group.schema';

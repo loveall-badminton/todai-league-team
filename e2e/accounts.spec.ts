@@ -10,9 +10,9 @@ test.describe.serial('account management', () => {
 		await page.goto('/settings/accounts');
 		await expect(page).toHaveURL(/\/settings\/accounts/);
 
-		await page.locator('input[name="accountId"]').fill(ACCOUNT_ID);
-		await page.locator('input[name="name"]').fill(ACCOUNT_NAME);
-		await page.locator('input[name="password"]').fill(PASSWORD);
+		await page.locator('input[name^="accountId/"]').fill(ACCOUNT_ID);
+		await page.locator('input[name^="name/"]').fill(ACCOUNT_NAME);
+		await page.locator('input[name^="password/"]').fill(PASSWORD);
 		await page.getByRole('button', { name: '発行' }).click();
 		await page.waitForTimeout(800);
 
@@ -28,8 +28,8 @@ test.describe.serial('account management', () => {
 		await row.getByRole('button', { name: '編集' }).click();
 		await expect(page.locator('[role="dialog"]')).toBeVisible();
 
-		await page.locator('[role="dialog"] input[name="name"]').clear();
-		await page.locator('[role="dialog"] input[name="name"]').fill(UPDATED_NAME);
+		await page.locator('[role="dialog"] input[name^="name/"]').clear();
+		await page.locator('[role="dialog"] input[name^="name/"]').fill(UPDATED_NAME);
 		await page.locator('[role="dialog"]').getByRole('button', { name: '保存' }).click();
 		await page.waitForTimeout(500);
 

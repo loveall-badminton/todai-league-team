@@ -1,8 +1,8 @@
-import type { MatchPlayer, MatchState, ScoreEventInput } from '$lib/domain/types';
-import { buildRealtimeScorePayload } from '$lib/realtime/matchScorePayload';
-import { getMatchPlayers, getMatchState } from '$lib/server/repositories/matchRepository';
-import { applySerializedMatchAction } from '$lib/server/services/matchActionSerializedService';
-import { isConfirmableMatchStatus } from '$lib/domain/matchStatus';
+import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
+import { buildRealtimeScorePayload } from '#lib/realtime/matchScorePayload.ts';
+import { getMatchPlayers, getMatchState } from '#lib/server/repositories/matchRepository.ts';
+import { applySerializedMatchAction } from '#lib/server/services/matchActionSerializedService.ts';
+import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
 
 export type MatchActionRealtimeResult = {
 	input: ScoreEventInput;

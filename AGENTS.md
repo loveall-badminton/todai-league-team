@@ -45,7 +45,9 @@ pnpm backup:deploy    # deploy backup worker
 
 **Auth**: `better-auth` with three roles — `admin`, `team`, `participant`. `src/hooks.server.ts` injects `locals.auth`, `locals.session`, `locals.user`, `locals.authProfile` and redirects unauthenticated requests to `/auth/login`. Guard functions live in `src/lib/server/auth/access.ts`: `requireAdmin()`, `requireUser()`, `requireTeamLineupAccess(teamId)`, `requireRefereeMatchAccess(matchId)`.
 
-**Database access**: `getRequestDb()` from `$lib/server/db/request` returns a Drizzle client bound to the D1 `DB` binding from the current request's platform context. Call it from server-side code (load functions, form actions, `.remote.ts`). Schema is in `src/lib/server/db/schema.ts`.
+**Database access**: `getRequestDb()` from `#lib/server/db/request.ts` returns a Drizzle client bound to the D1 `DB` binding. Call it from server-side code (load functions, `.remote.ts`).
+
+**Bindings**: SvelteKit 3 has no `event.platform`. Read bindings and `waitUntil` from `cloudflare:workers` (`import { env, waitUntil } from 'cloudflare:workers'`). In the Node `server` Vitest project that module is aliased to `src/lib/vitest-cloudflare-workers-stub.ts`; tests replace it with `vi.mock('cloudflare:workers', ...)`. Schema is in `src/lib/server/db/schema.ts`.
 
 ## Key directories
 
@@ -70,10 +72,12 @@ workers/backup/         # Independent BCP backup worker (Hono)
 - `*.remote.ts` — server-only utilities using `$app/server` primitives (`form`, `command`, `query`); imported by both `+page.server.ts` and `+page.svelte`. Contains the actual logic, not just wrappers.
 - Validation in `.remote.ts` uses **Valibot** schemas passed to `form(schema, handler)` or `command(schema, handler)`.
 - Use `command` for mutations called from components; use `form` for submissions that redirect or return page data.
+- Every control inside a remote `form` must take its name from the field: `{...myForm.fields.x.as('text')}`, or `name={myForm.fields.x.as('select').name}` for custom components. SvelteKit 3 rejects the whole submission if any control has a hand-written `name`. In e2e, select such controls with `[name^="x/"]` (the name ends in `/<form id>`).
+- Remote `query` functions cannot read `event.url`, `event.params` or `event.route`; pass what they need as arguments.
 
 ## Domain layer (`src/lib/domain/`)
 
-Pure TypeScript with no server or DB dependencies. The domain layer MUST NOT import from `$lib/server` or any SvelteKit module. Key modules:
+Pure TypeScript with no server or DB dependencies. The domain layer MUST NOT import from `#lib/server` or any SvelteKit module. Key modules:
 
 - `types.ts` — `MatchState`, `ServiceState`, `ScoreEventInput` and all match event types
 - `scoring.ts` — rally/game scoring logic (`applyScoreEvent()`, `isGameWon()`, `isMatchWon()`)
@@ -101,7 +105,7 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 
 - `src/parties/LiveBoard.ts` — Cloudflare Durable Object (partyserver `Server` class). One instance per named channel. Accepts POST `/broadcast` to fan-out messages to all connected WebSocket clients; also hosts the L2 entry cache used by `layeredCache.ts`.
 - `src/parties/MatchActionCoordinator.ts` — Durable Object that serializes score-event writes per match (one instance per matchId).
-- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard(topics)` / `notifyMatch(matchId)` / `notifyScoreChange(matchId, topics)` called from server actions after mutations; reaches the DO via `platform.env.LiveBoard.getByName(channel).fetch(...)`.
+- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard(topics)` / `notifyMatch(matchId)` / `notifyScoreChange(matchId, topics)` called from server actions after mutations; reaches the DO via `env.LiveBoard.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
@@ -142,7 +146,7 @@ Vitest projects defined in `vite.config.ts`:
 
 - **client** — browser tests (Chromium headless via Playwright). `*.svelte.{test,spec}.{js,ts}`
 - **server** — node environment. All other `*.{test,spec}.{js,ts}` (excluding `*.cf.*`)
-- **cloudflare** — workerd environment via `@cloudflare/vitest-pool-workers`. `*.cf.{test,spec}.{js,ts}`
+- **cloudflare** — workerd environment via `@cloudflare/vitest-plugin`. `*.cf.{test,spec}.{js,ts}`
 
 Run a single test file: `pnpm test:unit -- path/to/file.test.ts`
 

@@ -1,9 +1,9 @@
-import { applyScoreEvent } from '$lib/domain/scoring';
-import { isActiveMatchStatus, isTerminalMatchStatus } from '$lib/domain/matchStatus';
-import { MatchStateSchema, ScoreEventInputSchema } from '$lib/domain/schemas';
-import type { MatchPlayer, MatchState, ScoreEventInput } from '$lib/domain/types';
+import { applyScoreEvent } from '#lib/domain/scoring.ts';
+import { isActiveMatchStatus, isTerminalMatchStatus } from '#lib/domain/matchStatus.ts';
+import { MatchStateSchema, ScoreEventInputSchema } from '#lib/domain/schemas.ts';
+import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
-import { matchSidePlayers, matchSnapshots, matches, rubbers } from '$lib/server/db/schema';
+import { matchSidePlayers, matchSnapshots, matches, rubbers } from '#lib/server/db/schema.ts';
 import {
 	buildMatchServiceStateUpsert,
 	buildMatchSnapshotUpsert,
@@ -12,14 +12,14 @@ import {
 	buildScoreEventInsert,
 	buildUndoLinkInsert,
 	type RequestDb
-} from '$lib/server/repositories/matchStateStore';
+} from '#lib/server/repositories/matchStateStore.ts';
 import {
 	getLastUndoableScoreEvent,
 	getScoreEventByIdempotencyKey,
 	getScoreEventBySeqNo,
 	hasUndoLink
-} from '$lib/server/repositories/scoreEventRepository';
-import { recalculateTieResult } from '$lib/server/services/tieOperationService';
+} from '#lib/server/repositories/scoreEventRepository.ts';
+import { recalculateTieResult } from '#lib/server/services/tieOperationService.ts';
 import { asc, eq } from 'drizzle-orm';
 
 export type ApplyMatchActionParams = {

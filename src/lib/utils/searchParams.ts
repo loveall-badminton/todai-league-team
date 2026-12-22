@@ -2,8 +2,11 @@ import * as v from 'valibot';
 
 type SearchParamValue = string | string[];
 
+// SvelteKit 3 の page.url は読み取り専用の型なので、読むメソッドだけを要求する。
+type ReadableSearchParams = Pick<URLSearchParams, 'keys' | 'getAll'>;
+
 export function searchParamsToObject(
-	searchParams: URLSearchParams
+	searchParams: ReadableSearchParams
 ): Record<string, SearchParamValue> {
 	const values: Record<string, SearchParamValue> = {};
 
@@ -16,7 +19,7 @@ export function searchParamsToObject(
 }
 
 export function parseSearchParams<const TSchema extends v.GenericSchema>(
-	searchParams: URLSearchParams,
+	searchParams: ReadableSearchParams,
 	schema: TSchema,
 	fallback: v.InferOutput<TSchema>
 ): v.InferOutput<TSchema> {
@@ -25,7 +28,7 @@ export function parseSearchParams<const TSchema extends v.GenericSchema>(
 }
 
 export function updateUrlSearchParams<const TSchema extends v.GenericSchema>(
-	url: URL,
+	url: Pick<URL, 'href'>,
 	schema: TSchema,
 	values: unknown,
 	options: {
@@ -35,7 +38,7 @@ export function updateUrlSearchParams<const TSchema extends v.GenericSchema>(
 	const result = v.safeParse(schema, values);
 	if (!result.success || !isSearchParamObject(result.output)) return null;
 
-	const next = new URL(url);
+	const next = new URL(url.href);
 	for (const [key, value] of Object.entries(result.output)) {
 		next.searchParams.delete(key);
 		if (value == null || options.omit?.(key, value)) continue;

@@ -1,16 +1,16 @@
 <script lang="ts">
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import LiveSchedule from '../LiveSchedule.svelte';
 	import { getSchedulePageData } from './live.remote';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
-	import Card from '$lib/components/ui/Card.svelte';
-	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { ArrowRight } from '@lucide/svelte';
-	import { PatchCollection } from '$lib/optimistic';
-	import type { RealtimeUpdate } from '$lib/realtime/updates';
-	import { cn } from '$lib/utils/cn';
+	import { PatchCollection } from '#lib/optimistic/index.ts';
+	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	const scheduleQuery = getSchedulePageData();
 	let myTeamId = $derived(page.data.authProfile?.teamId ?? null);

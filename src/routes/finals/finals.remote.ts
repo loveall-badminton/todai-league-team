@@ -1,14 +1,14 @@
 import { command, query } from '$app/server';
-import { requireAdmin } from '$lib/server/auth/access';
-import { notifyLiveBoard } from '$lib/server/realtime/broadcast';
-import { listTeams, listTies } from '$lib/server/repositories/tokyoLeagueRepository';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { notifyLiveBoard } from '#lib/server/realtime/broadcast.ts';
+import { listTeams, listTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import {
 	buildSemifinalsAndFifthPlaceSuggestions,
 	generateFifthPlace as generateFifthPlaceService,
 	generateFinalAndThirdPlace,
 	generateSemifinals as generateSemifinalsService
-} from '$lib/server/services/finalsService';
-import { calculateGroupStandings } from '$lib/server/services/standingService';
+} from '#lib/server/services/finalsService.ts';
+import { calculateGroupStandings } from '#lib/server/services/standingService.ts';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 

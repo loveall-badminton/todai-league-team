@@ -1,9 +1,9 @@
-import { RUBBER_DEFINITIONS, type RubberCode } from '$lib/domain/tokyoLeague';
+import { RUBBER_DEFINITIONS, type RubberCode } from '#lib/domain/tokyoLeague.ts';
 import {
 	loadJsonFromLocalStorage,
 	removeLocalStorageItem,
 	saveJsonToLocalStorage
-} from '$lib/utils/localStorage';
+} from '#lib/utils/localStorage.ts';
 import * as v from 'valibot';
 
 const playerIdSchema = v.string();

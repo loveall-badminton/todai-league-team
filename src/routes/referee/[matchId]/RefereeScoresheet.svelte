@@ -1,6 +1,6 @@
 <script lang="ts">
-	import Card from '$lib/components/ui/Card.svelte';
-	import { cn } from '$lib/utils/cn';
+	import Card from '#lib/components/ui/Card.svelte';
+	import { cn } from '#lib/utils/cn.ts';
 	import {
 		buildScoresheetByGame,
 		buildSheetColumns,

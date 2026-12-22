@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { phaseLabel } from '$lib/domain/tokyoLeagueLabels';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import StatusBadge from '$lib/components/StatusBadge.svelte';
+	import { phaseLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { ArrowRight, Settings } from '@lucide/svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
-	import { shouldRefreshOnScheduleOrTerminalScore } from '$lib/realtime/updates';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
+	import { shouldRefreshOnScheduleOrTerminalScore } from '#lib/realtime/updates.ts';
 	import { getDashboardPlayingTies, getDashboardRecentTies } from './dashboard.remote';
 
 	const playingQuery = getDashboardPlayingTies();
@@ -27,10 +27,10 @@
 			refresh={() => Promise.all([playingQuery.refresh(), recentTiesQuery.refresh()])}
 			shouldRefresh={(update) => shouldRefreshOnScheduleOrTerminalScore(update)}
 		/>
-		<AppButton variant="secondary" href={resolve('/settings')}>
-			<Settings class="h-4 w-4" />
-			設定
-		</AppButton>
+
+		<AppButton variant="secondary" href={resolve('settings')}
+			><Settings class="h-4 w-4" /> 設定</AppButton
+		>
 	</div>
 {/snippet}
 
@@ -68,9 +68,10 @@
 <Card flush>
 	{#snippet header()}
 		<h2 class="text-base font-semibold text-default">団体戦カード</h2>
-		<a href={resolve('/ties')} class="text-xs font-medium text-muted-foreground hover:text-default">
-			すべて見る <ArrowRight class="inline size-3" />
-		</a>
+
+		<a href={resolve('ties')} class="text-xs font-medium text-muted-foreground hover:text-default"
+			>すべて見る <ArrowRight class="inline size-3" /></a
+		>
 	{/snippet}
 	<div class="divide-y divide-zinc-100">
 		{#each recentTies as tie (tie.id)}

@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { TIE_STATUSES } from '$lib/domain/tieProgress';
+import { TIE_STATUSES } from '#lib/domain/tieProgress.ts';
 
 const NullableString = v.nullable(v.string());
 const NullableNumber = v.nullable(v.number());

@@ -25,36 +25,36 @@ test.describe.serial('extended account management', () => {
 		await expect(page).toHaveURL(/\/settings\/accounts/);
 
 		// Default: 一般参加者 → team select should NOT be visible
-		await expect(page.locator('input[name="teamId"]')).not.toBeVisible();
+		await expect(page.locator('input[name^="teamId/"]')).not.toBeVisible();
 
 		// Select "チーム" → team select should appear
 		await selectBitsUiTrigger(page, '種別');
 		await selectOption(page, 'チーム');
 		await page.waitForTimeout(300);
-		await expect(page.locator('input[name="teamId"]')).toBeVisible();
+		await expect(page.locator('input[name^="teamId/"]')).toBeVisible();
 
 		// Select "運営" (admin) → team select should disappear
 		await selectBitsUiTrigger(page, '種別');
 		await selectOption(page, '運営');
 		await page.waitForTimeout(300);
-		await expect(page.locator('input[name="teamId"]')).not.toBeVisible();
+		await expect(page.locator('input[name^="teamId/"]')).not.toBeVisible();
 
 		// Select "一般参加者" (participant) → team select should remain hidden
 		await selectBitsUiTrigger(page, '種別');
 		await selectOption(page, '一般参加者');
 		await page.waitForTimeout(300);
-		await expect(page.locator('input[name="teamId"]')).not.toBeVisible();
+		await expect(page.locator('input[name^="teamId/"]')).not.toBeVisible();
 	});
 
 	test('creates an admin account', async ({ page }) => {
 		await page.goto('/settings/accounts');
 		await expect(page).toHaveURL(/\/settings\/accounts/);
 
-		await page.locator('input[name="accountId"]').fill(ADMIN_ID);
+		await page.locator('input[name^="accountId/"]').fill(ADMIN_ID);
 		await selectBitsUiTrigger(page, '種別');
 		await selectOption(page, '運営');
-		await page.locator('input[name="name"]').fill(ADMIN_NAME);
-		await page.locator('input[name="password"]').fill(PASSWORD);
+		await page.locator('input[name^="name/"]').fill(ADMIN_NAME);
+		await page.locator('input[name^="password/"]').fill(PASSWORD);
 
 		await page.getByRole('button', { name: '発行' }).click();
 		await page.waitForTimeout(800);
@@ -69,17 +69,17 @@ test.describe.serial('extended account management', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		await page.getByRole('button', { name: '+ 追加' }).click();
-		await page.locator('input[name="name"]').fill(`e2e-acctteam-${Date.now()}`);
+		await page.locator('input[name^="name/"]').fill(`e2e-acctteam-${Date.now()}`);
 		await page.getByRole('button', { name: '追加', exact: true }).click();
 		await page.waitForTimeout(500);
 
 		await page.goto('/settings/accounts');
 
-		await page.locator('input[name="accountId"]').fill(TEAM_ACCOUNT_ID);
+		await page.locator('input[name^="accountId/"]').fill(TEAM_ACCOUNT_ID);
 		await selectBitsUiTrigger(page, '種別');
 		await selectOption(page, 'チーム');
 		await page.waitForTimeout(500);
-		await expect(page.locator('input[name="teamId"]')).toBeVisible();
+		await expect(page.locator('input[name^="teamId/"]')).toBeVisible();
 
 		// Open team dropdown and select first team
 		await page
@@ -92,8 +92,8 @@ test.describe.serial('extended account management', () => {
 		await page.getByRole('option').first().click();
 		await page.waitForTimeout(200);
 
-		await page.locator('input[name="name"]').fill(TEAM_ACCOUNT_NAME);
-		await page.locator('input[name="password"]').fill(PASSWORD);
+		await page.locator('input[name^="name/"]').fill(TEAM_ACCOUNT_NAME);
+		await page.locator('input[name^="password/"]').fill(PASSWORD);
 
 		await page.getByRole('button', { name: '発行' }).click();
 		await page.waitForTimeout(800);
@@ -111,7 +111,7 @@ test.describe.serial('extended account management', () => {
 		await row.getByRole('button', { name: '編集' }).click();
 		await expect(page.locator('[role="dialog"]')).toBeVisible();
 
-		const nameInput = page.locator('[role="dialog"] input[name="name"]');
+		const nameInput = page.locator('[role="dialog"] input[name^="name/"]');
 		await nameInput.evaluate((el, value) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,

@@ -1,12 +1,12 @@
 import { command, form } from '$app/server';
-import { requireAdmin } from '$lib/server/auth/access';
+import { requireAdmin } from '#lib/server/auth/access.ts';
 import {
 	createTeam,
 	createTeamPlayer,
 	getTeamWithPlayers,
 	listTeams,
 	reorderTeams
-} from '$lib/server/repositories/tokyoLeagueRepository';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { createTeamSchema, importTeamsSchema } from './teams.schema';
