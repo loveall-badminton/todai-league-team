@@ -1,9 +1,9 @@
 import { form } from '$app/server';
-import { normalizeAccountId } from '$lib/server/auth/accountIds';
-import { bootstrapAdminAccount } from '$lib/server/auth/accountManagement';
+import { normalizeAccountId } from '#lib/server/auth/accountIds.ts';
+import { bootstrapAdminAccount } from '#lib/server/auth/accountManagement.ts';
 import { fail } from '@sveltejs/kit';
 import { APIError } from 'better-auth';
-import { userCount } from '$lib/server/auth/userCount';
+import { userCount } from '#lib/server/auth/userCount.ts';
 import { createAdminSchema } from './bootstrap.schema';
 
 export const createAdmin = form(

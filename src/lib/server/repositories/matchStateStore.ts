@@ -1,8 +1,8 @@
-import { getCurrentGame } from '$lib/domain/scoring';
-import { isResultMatchStatus, rubberStatusForMatchStatus } from '$lib/domain/matchStatus';
-import { eventTypeForInput } from '$lib/domain/scoreEvents';
-import type { MatchState, ScoreEventInput, ServiceState } from '$lib/domain/types';
-import { getDb } from '$lib/server/db';
+import { getCurrentGame } from '#lib/domain/scoring.ts';
+import { isResultMatchStatus, rubberStatusForMatchStatus } from '#lib/domain/matchStatus.ts';
+import { eventTypeForInput } from '#lib/domain/scoreEvents.ts';
+import type { MatchState, ScoreEventInput, ServiceState } from '#lib/domain/types.ts';
+import { getDb } from '#lib/server/db/index.ts';
 import {
 	matchServiceStates,
 	matchSnapshots,
@@ -10,7 +10,7 @@ import {
 	rubbers,
 	scoreEventUndoLinks,
 	scoreEvents
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 import { eq } from 'drizzle-orm';
 
 export type RequestDb = ReturnType<typeof getDb>;

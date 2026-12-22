@@ -1,6 +1,6 @@
-import { env } from '$env/dynamic/private';
+import { BACKUP_SECRET } from '$app/env/private';
 import { command } from '$app/server';
-import { requireAdmin } from '$lib/server/auth/access';
+import { requireAdmin } from '#lib/server/auth/access.ts';
 import { error } from '@sveltejs/kit';
 import { fetchBackupWorker } from './backupClient.server';
 import * as v from 'valibot';
@@ -15,7 +15,7 @@ const TriggerBackupResponseSchema = v.object({
 export const triggerBackup = command(async () => {
 	requireAdmin();
 
-	if (!env.BACKUP_SECRET) {
+	if (!BACKUP_SECRET) {
 		error(500, 'バックアップWorkerが設定されていません (BACKUP_SECRET)');
 	}
 
@@ -23,7 +23,7 @@ export const triggerBackup = command(async () => {
 	try {
 		response = await fetchBackupWorker('/backup-now', {
 			method: 'POST',
-			headers: { authorization: `Bearer ${env.BACKUP_SECRET}` },
+			headers: { authorization: `Bearer ${BACKUP_SECRET}` },
 			signal: AbortSignal.timeout(60_000)
 		});
 	} catch (err) {

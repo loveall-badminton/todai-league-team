@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import Footer from '$lib/components/Footer.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Footer from '#lib/components/Footer.svelte';
 	import type { PageProps } from './$types';
 	import { signIn } from './login.remote';
 	import SignInForm from './SignInForm.svelte';
@@ -21,7 +21,7 @@
 
 		{#if data.showBootstrap}
 			<a
-				href={resolve('/auth/bootstrap')}
+				href={resolve('auth/bootstrap')}
 				class="my-4 block text-center text-xs font-medium text-muted-foreground"
 			>
 				初回管理者作成

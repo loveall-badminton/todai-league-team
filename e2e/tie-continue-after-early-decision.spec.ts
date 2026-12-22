@@ -59,7 +59,7 @@ test.describe
 	async function addPlayer(page: Page, name: string, gender: 'male' | 'female') {
 		const form = page.locator('form').filter({ hasText: '氏名' });
 		await expect(form).toBeVisible({ timeout: 5000 });
-		const input = form.locator('input[name="name"]');
+		const input = form.locator('input[name^="name/"]');
 		await input.evaluate((el: HTMLInputElement, value: string) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
@@ -85,7 +85,7 @@ test.describe
 			await page.goto('/teams');
 			await page.waitForTimeout(300);
 			await page.getByRole('button', { name: '+ 追加' }).click();
-			await page.locator('input[name="name"]').fill(name);
+			await page.locator('input[name^="name/"]').fill(name);
 			await page.getByRole('button', { name: '追加', exact: true }).click();
 			await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 			for (const p of players) await addPlayer(page, p.name, p.gender);
@@ -196,10 +196,10 @@ test.describe
 		if (!ids) return;
 		await page.evaluate(({ serverId, receiverId }) => {
 			const si = document.querySelector(
-				'input[name="initialServerPlayerId"]'
+				'input[name^="initialServerPlayerId/"]'
 			) as HTMLInputElement | null;
 			const ri = document.querySelector(
-				'input[name="initialReceiverPlayerId"]'
+				'input[name^="initialReceiverPlayerId/"]'
 			) as HTMLInputElement | null;
 			if (si) si.value = serverId;
 			if (ri) ri.value = receiverId;
@@ -265,7 +265,7 @@ test.describe
 	}
 
 	async function confirmMatch(page: Page) {
-		const nameInput = page.locator('input[name="refereeName"]');
+		const nameInput = page.locator('input[name^="refereeName/"]');
 		if (await nameInput.isVisible({ timeout: 2000 }).catch(() => false)) {
 			await nameInput.fill('E2E Referee');
 			const saveBtn = page.getByRole('button', { name: '保存' });

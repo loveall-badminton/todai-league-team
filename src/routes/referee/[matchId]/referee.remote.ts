@@ -1,27 +1,27 @@
-import { isConfirmableMatchStatus, isTerminalMatchStatus } from '$lib/domain/matchStatus';
+import { isConfirmableMatchStatus, isTerminalMatchStatus } from '#lib/domain/matchStatus.ts';
 import { command, form, getRequestEvent } from '$app/server';
-import { otherSide } from '$lib/domain/scoring';
-import { LetReasonSchema, SideSchema } from '$lib/domain/schemas';
-import type { MatchPlayer, MatchState, ScoreEventInput } from '$lib/domain/types';
-import { requireRefereeMatchAccess } from '$lib/server/auth/access';
-import { notifyLiveBoard, notifyScoreChange } from '$lib/server/realtime/broadcast';
+import { otherSide } from '#lib/domain/scoring.ts';
+import { LetReasonSchema, SideSchema } from '#lib/domain/schemas.ts';
+import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
+import { requireRefereeMatchAccess } from '#lib/server/auth/access.ts';
+import { notifyLiveBoard, notifyScoreChange } from '#lib/server/realtime/broadcast.ts';
 import {
 	getMatchPlayers,
 	getMatchWithPlayers,
 	getMatchState,
 	getTieContextForMatch,
 	updateMatchResultVerification
-} from '$lib/server/repositories/matchRepository';
+} from '#lib/server/repositories/matchRepository.ts';
 import {
 	applyMatchActionWithRealtime,
 	type MatchActionRealtimeResult
-} from '$lib/server/services/matchRealtimeActionService';
-import { getScheduleTieData } from '$lib/server/services/livePageService';
-import { cancelMatchRubber } from '$lib/server/services/tieOperationService';
+} from '#lib/server/services/matchRealtimeActionService.ts';
+import { getScheduleTieData } from '#lib/server/services/livePageService.ts';
+import { cancelMatchRubber } from '#lib/server/services/tieOperationService.ts';
 import {
 	MATCH_ACTION_CONFLICT_MESSAGE,
 	isMatchActionConflictError
-} from '$lib/server/services/matchActionConflict';
+} from '#lib/server/services/matchActionConflict.ts';
 import * as v from 'valibot';
 
 const sideSchema = SideSchema;

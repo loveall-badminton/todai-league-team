@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import { Tooltip } from 'bits-ui';
 	import type { Component } from 'svelte';
 

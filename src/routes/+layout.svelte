@@ -1,6 +1,6 @@
 <script lang="ts">
 	import './layout.css';
-	import favicon from '$lib/assets/favicon.svg';
+	import favicon from '#lib/assets/favicon.svg';
 	import { page, updated } from '$app/state';
 	import { onNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -19,15 +19,15 @@
 		ClipboardList,
 		BookOpen
 	} from '@lucide/svelte';
-	import type { AccountType } from '$lib/server/auth/accountManagement';
-	import AccountTypeBadge from '$lib/components/AccountTypeBadge.svelte';
-	import Footer from '$lib/components/Footer.svelte';
+	import type { AccountType } from '#lib/server/auth/accountManagement.ts';
+	import AccountTypeBadge from '#lib/components/AccountTypeBadge.svelte';
+	import Footer from '#lib/components/Footer.svelte';
 	import Logout from './logout.svelte';
 	import { Toaster } from 'svelte-sonner';
 	import { onDestroy } from 'svelte';
-	import { createPersistentLiveConnectionManager } from '$lib/realtime/persistentLiveConnectionManager.svelte';
-	import { setRealtimeConnectionManager } from '$lib/realtime/realtimeConnectionContext';
-	import { cn } from '$lib/utils/cn';
+	import { createPersistentLiveConnectionManager } from '#lib/realtime/persistentLiveConnectionManager.svelte.ts';
+	import { setRealtimeConnectionManager } from '#lib/realtime/realtimeConnectionContext.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { data, children }: LayoutProps = $props();
 	let drawerOpen = $state(false);
@@ -35,32 +35,40 @@
 	setRealtimeConnectionManager(realtimeConnectionManager);
 	onDestroy(() => realtimeConnectionManager.closeAll());
 
+	// resolve() はルートの型ごとに引数が決まるので、ルートの union をまとめて渡せない。
+	// 定義する時点で 1 つずつ resolve して、解決済みのパスを持たせる。
 	type NavItem = {
 		label: string;
-		path:
-			| '/'
-			| '/teams'
-			| '/groups'
-			| '/finals'
-			| '/ties'
-			| '/live'
-			| '/live/tasks'
-			| '/settings'
-			| '/docs';
+		href: ReturnType<typeof resolve>;
 		icon: Component;
 		roles: AccountType[];
 	};
 
 	const navItems: NavItem[] = [
-		{ label: 'ホーム', path: '/', icon: House, roles: ['admin'] },
-		{ label: 'チーム', path: '/teams', icon: Users, roles: ['admin'] },
-		{ label: '予選', path: '/groups', icon: LayoutGrid, roles: ['admin'] },
-		{ label: '決勝', path: '/finals', icon: Trophy, roles: ['admin'] },
-		{ label: '対戦管理', path: '/ties', icon: List, roles: ['admin'] },
-		{ label: 'ライブ', path: '/live', icon: Radio, roles: ['admin', 'participant', 'team'] },
-		{ label: 'オーダー/審判', path: '/live/tasks', icon: ClipboardList, roles: ['team'] },
-		{ label: '設定', path: '/settings', icon: Settings, roles: ['admin'] },
-		{ label: '使い方', path: '/docs', icon: BookOpen, roles: ['admin', 'participant', 'team'] }
+		{ label: 'ホーム', href: resolve('/'), icon: House, roles: ['admin'] },
+		{ label: 'チーム', href: resolve('/teams'), icon: Users, roles: ['admin'] },
+		{ label: '予選', href: resolve('/groups'), icon: LayoutGrid, roles: ['admin'] },
+		{ label: '決勝', href: resolve('/finals'), icon: Trophy, roles: ['admin'] },
+		{ label: '対戦管理', href: resolve('/ties'), icon: List, roles: ['admin'] },
+		{
+			label: 'ライブ',
+			href: resolve('live'),
+			icon: Radio,
+			roles: ['admin', 'participant', 'team']
+		},
+		{
+			label: 'オーダー/審判',
+			href: resolve('/live/tasks'),
+			icon: ClipboardList,
+			roles: ['team']
+		},
+		{ label: '設定', href: resolve('/settings'), icon: Settings, roles: ['admin'] },
+		{
+			label: '使い方',
+			href: resolve('docs'),
+			icon: BookOpen,
+			roles: ['admin', 'participant', 'team']
+		}
 	];
 
 	function normalizeAccountType(role: string | undefined): AccountType {
@@ -73,13 +81,13 @@
 	let visibleNavItems = $derived(navItems.filter((item) => item.roles.includes(currentRole)));
 	let authPage = $derived(page.url.pathname.startsWith('/auth'));
 
-	function isActive(path: NavItem['path']) {
+	function isActive(href: NavItem['href']) {
 		const pathname = page.url.pathname;
-		const href = resolve(path);
 		if (href === resolve('/')) return pathname === href;
-		if (href === resolve('/live'))
-			return pathname.startsWith(href) && !pathname.startsWith(resolve('/live/tasks'));
-		if (href === resolve('/docs')) return pathname.startsWith(href);
+		if (href === resolve('live'))
+			return pathname.startsWith(href) && !pathname.startsWith(resolve('live/tasks'));
+		if (href === resolve('docs')) return pathname.startsWith(href);
+
 		return pathname.startsWith(href);
 	}
 
@@ -92,6 +100,7 @@
 	});
 
 	onNavigate((navigation) => {
+		if (navigation.shallow && navigation.type === 'goto') return;
 		if (!document.startViewTransition) return;
 		return new Promise((resolve) => {
 			document.startViewTransition(async () => {
@@ -163,14 +172,14 @@
 			</div>
 		{/if}
 		<nav class="flex flex-col gap-0.5 p-3">
-			{#each visibleNavItems as item (item.path)}
+			{#each visibleNavItems as item (item.href)}
 				{@const Icon = item.icon}
 				<a
-					href={resolve(item.path)}
+					href={item.href}
 					onclick={closeDrawer}
 					class={cn(
 						'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-						isActive(item.path) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
+						isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
 					)}
 				>
 					<Icon class="h-4 w-4 shrink-0" />
@@ -202,13 +211,13 @@
 				</div>
 			{/if}
 			<nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
-				{#each visibleNavItems as item (item.path)}
+				{#each visibleNavItems as item (item.href)}
 					{@const Icon = item.icon}
 					<a
-						href={resolve(item.path)}
+						href={item.href}
 						class={cn(
 							'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
-							isActive(item.path) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
+							isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
 						)}
 					>
 						<Icon class="h-4 w-4 shrink-0" />

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { createInitialDoublesServiceState, createInitialMatchState } from '$lib/domain/scoring';
-import type { MatchState, ScoreEventInput } from '$lib/domain/types';
+import { createInitialDoublesServiceState, createInitialMatchState } from '#lib/domain/scoring.ts';
+import type { MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import type { RequestDb } from './matchStateStore';
 import {
 	buildMatchServiceStateUpsert,

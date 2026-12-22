@@ -9,8 +9,7 @@
 	// wrangler.adapter.jsonc 側で指定）。
 	"main": "src/worker.ts",
 	"alias": {
-		"sveltekit-worker": "./.svelte-kit/cloudflare/_worker.js",
-		"$app/server": "./.svelte-kit/output/server/chunks/server.js"
+		"sveltekit-worker": "./.svelte-kit/cloudflare/_worker.js"
 	},
 	"assets": {
 		"binding": "ASSETS",

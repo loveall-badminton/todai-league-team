@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
-	import type { SelectItem } from '$lib/types/ui';
-	import { type RubberCode } from '$lib/domain/tokyoLeague';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
+	import type { SelectItem } from '#lib/types/ui.ts';
+	import { type RubberCode } from '#lib/domain/tokyoLeague.ts';
 	import { lineup } from './lineup.remote';
 	import { clearLocalLineupDraft, type LocalLineupDraft } from '../lineupDraftStorage';
 

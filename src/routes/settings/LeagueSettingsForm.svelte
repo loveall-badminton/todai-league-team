@@ -1,9 +1,9 @@
 <script lang="ts">
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
-	import FormToast from '$lib/components/ui/FormToast.svelte';
-	import type { SelectItem } from '$lib/types/ui';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
+	import FormToast from '#lib/components/ui/FormToast.svelte';
+	import type { SelectItem } from '#lib/types/ui.ts';
 	import { updateSettings } from './settings.remote';
 
 	let {
@@ -16,7 +16,7 @@
 			groupStageScoringRuleId: string | null;
 			knockoutScoringRuleId: string | null;
 			tiebreakerScoringRuleId: string | null;
-			lineupRevealPolicy: string;
+			lineupRevealPolicy: 'on_tie_start' | 'manual';
 			defaultLineupDueMinutesBefore: number;
 			tournamentDate: string | null;
 		};

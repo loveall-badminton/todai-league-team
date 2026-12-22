@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { UserRound } from '@lucide/svelte';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import IconMeta from '$lib/components/ui/IconMeta.svelte';
-	import { isConfirmableMatchStatus } from '$lib/domain/matchStatus';
-	import { rubberStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import type { RubberRow } from '$lib/types/entities';
-	import { cn } from '$lib/utils/cn';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import IconMeta from '#lib/components/ui/IconMeta.svelte';
+	import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
+	import { rubberStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import type { RubberRow } from '#lib/types/entities.ts';
+	import { cn } from '#lib/utils/cn.ts';
 	import { confirmMatch, unconfirmMatch } from './tie.remote';
 	import { rubberStatusTextClass } from './tiePageHelpers';
 

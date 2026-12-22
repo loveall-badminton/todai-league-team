@@ -1,6 +1,6 @@
 import * as v from 'valibot';
-import { matchScope } from '$lib/realtime/cacheScopes';
-import type { LiveTopic, LiveUpdatedMessage } from '$lib/realtime/channels';
+import { matchScope } from '#lib/realtime/cacheScopes.ts';
+import type { LiveTopic, LiveUpdatedMessage } from '#lib/realtime/channels.ts';
 
 /**
  * LiveBoard DO が持つ汎用エントリキャッシュ(L2)の本体。

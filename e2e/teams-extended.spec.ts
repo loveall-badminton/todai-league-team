@@ -5,9 +5,9 @@ async function openTeamCreateForm(page: Page) {
 	await page.getByRole('button', { name: '+ 追加' }).click();
 	const createForm = page
 		.locator('form')
-		.filter({ has: page.locator('input[name="name"]') })
+		.filter({ has: page.locator('input[name^="name/"]') })
 		.first();
-	await expect(createForm.locator('input[name="name"]')).toBeVisible();
+	await expect(createForm.locator('input[name^="name/"]')).toBeVisible();
 	return createForm;
 }
 
@@ -21,7 +21,7 @@ test.describe.serial('extended team management', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		const createForm = await openTeamCreateForm(page);
-		await createForm.locator('input[name="name"]').fill(BASE_TEAM);
+		await createForm.locator('input[name^="name/"]').fill(BASE_TEAM);
 		await createForm.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 		teamUrl = page.url();
@@ -33,7 +33,7 @@ test.describe.serial('extended team management', () => {
 
 		const playerForm = page.locator('form').filter({ hasText: '氏名' });
 		await playerForm.evaluate((form, name) => {
-			const input = form.querySelector('input[name="name"]') as HTMLInputElement;
+			const input = form.querySelector('input[name^="name/"]') as HTMLInputElement;
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
 				'value'
@@ -55,9 +55,9 @@ test.describe.serial('extended team management', () => {
 		await page.locator('button').filter({ hasText: EDITED_PLAYER }).first().click();
 		await page.waitForTimeout(500);
 		const editForm = page.locator('form').filter({ hasText: 'キャンセル' });
-		await expect(editForm.locator('input[name="name"]')).toBeVisible();
+		await expect(editForm.locator('input[name^="name/"]')).toBeVisible();
 
-		const nameInput = editForm.locator('input[name="name"]');
+		const nameInput = editForm.locator('input[name^="name/"]');
 		await nameInput.evaluate((el, value) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
@@ -109,7 +109,7 @@ test.describe.serial('extended team management', () => {
 		await page.waitForTimeout(500);
 		await page.getByRole('tab', { name: '一括登録' }).click();
 		await page.waitForTimeout(300);
-		const namesTextarea = page.locator('textarea[name="namesText"]');
+		const namesTextarea = page.locator('textarea[name^="namesText/"]');
 		await expect(namesTextarea).toBeVisible({ timeout: 5000 });
 		await namesTextarea.fill(names.join('\n'));
 		await page.getByRole('button', { name: '一括登録' }).click();
@@ -141,7 +141,7 @@ test.describe.serial('team status and group changes', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		const createForm = await openTeamCreateForm(page);
-		await createForm.locator('input[name="name"]').fill(TEAM_NAME);
+		await createForm.locator('input[name^="name/"]').fill(TEAM_NAME);
 		await createForm.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 		teamUrl = page.url();
@@ -219,7 +219,7 @@ test.describe.serial('CSV import', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		const createForm = await openTeamCreateForm(page);
-		await createForm.locator('input[name="name"]').fill(TEAM_NAME);
+		await createForm.locator('input[name^="name/"]').fill(TEAM_NAME);
 		await createForm.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 		teamUrl = page.url();

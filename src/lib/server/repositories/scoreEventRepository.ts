@@ -1,8 +1,8 @@
 import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
-import { getRequestDb } from '$lib/server/db/request';
-import type { MatchState, ScoreEventInput, Side } from '$lib/domain/types';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import type { MatchState, ScoreEventInput, Side } from '#lib/domain/types.ts';
 import type { RequestDb } from './matchStateStore';
-import { scoreEventUndoLinks, scoreEvents } from '$lib/server/db/schema';
+import { scoreEventUndoLinks, scoreEvents } from '#lib/server/db/schema.ts';
 import { buildScoreEventInsert, buildUndoLinkInsert } from './matchStateStore';
 
 export type ScoreEvent = typeof scoreEvents.$inferSelect;

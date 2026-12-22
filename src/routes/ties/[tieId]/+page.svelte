@@ -1,20 +1,20 @@
 <script lang="ts">
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import { goto } from '$app/navigation';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppCheckbox from '$lib/components/ui/AppCheckbox.svelte';
-	import Badge from '$lib/components/ui/Badge.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import IconMeta from '$lib/components/ui/IconMeta.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import StatusBadge from '$lib/components/StatusBadge.svelte';
-	import type { EntityOption as TeamOption, RubberRow } from '$lib/types/entities';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppCheckbox from '#lib/components/ui/AppCheckbox.svelte';
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import IconMeta from '#lib/components/ui/IconMeta.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import type { EntityOption as TeamOption, RubberRow } from '#lib/types/entities.ts';
 	import { ArrowLeft, Award } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
-	import TieEditForm from '$lib/components/TieEditForm.svelte';
+	import TieEditForm from '#lib/components/TieEditForm.svelte';
 	import {
 		confirmTie,
 		cutoffTie,
@@ -30,17 +30,17 @@
 	import TieInfoDetails from './TieInfoDetails.svelte';
 	import TieLineupPanel from './TieLineupPanel.svelte';
 	import TieRubberActionCells from './TieRubberActionCells.svelte';
-	import TieRubberList from '$lib/components/TieRubberList.svelte';
-	import TieNotifyPanel from '$lib/components/TieNotifyPanel.svelte';
-	import { PatchCollection } from '$lib/optimistic';
-	import { createRealtimeQueryFlow } from '$lib/realtime/queryFlow';
-	import { hasScoreUpdate } from '$lib/realtime/channels';
-	import { buildRubberScorePatch } from '$lib/realtime/scorePatch';
+	import TieRubberList from '#lib/components/TieRubberList.svelte';
+	import TieNotifyPanel from '#lib/components/TieNotifyPanel.svelte';
+	import { PatchCollection } from '#lib/optimistic/index.ts';
+	import { createRealtimeQueryFlow } from '#lib/realtime/queryFlow.ts';
+	import { hasScoreUpdate } from '#lib/realtime/channels.ts';
+	import { buildRubberScorePatch } from '#lib/realtime/scorePatch.ts';
 	import {
 		shouldRefreshTieHeaderData,
 		shouldRefreshTieLiveRubbers,
 		shouldRefreshTieLineups
-	} from '$lib/realtime/updates';
+	} from '#lib/realtime/updates.ts';
 
 	const tieId = page.params.tieId!;
 	const tieAdminQuery = getTieAdminPage(tieId);
@@ -204,10 +204,9 @@
 <header>
 	<a
 		class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-zinc-700"
-		href={resolve('/ties')}
+		href={resolve('ties')}><ArrowLeft class="size-3" /> 対戦一覧</a
 	>
-		<ArrowLeft class="size-3" /> 対戦一覧
-	</a>
+
 	<div class="mt-2">
 		<PageHeader
 			title={tie.tieCode}
@@ -218,10 +217,7 @@
 </header>
 
 <!-- Workflow progress -->
-<Card class="p-0">
-	<TieWorkflowStepper {currentStep} />
-</Card>
-
+<Card class="p-0"><TieWorkflowStepper {currentStep} /></Card>
 <!-- Action buttons -->
 <div class="flex flex-wrap items-center gap-2">
 	{#if canStart}
@@ -262,7 +258,7 @@
 			onConfirm={async (payload) => {
 				await deleteTie({ force: Boolean(payload) });
 				forceDelete = false;
-				goto(resolve('/ties'));
+				goto(resolve('ties'));
 			}}
 			triggerLabel="対戦を削除"
 			triggerClass="text-xs text-red-500 hover:text-red-700 hover:underline"
@@ -300,9 +296,10 @@
 		>
 			<div class="flex items-center gap-3 pt-1">
 				<AppButton type="submit" variant="primary">保存</AppButton>
-				<AppButton type="button" variant="secondary" onclick={() => (editing = false)}>
-					キャンセル
-				</AppButton>
+
+				<AppButton type="button" variant="secondary" onclick={() => (editing = false)}
+					>キャンセル</AppButton
+				>
 			</div>
 		</TieEditForm>
 	{:else}

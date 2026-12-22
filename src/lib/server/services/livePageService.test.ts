@@ -5,15 +5,15 @@ const mockCalculateAllGroupStandings = vi.hoisted(() => vi.fn());
 const mockListTeams = vi.hoisted(() => vi.fn());
 const mockListTies = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
 }));
 
-vi.mock('$lib/server/services/standingService', () => ({
+vi.mock('#lib/server/services/standingService.ts', () => ({
 	calculateAllGroupStandings: mockCalculateAllGroupStandings
 }));
 
-vi.mock('$lib/server/repositories/tokyoLeagueRepository', () => ({
+vi.mock('#lib/server/repositories/tokyoLeagueRepository.ts', () => ({
 	listTeams: mockListTeams,
 	listTies: mockListTies
 }));

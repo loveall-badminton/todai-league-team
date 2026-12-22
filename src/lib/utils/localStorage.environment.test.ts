@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
 
-vi.mock('$app/environment', () => ({ browser: false, dev: false, building: false }));
+vi.mock('$app/env', () => ({ browser: false, dev: false, building: false }));
 
 import {
 	loadJsonFromLocalStorage,

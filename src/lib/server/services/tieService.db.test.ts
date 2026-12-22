@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const mockGetRequestDb = vi.hoisted(() => vi.fn());
 const mockEnsureDefaultSettings = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
 }));
 
@@ -11,7 +11,7 @@ vi.mock('./tokyoLeagueSetupService', () => ({
 	ensureDefaultSettings: mockEnsureDefaultSettings
 }));
 
-import { RUBBER_DEFINITIONS } from '$lib/domain/tokyoLeague';
+import { RUBBER_DEFINITIONS } from '#lib/domain/tokyoLeague.ts';
 import { createTieWithRubbers, ensureRubbersForTie } from './tieService';
 
 function createInsertChain() {

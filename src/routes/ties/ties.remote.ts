@@ -1,11 +1,11 @@
 import { command, form, query } from '$app/server';
-import { groupPhaseFor, type TiePhase } from '$lib/domain/tokyoLeague';
-import { requireAdmin } from '$lib/server/auth/access';
-import { listTies, reorderTies } from '$lib/server/repositories/tokyoLeagueRepository';
-import { adminPageLoadWithDefaults } from '$lib/server/loadHelpers';
-import { notifyLiveBoard } from '$lib/server/realtime/broadcast';
-import { createTieWithRubbers } from '$lib/server/services/tieService';
-import { emptyToNull, venueOrNull } from '$lib/utils/validation';
+import { groupPhaseFor, type TiePhase } from '#lib/domain/tokyoLeague.ts';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { listTies, reorderTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { adminPageLoadWithDefaults } from '#lib/server/loadHelpers.ts';
+import { notifyLiveBoard } from '#lib/server/realtime/broadcast.ts';
+import { createTieWithRubbers } from '#lib/server/services/tieService.ts';
+import { emptyToNull, venueOrNull } from '#lib/utils/validation.ts';
 import { redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { createTieSchema } from './ties.schema';

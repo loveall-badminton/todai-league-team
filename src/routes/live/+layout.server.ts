@@ -1,4 +1,4 @@
-import { loadPendingLineupBanner } from '$lib/server/services/liveTasksService';
+import { loadPendingLineupBanner } from '#lib/server/services/liveTasksService.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = async ({ locals }) => {

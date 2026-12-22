@@ -5,7 +5,7 @@ import {
 	type EventRow,
 	type GameSheet
 } from './scoresheetHelpers';
-import type { GameState, MatchPlayer } from '$lib/domain/types';
+import type { GameState, MatchPlayer } from '#lib/domain/types.ts';
 
 // ─── helpers ──────────────────────────────────────────────────────────────────
 

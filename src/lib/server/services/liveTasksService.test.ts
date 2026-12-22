@@ -6,18 +6,18 @@ const mockListOfficiatingTieIds = vi.hoisted(() => vi.fn());
 const mockListTiesByIds = vi.hoisted(() => vi.fn());
 const mockListTiesForTeam = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/services/liveBoardService', () => ({
+vi.mock('#lib/server/services/liveBoardService.ts', () => ({
 	getBatchedPublicRubbers: mockGetBatchedPublicRubbers
 }));
 
-vi.mock('$lib/server/repositories/tokyoLeagueRepository', () => ({
+vi.mock('#lib/server/repositories/tokyoLeagueRepository.ts', () => ({
 	getTeamNamesByIds: mockGetTeamNamesByIds,
 	listOfficiatingTieIds: mockListOfficiatingTieIds,
 	listTiesByIds: mockListTiesByIds,
 	listTiesForTeam: mockListTiesForTeam
 }));
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => {
 		throw new Error('getRequestDb should not be called in these tests');
 	}

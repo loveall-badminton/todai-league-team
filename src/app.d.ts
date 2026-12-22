@@ -1,6 +1,6 @@
 import type { User, Session } from 'better-auth';
-import type { AuthProfile } from '$lib/server/auth/access';
-import { createAuth } from '$lib/server/auth';
+import type { AuthProfile } from '#lib/server/auth/access.ts';
+import { createAuth } from '#lib/server/auth.ts';
 import '@total-typescript/ts-reset';
 
 // See https://svelte.dev/docs/kit/types#app.d.ts
@@ -12,13 +12,6 @@ declare global {
 			session?: Session;
 			authProfile?: AuthProfile;
 			auth: ReturnType<typeof createAuth>;
-		}
-
-		interface Platform {
-			env: Env;
-			ctx: ExecutionContext;
-			caches: CacheStorage;
-			cf?: IncomingRequestCfProperties;
 		}
 
 		// interface Error {}

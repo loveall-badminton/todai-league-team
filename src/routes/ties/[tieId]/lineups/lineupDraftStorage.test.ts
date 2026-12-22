@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-vi.mock('$app/environment', () => ({ browser: true, dev: false, building: false }));
+vi.mock('$app/env', () => ({ browser: true, dev: false, building: false }));
 
-import { RUBBER_DEFINITIONS } from '$lib/domain/tokyoLeague';
+import { RUBBER_DEFINITIONS } from '#lib/domain/tokyoLeague.ts';
 import {
 	clearLocalLineupDraft,
 	loadLocalLineupDraft,

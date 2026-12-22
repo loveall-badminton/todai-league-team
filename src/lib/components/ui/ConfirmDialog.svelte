@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import AppButton from './AppButton.svelte';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import type { HTMLFormAttributes } from 'svelte/elements';
 
 	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'violet';

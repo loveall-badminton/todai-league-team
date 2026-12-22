@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { validateLineupRules } from './lineupService';
-import type { RubberCode } from '$lib/domain/tokyoLeague';
+import type { RubberCode } from '#lib/domain/tokyoLeague.ts';
 
 const item = (rubberCode: RubberCode, player1Id: string, player2Id: string) => ({
 	rubberCode,

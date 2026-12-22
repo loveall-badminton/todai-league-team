@@ -1,5 +1,5 @@
-import { adminPageLoad } from '$lib/server/loadHelpers';
-import { listGroupTies, listTeamsByGroup } from '$lib/server/repositories/tokyoLeagueRepository';
+import { adminPageLoad } from '#lib/server/loadHelpers.ts';
+import { listGroupTies, listTeamsByGroup } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {

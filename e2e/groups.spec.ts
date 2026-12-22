@@ -23,7 +23,7 @@ test.describe.serial('group operations', () => {
 			await page.goto('/teams');
 			await page.waitForTimeout(500);
 			await page.getByRole('button', { name: '+ 追加' }).click();
-			await page.locator('input[name="name"]').fill(name);
+			await page.locator('input[name^="name/"]').fill(name);
 
 			const group = key.startsWith('A') ? 'Aリーグ' : 'Bリーグ';
 			await selectAppSelectOption(page, 'リーグ', group);

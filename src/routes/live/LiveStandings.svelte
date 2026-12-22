@@ -1,12 +1,12 @@
 <script lang="ts">
-	import Card from '$lib/components/ui/Card.svelte';
-	import GroupStandingsTable from '$lib/components/GroupStandingsTable.svelte';
-	import type { StandingsData } from '$lib/server/services/livePageService';
-	import type { QueryValue } from '$lib/types/ui';
-	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import GroupStandingsTable from '#lib/components/GroupStandingsTable.svelte';
+	import type { StandingsData } from '#lib/server/services/livePageService.ts';
+	import type { QueryValue } from '#lib/types/ui.ts';
+	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
-	import { tieStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import { cn } from '$lib/utils/cn';
+	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let { query }: { query: QueryValue<StandingsData> } = $props();
 

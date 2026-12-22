@@ -3,11 +3,11 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 const mockGetRequestDb = vi.hoisted(() => vi.fn());
 const mockBatchQuery = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
 }));
 
-vi.mock('$lib/server/db/utils', () => ({
+vi.mock('#lib/server/db/utils.ts', () => ({
 	batchQuery: mockBatchQuery
 }));
 

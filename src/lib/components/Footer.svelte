@@ -1,6 +1,6 @@
 <script lang="ts">
-	import GitHub from '$lib/icons/github.svelte';
-	import { cn } from '$lib/utils/cn';
+	import GitHub from '#lib/icons/github.svelte';
+	import { cn } from '#lib/utils/cn.ts';
 
 	const year = new Date().getFullYear();
 

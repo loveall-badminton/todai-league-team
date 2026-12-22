@@ -3,7 +3,7 @@
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { createCfTestDb, type CfTestDb } from '$lib/server/cfTestDb';
+import { createCfTestDb, type CfTestDb } from '#lib/server/cfTestDb.ts';
 import {
 	lineupItems,
 	lineupSubmissions,
@@ -16,13 +16,13 @@ import {
 	teams,
 	ties,
 	tournaments
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 
 const mockState = vi.hoisted(() => ({
 	db: null as CfTestDb['db'] | null
 }));
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => {
 		if (!mockState.db) throw new Error('test db is not initialized');
 		return mockState.db;
@@ -38,7 +38,7 @@ import { getPublicRubbers } from './liveBoardService';
 import { createRankingTiebreaker, syncRankingTiebreakerResult } from './rankingTiebreakerService';
 import { createTieWithRubbers } from './tieService';
 import { ensureDefaultSettings, resetTournamentEnsured } from './tokyoLeagueSetupService';
-import { deleteTie } from '$lib/server/repositories/tokyoLeagueRepository';
+import { deleteTie } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 
 let cfTestDb: CfTestDb;
 const now = '2026-06-15T01:00:00.000Z';

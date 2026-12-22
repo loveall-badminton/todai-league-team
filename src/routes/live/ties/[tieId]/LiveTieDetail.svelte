@@ -1,19 +1,22 @@
 <script lang="ts">
 	import { slide } from 'svelte/transition';
-	import type { TiePageData } from '$lib/server/services/liveBoardService';
+	import type { TiePageData } from '#lib/server/services/liveBoardService.ts';
 	import type { ProgressionRealtimeState } from '../../progressionRealtime';
 	import {
 		courtDisplayLabel,
 		phaseLabel,
 		rubberLabel,
 		rubberStatusLabel
-	} from '$lib/domain/tokyoLeagueLabels';
-	import AppTabs from '$lib/components/ui/AppTabs.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import IconMeta from '$lib/components/ui/IconMeta.svelte';
+	} from '#lib/domain/tokyoLeagueLabels.ts';
+	import AppTabs from '#lib/components/ui/AppTabs.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import { ChevronDown, MapPin } from '@lucide/svelte';
-	import { cn } from '$lib/utils/cn';
-	import { filterScorePointsByGame, getScoreProgressionGameNos } from '$lib/utils/scoreProgression';
+	import { cn } from '#lib/utils/cn.ts';
+	import {
+		filterScorePointsByGame,
+		getScoreProgressionGameNos
+	} from '#lib/utils/scoreProgression.ts';
 
 	type TieRubber = TiePageData['rubbers'][number];
 

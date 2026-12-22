@@ -1,5 +1,5 @@
-import { requireAdmin } from '$lib/server/auth/access';
-import { getTeamWithPlayers } from '$lib/server/repositories/tokyoLeagueRepository';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { getTeamWithPlayers } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 

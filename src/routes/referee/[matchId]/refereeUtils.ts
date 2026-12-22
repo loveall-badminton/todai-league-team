@@ -1,5 +1,5 @@
-import type { SelectItem } from '$lib/types/ui';
-import type { EntityOption } from '$lib/types/entities';
+import type { SelectItem } from '#lib/types/ui.ts';
+import type { EntityOption } from '#lib/types/entities.ts';
 
 export type ScoreEvent = {
 	eventType: string;

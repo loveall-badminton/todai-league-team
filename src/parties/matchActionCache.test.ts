@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { resolvePlayersCache } from './matchActionCache';
-import type { MatchPlayer } from '$lib/domain/types';
+import type { MatchPlayer } from '#lib/domain/types.ts';
 
 function player(id: string, name: string): MatchPlayer {
 	return { id, name, side: 'A', order: 1, teamName: null };

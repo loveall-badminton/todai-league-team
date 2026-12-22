@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/private';
+import { BACKUP_WORKER_URL } from '$app/env/private';
 
 /**
  * backup worker への fetch。
@@ -6,8 +6,8 @@ import { env } from '$env/dynamic/private';
  * BACKUP_WORKER_URL の公開エンドポイントへ token 付きで接続する。
  */
 export function fetchBackupWorker(path: string, init?: RequestInit): Promise<Response> {
-	if (!env.BACKUP_WORKER_URL) {
+	if (!BACKUP_WORKER_URL) {
 		throw new Error('BACKUP_WORKER_URL is not configured');
 	}
-	return fetch(`${env.BACKUP_WORKER_URL}${path}`, init);
+	return fetch(`${BACKUP_WORKER_URL}${path}`, init);
 }

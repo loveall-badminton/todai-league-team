@@ -1,13 +1,13 @@
-import { getBatchedPublicRubbers } from '$lib/server/services/liveBoardService';
+import { getBatchedPublicRubbers } from '#lib/server/services/liveBoardService.ts';
 import {
 	getTeamNamesByIds,
 	listOfficiatingTieIds,
 	listTiesByIds,
 	listTiesForTeam
-} from '$lib/server/repositories/tokyoLeagueRepository';
-import type { AuthProfile } from '$lib/server/auth/access';
-import { getRequestDb } from '$lib/server/db/request';
-import { ties } from '$lib/server/db/schema';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import type { AuthProfile } from '#lib/server/auth/access.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { ties } from '#lib/server/db/schema.ts';
 import { and, eq, or } from 'drizzle-orm';
 
 export async function loadPendingLineupBanner(teamId: string) {

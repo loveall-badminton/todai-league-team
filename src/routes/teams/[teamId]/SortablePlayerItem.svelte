@@ -1,15 +1,15 @@
 <script lang="ts">
 	import { GripVertical, Pencil } from '@lucide/svelte';
 	import { createSortable } from '@dnd-kit/svelte/sortable';
-	import { genderLabel } from '$lib/domain/tokyoLeagueLabels';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import type { TeamPlayer } from '$lib/server/repositories/tokyoLeagueRepository';
+	import { genderLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import type { TeamPlayer } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 	import { toast } from 'svelte-sonner';
 	import { updatePlayer } from './team.remote';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 
 	let {
 		player,
@@ -31,6 +31,7 @@
 	});
 
 	let isEditing = $state(false);
+	let updatePlayerForm = $derived(updatePlayer.for(player.id));
 
 	const genderItems = [
 		{ value: 'unknown', label: '未設定' },
@@ -103,7 +104,7 @@
 	{:else}
 		<div class="space-y-3 py-3">
 			<form
-				{...updatePlayer.for(player.id).enhance(async (form) => {
+				{...updatePlayerForm.enhance(async (form) => {
 					try {
 						const result = await form.submit();
 
@@ -117,24 +118,38 @@
 				})}
 				class="space-y-3"
 			>
-				<input type="hidden" name="id" value={player.id} />
+				<input {...updatePlayerForm.fields.id.as('hidden', player.id)} />
 				<div class="flex flex-wrap gap-3">
 					<div class="min-w-32 flex-1">
 						<label class="block">
 							<span class="text-xs font-medium text-muted-foreground">氏名 *</span>
-							<AppInput name="name" value={player.name} required class="mt-1" />
+							<AppInput
+								{...updatePlayerForm.fields.name.as('text', player.name)}
+								required
+								class="mt-1"
+							/>
 						</label>
 					</div>
 					<div class="w-28">
 						<label class="block">
 							<span class="text-xs font-medium text-muted-foreground">性別</span>
-							<AppSelect name="gender" bind:value={editGender} items={genderItems} class="mt-1" />
+							<AppSelect
+								name={updatePlayerForm.fields.gender.as('select').name}
+								bind:value={editGender}
+								items={genderItems}
+								class="mt-1"
+							/>
 						</label>
 					</div>
 					<div class="w-24">
 						<label class="block">
 							<span class="text-xs font-medium text-muted-foreground">状態</span>
-							<AppSelect name="status" bind:value={editStatus} items={statusItems} class="mt-1" />
+							<AppSelect
+								name={updatePlayerForm.fields.status.as('select').name}
+								bind:value={editStatus}
+								items={statusItems}
+								class="mt-1"
+							/>
 						</label>
 					</div>
 				</div>

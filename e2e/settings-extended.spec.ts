@@ -11,7 +11,7 @@ test.describe('settings extended', () => {
 		await page.goto('/settings');
 		const updatedName = `E2E-Rule-${Date.now()}`;
 
-		const nameInput = page.locator('input[name="name"]').first();
+		const nameInput = page.locator('input[name^="name/"]').first();
 
 		await nameInput.evaluate((el, value) => {
 			const form = el.closest('form') as HTMLFormElement;
@@ -26,7 +26,7 @@ test.describe('settings extended', () => {
 
 			const codeEl = form.querySelector('.font-mono');
 			const ruleId = codeEl?.textContent?.trim();
-			const idInput = form.querySelector('input[name="id"]') as HTMLInputElement;
+			const idInput = form.querySelector('input[name^="id/"]') as HTMLInputElement;
 			if (idInput && ruleId) {
 				idInput.value = ruleId;
 			}
@@ -38,7 +38,7 @@ test.describe('settings extended', () => {
 		await page.waitForTimeout(3000);
 		await page.reload();
 
-		await expect(page.locator('input[name="name"]').first()).toHaveValue(updatedName);
+		await expect(page.locator('input[name^="name/"]').first()).toHaveValue(updatedName);
 	});
 
 	test('changes lineup reveal policy', async ({ page }) => {

@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { goto, invalidateAll } from '$app/navigation';
+	import { goto, refreshAll } from '$app/navigation';
 	import { DragDropProvider } from '@dnd-kit/svelte';
-	import AppTabs from '$lib/components/ui/AppTabs.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
-	import GroupBadge from '$lib/components/GroupBadge.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import CopyButton from '$lib/components/ui/CopyButton.svelte';
+	import AppTabs from '#lib/components/ui/AppTabs.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
+	import GroupBadge from '#lib/components/GroupBadge.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import CopyButton from '#lib/components/ui/CopyButton.svelte';
 	import SortablePlayerItem from './SortablePlayerItem.svelte';
 	import TeamEditForm from './TeamEditForm.svelte';
 	import PlayerCreateForm from './PlayerCreateForm.svelte';
@@ -15,7 +15,7 @@
 	import type { PageProps } from './$types';
 	import { ArrowLeft } from '@lucide/svelte';
 	import { reorderPlayers, deletePlayer, deleteTeam } from './team.remote';
-	import { createSortableHandlers } from '$lib/utils/dndEvents';
+	import { createSortableHandlers } from '#lib/utils/dndEvents.ts';
 
 	const genderItems = [
 		{ value: 'unknown', label: '未設定' },
@@ -58,7 +58,7 @@
 <!-- Header -->
 <header>
 	<a
-		href={resolve('/teams')}
+		href={resolve('teams')}
 		class="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-default"
 	>
 		<ArrowLeft class="size-3" /> チーム一覧
@@ -73,7 +73,7 @@
 		<ConfirmDialog
 			onConfirm={async () => {
 				await deleteTeam();
-				await goto(resolve('/teams'));
+				await goto(resolve('teams'));
 			}}
 			triggerLabel="チームを削除"
 			triggerClass="text-xs text-red-500 hover:text-red-700 hover:underline"
@@ -131,7 +131,7 @@
 						{index}
 						onDeleteConfirm={async () => {
 							await deletePlayer({ id: player.id });
-							await invalidateAll();
+							await refreshAll();
 						}}
 					/>
 				{/each}

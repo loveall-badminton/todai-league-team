@@ -1,6 +1,6 @@
-import { requireAdmin } from '$lib/server/auth/access';
-import { listManagedAccounts } from '$lib/server/auth/accountManagement';
-import { listTeams } from '$lib/server/repositories/tokyoLeagueRepository';
+import { requireAdmin } from '#lib/server/auth/access.ts';
+import { listManagedAccounts } from '#lib/server/auth/accountManagement.ts';
+import { listTeams } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => {

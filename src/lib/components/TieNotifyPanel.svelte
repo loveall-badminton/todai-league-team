@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import AppTextarea from '$lib/components/ui/AppTextarea.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import CopyButton from '$lib/components/ui/CopyButton.svelte';
-	import { courtDisplayLabel, rubberLabel } from '$lib/domain/tokyoLeagueLabels';
+	import AppTextarea from '#lib/components/ui/AppTextarea.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import CopyButton from '#lib/components/ui/CopyButton.svelte';
+	import { courtDisplayLabel, rubberLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { MessageSquareDashed } from '@lucide/svelte';
 
 	type TieSlot = {

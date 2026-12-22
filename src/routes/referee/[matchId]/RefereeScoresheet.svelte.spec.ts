@@ -1,4 +1,4 @@
-import type { GameState, MatchPlayer } from '$lib/domain/types';
+import type { GameState, MatchPlayer } from '#lib/domain/types.ts';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { page } from 'vitest/browser';

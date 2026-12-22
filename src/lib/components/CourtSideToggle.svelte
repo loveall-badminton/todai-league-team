@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { ArrowLeft, ArrowLeftRight, ArrowRight } from '@lucide/svelte';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import AppButton from './ui/AppButton.svelte';
 
 	let {

@@ -1,9 +1,9 @@
-import { now as nowIso } from '$lib/utils/now';
+import { now as nowIso } from '#lib/utils/now.ts';
 import { eq, inArray } from 'drizzle-orm';
-import { FINAL_TIE_DEFINITIONS } from '$lib/domain/tokyoLeague';
-import type { TieStatus } from '$lib/domain/tieProgress';
-import { getRequestDb } from '$lib/server/db/request';
-import { teams, ties } from '$lib/server/db/schema';
+import { FINAL_TIE_DEFINITIONS } from '#lib/domain/tokyoLeague.ts';
+import type { TieStatus } from '#lib/domain/tieProgress.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { teams, ties } from '#lib/server/db/schema.ts';
 import { createTieWithRubbers, ensureRubbersForTie } from './tieService';
 import { ensureDefaultSettings } from './tokyoLeagueSetupService';
 

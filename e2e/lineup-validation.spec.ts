@@ -12,13 +12,13 @@ test.describe.serial('lineup gender validation', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		await page.getByRole('button', { name: '+ 追加' }).click();
-		await page.locator('input[name="name"]').fill(TEAM_A);
+		await page.locator('input[name^="name/"]').fill(TEAM_A);
 		await page.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 
 		// Add male player
 		const form = page.locator('form').filter({ hasText: '氏名' });
-		const input = form.locator('input[name="name"]');
+		const input = form.locator('input[name^="name/"]');
 		await input.evaluate((el, value) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
@@ -62,7 +62,7 @@ test.describe.serial('lineup gender validation', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		await page.getByRole('button', { name: '+ 追加' }).click();
-		await page.locator('input[name="name"]').fill(TEAM_B);
+		await page.locator('input[name^="name/"]').fill(TEAM_B);
 		await page.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 

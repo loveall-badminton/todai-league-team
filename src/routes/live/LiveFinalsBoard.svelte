@@ -1,10 +1,10 @@
 <script lang="ts">
-	import { phaseLabel, tieStatusLabel } from '$lib/domain/tokyoLeagueLabels';
-	import Card from '$lib/components/ui/Card.svelte';
-	import type { ScheduleData } from '$lib/server/services/livePageService';
-	import type { QueryValue } from '$lib/types/ui';
-	import SectionLabel from '$lib/components/ui/SectionLabel.svelte';
-	import { cn } from '$lib/utils/cn';
+	import { phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import Card from '#lib/components/ui/Card.svelte';
+	import type { ScheduleData } from '#lib/server/services/livePageService.ts';
+	import type { QueryValue } from '#lib/types/ui.ts';
+	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
+	import { cn } from '#lib/utils/cn.ts';
 
 	const FINALS_PHASES = new Set([
 		'semifinal',

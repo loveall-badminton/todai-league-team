@@ -4,10 +4,10 @@ import {
 	isActiveMatchStatus,
 	isResultMatchStatus,
 	rubberStatusForMatchStatus
-} from '$lib/domain/matchStatus';
-import { MatchStateSchema } from '$lib/domain/schemas';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchQuery } from '$lib/server/db/utils';
+} from '#lib/domain/matchStatus.ts';
+import { MatchStateSchema } from '#lib/domain/schemas.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchQuery } from '#lib/server/db/utils.ts';
 import {
 	lineupItems,
 	lineupSubmissions,
@@ -17,7 +17,7 @@ import {
 	teamPlayers,
 	teams,
 	ties
-} from '$lib/server/db/schema';
+} from '#lib/server/db/schema.ts';
 
 export type LiveGameScore = {
 	gameNo: number;

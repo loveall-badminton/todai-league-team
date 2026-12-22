@@ -2,7 +2,7 @@
 	import { scaleLinear } from 'd3-scale';
 	import { max } from 'd3-array';
 	import { line, curveLinear } from 'd3-shape';
-	import { buildScoreProgressionSeries } from '$lib/utils/scoreProgression';
+	import { buildScoreProgressionSeries } from '#lib/utils/scoreProgression.ts';
 
 	let {
 		points,

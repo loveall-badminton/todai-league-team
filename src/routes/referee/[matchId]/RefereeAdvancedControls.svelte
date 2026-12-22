@@ -1,11 +1,11 @@
 <script lang="ts">
-	import type { LetCalledInput } from '$lib/domain/types';
-	import type { LiveTopicPayloadMap } from '$lib/realtime/channels';
-	import AppInput from '$lib/components/ui/AppInput.svelte';
-	import AppSelect from '$lib/components/ui/AppSelect.svelte';
-	import Card from '$lib/components/ui/Card.svelte';
-	import CollapsibleSection from '$lib/components/ui/CollapsibleSection.svelte';
-	import ConfirmDialog from '$lib/components/ui/ConfirmDialog.svelte';
+	import type { LetCalledInput } from '#lib/domain/types.ts';
+	import type { LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
+	import AppInput from '#lib/components/ui/AppInput.svelte';
+	import AppSelect from '#lib/components/ui/AppSelect.svelte';
+	import Card from '#lib/components/ui/Card.svelte';
+	import CollapsibleSection from '#lib/components/ui/CollapsibleSection.svelte';
+	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import { cutoffCommand, letCalledCommand, forfeitCommand, retireCommand } from './referee.remote';
 
 	type ScoreActionResult = {
@@ -44,17 +44,13 @@
 	<div class="divide-y divide-zinc-100">
 		<CollapsibleSection title="レット">
 			<div class="grid gap-3">
-				<AppSelect name="letReason" bind:value={letReason} items={letReasonItems} />
-				<AppInput name="letNote" bind:value={letNote} placeholder="メモ" />
+				<AppSelect bind:value={letReason} items={letReasonItems} />
+				<AppInput bind:value={letNote} placeholder="メモ" aria-label="レットのメモ" />
 				<ConfirmDialog
 					onConfirm={() =>
 						applyScoreAction(() =>
 							letCalledCommand({ reason: letReason, note: letNote || undefined })
 						)}
-					hiddenFields={[
-						{ name: 'reason', value: letReason },
-						{ name: 'note', value: letNote }
-					]}
 					triggerLabel="記録する"
 					triggerVariant="primary"
 					triggerFullWidth

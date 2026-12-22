@@ -1,5 +1,5 @@
 import type { BatchItem } from 'drizzle-orm/batch';
-import type { RequestDb } from '$lib/server/repositories/matchStateStore';
+import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 
 /**
  * Runs multiple queries in batches of values to stay under D1's 100 bind variable limit.

@@ -1,7 +1,7 @@
-import type { GroupCode } from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchQuery } from '$lib/server/db/utils';
-import { groupStandingOverrides, matches, rubbers, teams, ties } from '$lib/server/db/schema';
+import type { GroupCode } from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchQuery } from '#lib/server/db/utils.ts';
+import { groupStandingOverrides, matches, rubbers, teams, ties } from '#lib/server/db/schema.ts';
 import { and, asc, eq, inArray } from 'drizzle-orm';
 
 export interface GroupStanding {

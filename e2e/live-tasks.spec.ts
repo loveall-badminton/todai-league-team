@@ -12,7 +12,7 @@ test.describe.serial('team tasks dashboard', () => {
 	async function addPlayer(page: Page, name: string, teamUrl: string) {
 		await page.goto(teamUrl);
 		const form = page.locator('form').filter({ hasText: '氏名' });
-		const input = form.locator('input[name="name"]');
+		const input = form.locator('input[name^="name/"]');
 		await input.evaluate((el: HTMLInputElement, value: string) => {
 			const setter = Object.getOwnPropertyDescriptor(
 				window.HTMLInputElement.prototype,
@@ -29,8 +29,8 @@ test.describe.serial('team tasks dashboard', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		await page.getByRole('button', { name: '+ 追加' }).click();
-		await expect(page.locator('input[name="name"]')).toBeVisible();
-		await page.locator('input[name="name"]').fill(TEAM_NAME);
+		await expect(page.locator('input[name^="name/"]')).toBeVisible();
+		await page.locator('input[name^="name/"]').fill(TEAM_NAME);
 		await page.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 		const teamId = page.url().split('/').pop()!;
@@ -39,8 +39,8 @@ test.describe.serial('team tasks dashboard', () => {
 		await page.goto('/teams');
 		await page.waitForTimeout(500);
 		await page.getByRole('button', { name: '+ 追加' }).click();
-		await expect(page.locator('input[name="name"]')).toBeVisible();
-		await page.locator('input[name="name"]').fill(TEAM2_NAME);
+		await expect(page.locator('input[name^="name/"]')).toBeVisible();
+		await page.locator('input[name^="name/"]').fill(TEAM2_NAME);
 		await page.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
 		await addPlayer(page, `${PLAYER}-2`, page.url());
@@ -71,9 +71,9 @@ test.describe.serial('team tasks dashboard', () => {
 
 		// Create team account — inject hidden inputs + submit
 		await page.goto('/settings/accounts');
-		await page.locator('input[name="accountId"]').fill(ACCOUNT_ID);
-		await page.locator('input[name="name"]').fill(`Task-Acct-${TS}`);
-		await page.locator('input[name="password"]').fill(ACCOUNT_PW);
+		await page.locator('input[name^="accountId/"]').fill(ACCOUNT_ID);
+		await page.locator('input[name^="name/"]').fill(`Task-Acct-${TS}`);
+		await page.locator('input[name^="password/"]').fill(ACCOUNT_PW);
 
 		await page.evaluate((tid) => {
 			const form = document.querySelector('form') as HTMLFormElement;
@@ -100,8 +100,8 @@ test.describe.serial('team tasks dashboard', () => {
 		try {
 			await page.goto('/auth/login');
 			await page.waitForTimeout(500);
-			await page.locator('input[name="accountId"]').fill(ACCOUNT_ID);
-			await page.locator('input[name="password"]').fill(ACCOUNT_PW);
+			await page.locator('input[name^="accountId/"]').fill(ACCOUNT_ID);
+			await page.locator('input[name^="password/"]').fill(ACCOUNT_PW);
 			await page.locator('button[type="submit"]').click();
 			await page.waitForTimeout(2000);
 			await expect(page).not.toHaveURL(/\/auth/);
@@ -122,8 +122,8 @@ test.describe.serial('team tasks dashboard', () => {
 		try {
 			await page.goto('/auth/login');
 			await page.waitForTimeout(500);
-			await page.locator('input[name="accountId"]').fill(ACCOUNT_ID);
-			await page.locator('input[name="password"]').fill(ACCOUNT_PW);
+			await page.locator('input[name^="accountId/"]').fill(ACCOUNT_ID);
+			await page.locator('input[name^="password/"]').fill(ACCOUNT_PW);
 			await page.locator('button[type="submit"]').click();
 			await page.waitForTimeout(1500);
 

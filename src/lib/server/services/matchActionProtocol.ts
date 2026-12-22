@@ -1,5 +1,5 @@
-import { MatchStateSchema, ScoreEventInputSchema } from '$lib/domain/schemas';
-import type { MatchPlayer, MatchState, ScoreEventInput } from '$lib/domain/types';
+import { MatchStateSchema, ScoreEventInputSchema } from '#lib/domain/schemas.ts';
+import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
 
 export const MATCH_ACTION_COORDINATOR_URL = 'https://match-action.internal/apply';

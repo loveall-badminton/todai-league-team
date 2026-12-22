@@ -1,14 +1,14 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import LiveTieDetail from './LiveTieDetail.svelte';
-	import { hasScoreUpdate } from '$lib/realtime/channels';
-	import { buildRubberScorePatch } from '$lib/realtime/scorePatch';
-	import { isConfirmableMatchStatus } from '$lib/domain/matchStatus';
-	import { PatchCollection } from '$lib/optimistic';
-	import type { RealtimeUpdate } from '$lib/realtime/updates';
+	import { hasScoreUpdate } from '#lib/realtime/channels.ts';
+	import { buildRubberScorePatch } from '#lib/realtime/scorePatch.ts';
+	import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
+	import { PatchCollection } from '#lib/optimistic/index.ts';
+	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import { getTieDetail, getTieProgression } from './tie-detail.remote';
 	import {
 		applyRealtimeProgressionEvent,
@@ -50,7 +50,7 @@
 
 	function applyProgressionEvent(
 		matchId: string,
-		scoreEvent?: import('$lib/realtime/channels').LiveScoreEvent
+		scoreEvent?: import('#lib/realtime/channels.ts').LiveScoreEvent
 	): 'applied' | 'refresh' | 'ignore' {
 		const prog = progression.current;
 		if (!prog) return 'ignore';

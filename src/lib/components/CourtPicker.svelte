@@ -1,14 +1,22 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { VENUES } from '$lib/domain/tokyoLeague';
-	import { venueCourtCount, parseCourts } from '$lib/domain/tokyoLeagueLabels';
+	import { VENUES } from '#lib/domain/tokyoLeague.ts';
+	import { venueCourtCount, parseCourts } from '#lib/domain/tokyoLeagueLabels.ts';
 	import AppSelect from './ui/AppSelect.svelte';
 	import AppCheckbox from './ui/AppCheckbox.svelte';
 
+	// name は親フォームの field.as(...).name を渡す(SvelteKit 3 の remote form は手書きの name を受け付けない)
 	let {
+		venueName,
+		courtBlockCodeName,
 		initialVenue = '',
 		initialCourts = ''
-	}: { initialVenue?: string | null; initialCourts?: string | null } = $props();
+	}: {
+		venueName: string;
+		courtBlockCodeName: string;
+		initialVenue?: string | null;
+		initialCourts?: string | null;
+	} = $props();
 
 	let venue = $state(untrack(() => initialVenue ?? ''));
 	let selected: number[] = $state(untrack(() => parseCourts(initialCourts)));
@@ -40,7 +48,7 @@
 
 <div class="space-y-2">
 	<AppSelect
-		name="venue"
+		name={venueName}
 		value={venue}
 		items={venueItems}
 		placeholder="体育館を選択"
@@ -63,5 +71,10 @@
 		<p class="text-xs text-muted">体育館を選ぶとコートが表示されます</p>
 	{/if}
 
-	<input type="hidden" name="courtBlockCode" data-testid="court-block-input" value={jsonValue} />
+	<input
+		type="hidden"
+		name={courtBlockCodeName}
+		data-testid="court-block-input"
+		value={jsonValue}
+	/>
 </div>

@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { createInitialMatchState } from '$lib/domain/scoring';
-import type { MatchState } from '$lib/domain/types';
+import { createInitialMatchState } from '#lib/domain/scoring.ts';
+import type { MatchState } from '#lib/domain/types.ts';
 
 const mockGetRequestDb = vi.hoisted(() => vi.fn());
 const mockBuildMatchUpdate = vi.hoisted(() => vi.fn());
 const mockBuildMatchSnapshotUpsert = vi.hoisted(() => vi.fn());
 const mockBuildMatchServiceStateUpsert = vi.hoisted(() => vi.fn());
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
 }));
 

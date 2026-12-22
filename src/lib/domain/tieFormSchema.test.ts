@@ -9,15 +9,6 @@ const baseInput = {
 };
 
 describe('update tie form schema', () => {
-	it('normalizes a single assigned team id submitted as a string', () => {
-		const result = v.parse(schema, {
-			...baseInput,
-			assignedTeamIds: 'team-a'
-		});
-
-		expect(result.assignedTeamIds).toEqual(['team-a']);
-	});
-
 	it('keeps multiple assigned team ids submitted as an array', () => {
 		const result = v.parse(schema, {
 			...baseInput,
@@ -27,12 +18,13 @@ describe('update tie form schema', () => {
 		expect(result.assignedTeamIds).toEqual(['team-a', 'team-b']);
 	});
 
-	it('normalizes an empty assigned team value to no assignments', () => {
-		const result = v.parse(schema, {
-			...baseInput,
-			assignedTeamIds: ''
-		});
+	it('leaves assignments undefined when nothing is selected', () => {
+		const result = v.parse(schema, baseInput);
 
-		expect(result.assignedTeamIds).toEqual([]);
+		expect(result.assignedTeamIds).toBeUndefined();
+	});
+
+	it('rejects a bare string because remote forms always submit an array', () => {
+		expect(v.safeParse(schema, { ...baseInput, assignedTeamIds: 'team-a' }).success).toBe(false);
 	});
 });

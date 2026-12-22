@@ -1,5 +1,5 @@
-import { dev } from '$app/environment';
-import { getRequestEvent } from '$app/server';
+import { dev } from '$app/env';
+import { env, waitUntil } from 'cloudflare:workers';
 import {
 	ALL_LIVE_TOPICS,
 	LIVE_BOARD_CHANNEL,
@@ -7,9 +7,9 @@ import {
 	matchChannel,
 	tieChannel,
 	type LiveTopic
-} from '$lib/realtime/channels';
-import type { LiveMessage, LiveUpdateData } from '$lib/realtime/channels';
-import { now as nowIso } from '$lib/utils/now';
+} from '#lib/realtime/channels.ts';
+import type { LiveMessage, LiveUpdateData } from '#lib/realtime/channels.ts';
+import { now as nowIso } from '#lib/utils/now.ts';
 
 function emit(
 	label: string,
@@ -104,8 +104,7 @@ async function dispatchWithRetry(
 
 function dispatch(channel: string, message: LiveMessage): void {
 	try {
-		const { platform } = getRequestEvent();
-		const namespace = platform?.env?.LiveBoard;
+		const namespace = env.LiveBoard;
 		if (!namespace) {
 			if (dev) {
 				console.warn('[broadcast] LiveBoard binding not available', {
@@ -118,7 +117,7 @@ function dispatch(channel: string, message: LiveMessage): void {
 
 		const stub = namespace.getByName(channel);
 		const task = dispatchWithRetry(stub, channel, message);
-		platform?.ctx?.waitUntil?.(task);
+		waitUntil(task);
 	} catch (err) {
 		console.error('[broadcast] dispatch exception', {
 			channel,

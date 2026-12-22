@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import { Check, Clipboard } from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
 

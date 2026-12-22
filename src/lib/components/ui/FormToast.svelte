@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
-	import type { FormActionResult } from '$lib/types/forms';
+	import type { FormActionResult } from '#lib/types/forms.ts';
 
 	let {
 		result,

@@ -1,10 +1,10 @@
-import { requireTeamLineupAccess } from '$lib/server/auth/access';
+import { requireTeamLineupAccess } from '#lib/server/auth/access.ts';
 import {
 	getTeam,
 	getTieWithRubbers,
 	listPlayersForTeam
-} from '$lib/server/repositories/tokyoLeagueRepository';
-import { getLineupItemsForTeam } from '$lib/server/services/lineupService';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { getLineupItemsForTeam } from '#lib/server/services/lineupService.ts';
 import { error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
 

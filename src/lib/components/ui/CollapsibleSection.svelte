@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Collapsible } from 'bits-ui';
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import { ChevronDown } from '@lucide/svelte';
 
 	let {

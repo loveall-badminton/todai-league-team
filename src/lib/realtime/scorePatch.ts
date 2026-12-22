@@ -1,5 +1,5 @@
-import { rubberStatusForMatchStatus } from '$lib/domain/matchStatus';
-import type { MatchState } from '$lib/domain/types';
+import { rubberStatusForMatchStatus } from '#lib/domain/matchStatus.ts';
+import type { MatchState } from '#lib/domain/types.ts';
 
 export type RubberScorePatch = {
 	lastSeqNo: number;

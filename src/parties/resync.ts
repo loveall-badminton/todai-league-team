@@ -2,7 +2,7 @@ import {
 	createResyncFailedMessage,
 	type LiveMessage,
 	type LiveUpdatedMessage
-} from '$lib/realtime/channels';
+} from '#lib/realtime/channels.ts';
 
 /**
  * DO が保持する直近の updated バッファから、sinceSeqNo より新しいメッセージを

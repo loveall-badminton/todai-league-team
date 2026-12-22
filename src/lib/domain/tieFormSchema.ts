@@ -7,20 +7,8 @@ export const updateTieFormFields = {
 	lineupDueAt: v.optional(v.string()),
 	operationNote: v.optional(v.string()),
 	scheduleChanged: v.optional(v.string()),
-	assignedTeamIds: v.optional(
-		v.union([
-			v.array(v.string()),
-			v.pipe(
-				v.string(),
-				v.trim(),
-				v.nonEmpty(),
-				v.transform((value) => [value])
-			),
-			v.pipe(
-				v.literal(''),
-				v.transform(() => [] as string[])
-			)
-		])
-	),
+	// SvelteKit 3 の remote form は field.as('select multiple') の name(`assignedTeamIds[]/...`)でしか
+	// 受け付けないので、値は常に配列で届く。何も選ばなければ項目ごと無い。
+	assignedTeamIds: v.optional(v.array(v.string())),
 	officiatingNote: v.optional(v.string())
 } as const;

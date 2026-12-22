@@ -1,10 +1,10 @@
 import { form } from '$app/server';
-import { requireAdmin } from '$lib/server/auth/access';
+import { requireAdmin } from '#lib/server/auth/access.ts';
 import {
 	updateLeagueSettings,
 	updateScoringRule as updateScoringRuleRepo
-} from '$lib/server/repositories/tokyoLeagueRepository';
-import { emptyToNull } from '$lib/utils/validation';
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import { emptyToNull } from '#lib/utils/validation.ts';
 import { error } from '@sveltejs/kit';
 import { updateScoringRuleSchema, updateSettingsSchema } from './settings.schema';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { courtDisplayLabel, phaseLabel, tieStatusLabel } from '$lib/domain/tokyoLeagueLabels';
+	import { courtDisplayLabel, phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { TieAdminTie } from './tieAdminTypes';
 
 	let {

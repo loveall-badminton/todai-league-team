@@ -1,8 +1,13 @@
 import { error, redirect } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
-import { authUserProfiles, matches, officiatingAssignments, rubbers } from '$lib/server/db/schema';
+import {
+	authUserProfiles,
+	matches,
+	officiatingAssignments,
+	rubbers
+} from '#lib/server/db/schema.ts';
 import { getRequestEvent } from '$app/server';
-import { getRequestDb } from '$lib/server/db/request';
+import { getRequestDb } from '#lib/server/db/request.ts';
 import type { AccountType } from './accountManagement';
 
 export type { AccountType };
@@ -73,11 +78,23 @@ export async function getAuthProfile(user: RoleCarrier): Promise<AuthProfile> {
 	return profile;
 }
 
+function currentPathForRedirect(event: { url: URL }): string | null {
+	try {
+		return `${event.url.pathname}${event.url.search}`;
+	} catch {
+		return null;
+	}
+}
+
 export function requireUser() {
 	const event = getRequestEvent();
 	if (event.locals.user) return event.locals.user;
-	const redirectTo = `${event.url.pathname}${event.url.search}`;
-	redirect(303, `/auth/login?redirectTo=${encodeURIComponent(redirectTo)}`);
+	// remote query の中では event.url を読めない(SvelteKit 3)。その場合は戻り先なしでログインへ。
+	const redirectTo = currentPathForRedirect(event);
+	redirect(
+		303,
+		redirectTo ? `/auth/login?redirectTo=${encodeURIComponent(redirectTo)}` : '/auth/login'
+	);
 }
 
 export function requireAdmin() {

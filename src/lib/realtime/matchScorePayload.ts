@@ -1,6 +1,6 @@
-import { eventTypeForInput } from '$lib/domain/scoreEvents';
-import type { MatchState, ScoreEventInput, UndoInput } from '$lib/domain/types';
-import type { LiveTopicPayloadMap } from '$lib/realtime/channels';
+import { eventTypeForInput } from '#lib/domain/scoreEvents.ts';
+import type { MatchState, ScoreEventInput, UndoInput } from '#lib/domain/types.ts';
+import type { LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
 
 export function resolveRealtimeInput(
 	input: ScoreEventInput,

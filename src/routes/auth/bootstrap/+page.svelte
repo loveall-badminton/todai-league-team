@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import AppButton from '$lib/components/ui/AppButton.svelte';
-	import InlineMessage from '$lib/components/ui/InlineMessage.svelte';
-	import PageHeader from '$lib/components/ui/PageHeader.svelte';
-	import Footer from '$lib/components/Footer.svelte';
+	import AppButton from '#lib/components/ui/AppButton.svelte';
+	import InlineMessage from '#lib/components/ui/InlineMessage.svelte';
+	import PageHeader from '#lib/components/ui/PageHeader.svelte';
+	import Footer from '#lib/components/Footer.svelte';
 	import type { PageProps } from './$types';
 	import AuthBootstrapForm from './AuthBootstrapForm.svelte';
 
@@ -20,7 +20,8 @@
 
 		{#if data.hasUsers}
 			<InlineMessage>初回管理者は作成済みです。</InlineMessage>
-			<AppButton href={resolve('/auth/login')} class="mt-5 w-full" size="lg">ログインへ</AppButton>
+
+			<AppButton href={resolve('auth/login')} class="mt-5 w-full" size="lg">ログインへ</AppButton>
 		{:else}
 			<AuthBootstrapForm />
 		{/if}

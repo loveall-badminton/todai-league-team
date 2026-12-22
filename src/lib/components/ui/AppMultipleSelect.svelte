@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { cn } from '$lib/utils/cn';
+	import { cn } from '#lib/utils/cn.ts';
 	import { Check, ChevronDown } from '@lucide/svelte';
 	import { Select } from 'bits-ui';
-	import type { SelectItemWithDisabled } from '$lib/types/ui';
+	import type { SelectItemWithDisabled } from '#lib/types/ui.ts';
 
 	let {
 		name,
@@ -31,7 +31,8 @@
 			.filter((label): label is string => !!label)
 	);
 	let displayLabel = $derived(selectedLabels.length > 0 ? selectedLabels.join('、') : placeholder);
-	let fieldName = $derived(name.endsWith('[]') ? name : `${name}[]`);
+	// remote form の field.as('select multiple').name は `key[]/<form id>` の形で [] を含む
+	let fieldName = $derived(name.includes('[]') ? name : `${name}[]`);
 </script>
 
 <Select.Root

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { buildProgressionFromEvents, type ProgressionEvent } from '$lib/utils/scoreProgression';
+import { buildProgressionFromEvents, type ProgressionEvent } from '#lib/utils/scoreProgression.ts';
 import { applyRealtimeProgressionEvent } from './progressionRealtime';
 
 function rally(seqNo: number, scoreA: number, scoreB: number): ProgressionEvent {

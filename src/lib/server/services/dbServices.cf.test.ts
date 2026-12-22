@@ -1,6 +1,6 @@
 /// <reference types="@cloudflare/vitest-plugin/types" />
 
-import type { RubberCode } from '$lib/domain/tokyoLeague';
+import type { RubberCode } from '#lib/domain/tokyoLeague.ts';
 import {
 	lineupItems,
 	lineupSubmissions,
@@ -12,8 +12,8 @@ import {
 	teams,
 	ties,
 	tournaments
-} from '$lib/server/db/schema';
-import { createCfTestDb, type CfTestDb } from '$lib/server/cfTestDb';
+} from '#lib/server/db/schema.ts';
+import { createCfTestDb, type CfTestDb } from '#lib/server/cfTestDb.ts';
 import { asc, eq } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -22,7 +22,7 @@ const mockState = vi.hoisted(() => ({
 	db: null as CfTestDb['db'] | null
 }));
 
-vi.mock('$lib/server/db/request', () => ({
+vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => {
 		if (!mockState.db) throw new Error('test db is not initialized');
 		return mockState.db;

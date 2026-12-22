@@ -1,6 +1,6 @@
 import { form, getRequestEvent } from '$app/server';
-import { normalizeAccountId } from '$lib/server/auth/accountIds';
-import { safeRedirectTo } from '$lib/server/auth/redirectUtils';
+import { normalizeAccountId } from '#lib/server/auth/accountIds.ts';
+import { safeRedirectTo } from '#lib/server/auth/redirectUtils.ts';
 import { redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth';
 import { signInSchema } from './login.schema';

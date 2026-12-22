@@ -1,12 +1,12 @@
-import { now as nowIso } from '$lib/utils/now';
+import { now as nowIso } from '#lib/utils/now.ts';
 import { asc, eq, inArray } from 'drizzle-orm';
-import { getRequestDb } from '$lib/server/db/request';
-import { batchAll } from '$lib/server/db/utils';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
 import {
 	buildCreateMatchWithPlayersStatements,
 	createMatchWithPlayers
-} from '$lib/server/repositories/matchRepository';
-import type { RequestDb } from '$lib/server/repositories/matchStateStore';
+} from '#lib/server/repositories/matchRepository.ts';
+import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 import {
 	lineupItems,
 	lineupSubmissions,
@@ -17,11 +17,11 @@ import {
 	teamPlayers,
 	teams,
 	ties
-} from '$lib/server/db/schema';
-import { MatchStateSchema } from '$lib/domain/schemas';
-import { isTerminalRubberStatus } from '$lib/domain/matchStatus';
-import { calculateTieResult, rubberStatusFromMatchResultStatus } from '$lib/domain/tieProgress';
-import { applyMatchCancellation } from '$lib/domain/scoring';
+} from '#lib/server/db/schema.ts';
+import { MatchStateSchema } from '#lib/domain/schemas.ts';
+import { isTerminalRubberStatus } from '#lib/domain/matchStatus.ts';
+import { calculateTieResult, rubberStatusFromMatchResultStatus } from '#lib/domain/tieProgress.ts';
+import { applyMatchCancellation } from '#lib/domain/scoring.ts';
 import * as v from 'valibot';
 import {
 	INTERNAL_TOURNAMENT_ID,

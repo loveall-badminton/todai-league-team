@@ -23,12 +23,12 @@ test.describe('settings scoring rules', () => {
 
 		// Set hidden id for the enhanced form to work
 		await form
-			.locator('input[name="name"]')
+			.locator('input[name^="name/"]')
 			.first()
 			.evaluate((el: HTMLInputElement, code: string) => {
 				const f = el.closest('form');
 				if (!f) return;
-				const idInput = f.querySelector('input[name="id"]') as HTMLInputElement;
+				const idInput = f.querySelector('input[name^="id/"]') as HTMLInputElement;
 				if (idInput) idInput.value = code.trim();
 			}, ruleCode!.trim());
 
@@ -68,12 +68,12 @@ test.describe('settings scoring rules', () => {
 
 		// Reset to original value
 		await reloadForm
-			.locator('input[name="name"]')
+			.locator('input[name^="name/"]')
 			.first()
 			.evaluate((el: HTMLInputElement, code: string) => {
 				const f = el.closest('form');
 				if (!f) return;
-				const idInput = f.querySelector('input[name="id"]') as HTMLInputElement;
+				const idInput = f.querySelector('input[name^="id/"]') as HTMLInputElement;
 				if (idInput) idInput.value = code.trim();
 			}, ruleCode!.trim());
 		await updatedInterval.evaluate((el: HTMLInputElement) => {

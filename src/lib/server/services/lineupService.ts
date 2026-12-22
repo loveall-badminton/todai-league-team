@@ -1,9 +1,9 @@
-import { now as nowIso } from '$lib/utils/now';
+import { now as nowIso } from '#lib/utils/now.ts';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
-import { RUBBER_DEFINITIONS, type RubberCode } from '$lib/domain/tokyoLeague';
-import { getRequestDb } from '$lib/server/db/request';
-import { lineupItems, lineupSubmissions, teamPlayers, ties } from '$lib/server/db/schema';
-import type { RequestDb } from '$lib/server/repositories/matchStateStore';
+import { RUBBER_DEFINITIONS, type RubberCode } from '#lib/domain/tokyoLeague.ts';
+import { getRequestDb } from '#lib/server/db/request.ts';
+import { lineupItems, lineupSubmissions, teamPlayers, ties } from '#lib/server/db/schema.ts';
+import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 
 type LineupItemInput = {
 	rubberCode: RubberCode;
