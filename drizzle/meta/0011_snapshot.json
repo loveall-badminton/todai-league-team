@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "9a23eec9-28bc-43a9-b23c-ef0934e960a2",
+  "id": "3e57b4d0-08ec-4651-8416-5fa732b6751d",
   "prevId": "edb68005-618d-4225-abd1-d7247f2a2f3a",
   "tables": {
     "app_settings": {
@@ -1633,6 +1633,63 @@
       "uniqueConstraints": {},
       "checkConstraints": {}
     },
+    "rate_limits": {
+      "name": "rate_limits",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "window_start_seconds": {
+          "name": "window_start_seconds",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false
+        },
+        "count": {
+          "name": "count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": 0
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": "CURRENT_TIMESTAMP"
+        }
+      },
+      "indexes": {
+        "rate_limits_key_window_unique": {
+          "name": "rate_limits_key_window_unique",
+          "columns": [
+            "key",
+            "window_start_seconds"
+          ],
+          "isUnique": true
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {}
+    },
     "rubbers": {
       "name": "rubbers",
       "columns": {
@@ -2086,14 +2143,6 @@
             "idempotency_key"
           ],
           "isUnique": true
-        },
-        "score_events_match_seq_idx": {
-          "name": "score_events_match_seq_idx",
-          "columns": [
-            "match_id",
-            "seq_no"
-          ],
-          "isUnique": false
         },
         "score_events_event_type_idx": {
           "name": "score_events_event_type_idx",
