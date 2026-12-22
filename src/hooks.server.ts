@@ -326,14 +326,12 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const response = await svelteKitHandler({ event, resolve, auth, building });
 
-	// SSR edge caching: SPA shell (ssr=false) は全ユーザー同一のため短時間のエッジキャッシュが有効。
-	// ライブボードなど読み取り専用ページの D1 負荷を低減する。
-	if (method === 'GET' && response.status < 400 && !response.headers.has('cache-control')) {
-		if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-			response.headers.set('cache-control', 'public, s-maxage=10, stale-while-revalidate=30');
-		} else if (pathname.startsWith('/live')) {
-			response.headers.set('cache-control', 'public, s-maxage=5, stale-while-revalidate=15');
-		}
+	// ここに来るのはログイン済みユーザー向けのレスポンスだけで、内容はユーザーごとに異なりうる
+	// (例: /live のレイアウトはチームアカウントにだけ未提出オーダーを返す、/live/tasks は SSR)。
+	// 会場 Wi-Fi のプロキシ等の共有キャッシュに載らないよう、明示指定が無ければ private にする。
+	// D1 負荷の軽減はレスポンスキャッシュではなく、サーバー側の layeredCache で行っている。
+	if (!response.headers.has('cache-control')) {
+		response.headers.set('cache-control', 'private, no-cache');
 	}
 	return response;
 };
