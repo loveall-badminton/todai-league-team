@@ -180,7 +180,12 @@ function edgeCachePutSession(key: string, session: NonNullSessionResult, request
 
 async function getSessionWithCache(auth: Auth, request: Request): Promise<SessionResult> {
 	if (isMutation(request.method)) {
-		return auth.api.getSession({ headers: request.headers });
+		// 変更系はキャッシュを一切使わず DB でセッションを検証する。失効・削除されたセッションで
+		// 書き込みができる時間を無くすため(better-auth の Cookie キャッシュも無効化する)。
+		return auth.api.getSession({
+			headers: request.headers,
+			query: { disableCookieCache: true }
+		});
 	}
 
 	const cacheKey = getAuthCacheKey(request);

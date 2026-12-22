@@ -51,6 +51,15 @@ export async function listManagedAccounts(): Promise<ManagedAccount[]> {
 	}));
 }
 
+export async function findAuthProfileRow(userId: string) {
+	const db = getRequestDb();
+	return (
+		(await db.query.authUserProfiles.findFirst({
+			where: eq(authUserProfiles.userId, userId)
+		})) ?? null
+	);
+}
+
 export async function assertTeamExists(teamId: string | null) {
 	if (!teamId) return;
 	const db = getRequestDb();
