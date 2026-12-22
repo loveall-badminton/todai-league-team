@@ -96,13 +96,15 @@
 								{#if row.teamId === col.id}
 									<span class="text-zinc-200">—</span>
 								{:else}
-									{@const cell = cellInfo(row.teamId, col.id)}
+									{const cell = $derived(cellInfo(row.teamId, col.id))}
 									{#if cell?.done}
-										{@const colorClass = cell.won
-											? 'bg-emerald-50 text-emerald-700'
-											: cell.lost
-												? 'bg-rose-50 text-rose-700'
-												: 'bg-zinc-100 text-zinc-600'}
+										{const colorClass = $derived(
+											cell.won
+												? 'bg-emerald-50 text-emerald-700'
+												: cell.lost
+													? 'bg-rose-50 text-rose-700'
+													: 'bg-zinc-100 text-zinc-600'
+										)}
 										{#if showTieLinks}
 											<a
 												href={getTieHref(cell.tie.id)}

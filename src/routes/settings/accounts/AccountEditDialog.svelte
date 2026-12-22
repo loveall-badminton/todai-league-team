@@ -33,8 +33,8 @@
 		>
 			{#if editAccount}
 				{#key editAccount.id}
-					{@const acctType = accountTypeValue(editAccount)}
-					{@const Icon = accountTypeIcon(acctType)}
+					{const acctType = $derived(accountTypeValue(editAccount))}
+					{const Icon = $derived(accountTypeIcon(acctType))}
 
 					<div class="mb-5 flex items-start justify-between gap-3">
 						<div class="flex items-center gap-3">

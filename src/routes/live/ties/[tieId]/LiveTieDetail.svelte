@@ -87,7 +87,7 @@
 </script>
 
 {#snippet rubberScore(rubber: TieRubber)}
-	{@const isPlaying = rubber.status === 'playing'}
+	{const isPlaying = $derived(rubber.status === 'playing')}
 	{#if rubber.gamesScore !== null}
 		<div class="text-center">
 			<p
@@ -123,8 +123,8 @@
 {/snippet}
 
 {#snippet playerNames(ids: string, side: 'A' | 'B', winnerSide: string | null | undefined)}
-	{@const names = ids.split(' / ').filter(Boolean)}
-	{@const isWinner = winnerSide === side}
+	{const names = $derived(ids.split(' / ').filter(Boolean))}
+	{const isWinner = $derived(winnerSide === side)}
 	{#if names.length > 0}
 		<div class="min-w-0 space-y-0.5">
 			{#each names as name, i (name + i)}
@@ -168,8 +168,8 @@
 <!-- Rubber list -->
 <Card class="overflow-hidden" flush>
 	{#each rubbers as rubber (rubber.id)}
-		{@const isPlaying = rubber.status === 'playing'}
-		{@const isExpanded = expandedRubberId === rubber.id}
+		{const isPlaying = $derived(rubber.status === 'playing')}
+		{const isExpanded = $derived(expandedRubberId === rubber.id)}
 		<button
 			type="button"
 			class={cn(
@@ -195,12 +195,12 @@
 			/>
 		</button>
 		{#if isExpanded}
-			{@const gameNos = availableGameNos(rubber)}
-			{@const gameNo = selectedGameNo(rubber)}
-			{@const points = progressionPoints(rubber)}
-			{@const chartPoints = filterScorePointsByGame(points, gameNo)}
-			{@const currentScore = scoreForGame(rubber, gameNo)}
-			{@const hasProgression = progressionQuery.current !== null}
+			{const gameNos = $derived(availableGameNos(rubber))}
+			{const gameNo = $derived(selectedGameNo(rubber))}
+			{const points = $derived(progressionPoints(rubber))}
+			{const chartPoints = $derived(filterScorePointsByGame(points, gameNo))}
+			{const currentScore = $derived(scoreForGame(rubber, gameNo))}
+			{const hasProgression = $derived(progressionQuery.current !== null)}
 			<div
 				transition:slide={{ duration: 200 }}
 				class="border-b border-border-subtle bg-zinc-50 px-5 py-3"
@@ -226,15 +226,17 @@
 				{#if !hasProgression}
 					<div class="h-32 animate-pulse rounded bg-zinc-100"></div>
 				{:else if chartPoints.length > 0}
-					{#await getChartModule()}
-						<div class="h-32 animate-pulse rounded bg-zinc-100"></div>
-					{:then { default: ScoreProgressChart }}
+					<svelte:boundary>
+						{const ScoreProgressChart = $derived((await getChartModule()).default)}
 						<ScoreProgressChart
 							points={chartPoints}
 							nameA={tie.teamAName ?? 'A'}
 							nameB={tie.teamBName ?? 'B'}
 						/>
-					{/await}
+						{#snippet pending()}
+							<div class="h-32 animate-pulse rounded bg-zinc-100"></div>
+						{/snippet}
+					</svelte:boundary>
 				{:else}
 					<p class="py-4 text-center text-xs text-muted">スコアデータがありません</p>
 				{/if}

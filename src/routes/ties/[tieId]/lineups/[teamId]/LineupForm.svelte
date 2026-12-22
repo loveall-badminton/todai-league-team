@@ -116,17 +116,17 @@
      (展開後に value を重ねると SSR の spread_props が "Cannot redefine property" で落ちる)。 -->
 <form {...enhancedForm} class="divide-y divide-zinc-100">
 	{#each rubberDefinitions as rubber, index (rubber.code)}
-		{@const itemField = lineup.fields.items[index]}
+		{const itemField = $derived(lineup.fields.items[index])}
 		<div class="px-5 py-4">
 			<input {...itemField.rubberCode.as('hidden', rubber.code)} />
 			<p class="mb-2.5 text-xs font-medium text-muted-foreground">{rubberLabel(rubber.code)}</p>
 			<div class="grid grid-cols-2 gap-2">
 				{#each [1, 2] as const as typedOrder (typedOrder)}
-					{@const slotPlayers = filteredPlayers(rubber.discipline, typedOrder)}
-					{@const playerItems: SelectItem[] = [
+					{const slotPlayers = $derived(filteredPlayers(rubber.discipline, typedOrder))}
+					{const playerItems: SelectItem[] = $derived([
 						{ value: '', label: '未入力' },
 						...slotPlayers.map((p) => ({ value: p.id, label: p.name }))
-					]}
+					])}
 					<label class="block">
 						<span class="mb-1 block text-xs text-muted">
 							{slotLabel(rubber.discipline, typedOrder)}

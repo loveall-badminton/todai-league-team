@@ -374,8 +374,12 @@
 		<Trophy class="mx-auto mb-3 h-8 w-8 text-zinc-300" />
 	</EmptyState>
 {:else}
-	{@const semis = orderedTies.filter((t) => t.phase === 'semifinal' || t.phase === 'fifth_place')}
-	{@const finals = orderedTies.filter((t) => t.phase === 'final' || t.phase === 'third_place')}
+	{const semis = $derived(
+		orderedTies.filter((t) => t.phase === 'semifinal' || t.phase === 'fifth_place')
+	)}
+	{const finals = $derived(
+		orderedTies.filter((t) => t.phase === 'final' || t.phase === 'third_place')
+	)}
 
 	{#if semis.length > 0}
 		<section class="space-y-2">

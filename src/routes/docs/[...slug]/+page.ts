@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { allDocs } from 'content-collections';
+import { allDocs } from '#content-collections';
 import type { PageLoad, EntryGenerator } from './$types';
 
 export const load: PageLoad = ({ params }) => {

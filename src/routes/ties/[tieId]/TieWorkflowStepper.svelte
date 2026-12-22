@@ -16,9 +16,9 @@
 
 <div class="flex items-start gap-0 overflow-x-auto">
 	{#each steps as step, i (i)}
-		{@const stepNum = i + 1}
-		{@const isComplete = currentStep > stepNum}
-		{@const isCurrent = currentStep === stepNum}
+		{const stepNum = $derived(i + 1)}
+		{const isComplete = $derived(currentStep > stepNum)}
+		{const isCurrent = $derived(currentStep === stepNum)}
 		<div class="flex min-w-20 flex-1 flex-col items-center gap-1.5 text-center sm:min-w-28">
 			<div class="flex w-full items-center">
 				<div

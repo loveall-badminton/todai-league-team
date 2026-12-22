@@ -1,4 +1,4 @@
-import { allDocs } from 'content-collections';
+import { allDocs } from '#content-collections';
 import type { LayoutLoad } from './$types';
 
 function category(path: string) {

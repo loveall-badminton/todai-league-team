@@ -69,7 +69,7 @@
 								<td class="p-0">
 									<div class="flex items-stretch">
 										{#each game.columns as column, ci (ci)}
-											{@const score = cellScore(column, player.id, 'A')}
+											{const score = $derived(cellScore(column, player.id, 'A'))}
 											<div
 												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-medium text-pink-700 tabular-nums"
 											>
@@ -121,7 +121,7 @@
 								<td class="p-0">
 									<div class="flex items-stretch">
 										{#each game.columns as column, ci (ci)}
-											{@const score = cellScore(column, player.id, 'B')}
+											{const score = $derived(cellScore(column, player.id, 'B'))}
 											<div
 												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-medium text-cyan-700 tabular-nums"
 											>

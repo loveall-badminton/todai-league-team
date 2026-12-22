@@ -22,8 +22,8 @@
 </script>
 
 {#snippet playerNames(names: string[], side: 'A' | 'B', rubber: RubberRow)}
-	{@const isWinner = rubber.winnerSide === side}
-	{@const isLoser = !!rubber.winnerSide && !isWinner}
+	{const isWinner = $derived(rubber.winnerSide === side)}
+	{const isLoser = $derived(!!rubber.winnerSide && !isWinner)}
 	{#if names.length > 0}
 		<div class="space-y-0.5">
 			{#each names as name, i (name + i)}
@@ -41,7 +41,7 @@
 {/snippet}
 
 {#snippet scoreCell(rubber: RubberRow)}
-	{@const isPlaying = rubber.status === 'playing'}
+	{const isPlaying = $derived(rubber.status === 'playing')}
 	{#if rubber.gamesScore !== null}
 		<p
 			class={cn(
@@ -88,7 +88,7 @@
 				<span class="truncate text-right">{teamBName}</span>
 			</div>
 			{#each rubbers as rubber (rubber.id)}
-				{@const isPlaying = rubber.status === 'playing'}
+				{const isPlaying = $derived(rubber.status === 'playing')}
 				<div
 					class={cn(
 						'grid grid-cols-[4rem_1fr_auto_1fr] items-center gap-x-2 border-t border-zinc-50 px-4 py-2 text-xs',
@@ -128,7 +128,7 @@
 			</thead>
 			<tbody>
 				{#each rubbers as rubber (rubber.id)}
-					{@const isPlaying = rubber.status === 'playing'}
+					{const isPlaying = $derived(rubber.status === 'playing')}
 					<tr class={cn('border-b border-zinc-100 last:border-0', isPlaying && 'bg-emerald-50')}>
 						<td class="px-2 py-3 font-medium sm:px-4">{rubberLabel(rubber.code)}</td>
 						<td class="px-2 py-3 text-sm sm:px-4"

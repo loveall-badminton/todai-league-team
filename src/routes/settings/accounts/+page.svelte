@@ -84,8 +84,8 @@
 				</thead>
 				<tbody class="divide-y divide-zinc-100">
 					{#each data.accounts as account (account.id)}
-						{@const accountType = accountTypeValue(account)}
-						{@const AccountIcon = accountTypeIcon(accountType)}
+						{const accountType = $derived(accountTypeValue(account))}
+						{const AccountIcon = $derived(accountTypeIcon(accountType))}
 						<tr class="hover:bg-zinc-50/60">
 							<td class="px-4 py-3">
 								<div class="flex items-center gap-2.5">

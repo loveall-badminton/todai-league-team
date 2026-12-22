@@ -58,16 +58,12 @@
 					{/snippet}
 					<div class="divide-y divide-zinc-50">
 						{#each group.ties as tie (tie.id)}
-							{@const myTie = isMyTie(tie)}
-							{@const needsDeadline = showDeadline(tie)}
-							{@const lineupSubmitted = tie.status === 'lineup_submitted'}
-							{@const hasScore = [
-								'playing',
-								'interval',
-								'suspended',
-								'finished',
-								'confirmed'
-							].includes(tie.status)}
+							{const myTie = $derived(isMyTie(tie))}
+							{const needsDeadline = $derived(showDeadline(tie))}
+							{const lineupSubmitted = $derived(tie.status === 'lineup_submitted')}
+							{const hasScore = $derived(
+								['playing', 'interval', 'suspended', 'finished', 'confirmed'].includes(tie.status)
+							)}
 							<a
 								href={resolve('/live/ties/[tieId]', { tieId: tie.id })}
 								data-sveltekit-preload-data="tap"
