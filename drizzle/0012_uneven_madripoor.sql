@@ -1,0 +1,1 @@
+DROP INDEX `score_events_match_seq_idx`;

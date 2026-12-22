@@ -565,7 +565,6 @@ export const scoreEvents = sqliteTable(
 	(table) => [
 		uniqueIndex('score_events_match_seq_unique').on(table.matchId, table.seqNo),
 		uniqueIndex('score_events_match_idempotency_unique').on(table.matchId, table.idempotencyKey),
-		index('score_events_match_seq_idx').on(table.matchId, table.seqNo),
 		index('score_events_event_type_idx').on(table.eventType)
 	]
 );
