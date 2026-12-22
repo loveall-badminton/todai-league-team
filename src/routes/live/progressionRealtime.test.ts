@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { buildProgressionFromEvents, type ProgressionEvent } from '#lib/utils/scoreProgression.ts';
-import { applyRealtimeProgressionEvent, replayProgressionEvents } from './progressionRealtime';
+import { applyRealtimeProgressionEvent } from './progressionRealtime';
 
 function rally(seqNo: number, scoreA: number, scoreB: number): ProgressionEvent {
 	return {
@@ -120,45 +120,5 @@ describe('applyRealtimeProgressionEvent', () => {
 		);
 
 		expect(result).toBe('refresh');
-	});
-});
-
-describe('replayProgressionEvents', () => {
-	function stateOf(events: ProgressionEvent[]) {
-		return {
-			eventsByMatchId: { m1: events },
-			byMatchId: { m1: buildProgressionFromEvents(events) }
-		};
-	}
-
-	test('adds a point scored while the progression was loading', () => {
-		// 読み込み結果は 2 点目まで。読み込み中に 3 点目が届いていた
-		const { state, needsRefresh } = replayProgressionEvents(
-			stateOf([rally(1, 1, 0), rally(2, 1, 1)]),
-			[{ matchId: 'm1', event: { type: 'rally_won', seqNo: 3, gameNo: 1, scoreA: 2, scoreB: 1 } }]
-		);
-
-		expect(needsRefresh).toBe(false);
-		expect(state.byMatchId.m1.at(-1)).toEqual({ gameNo: 1, scoreA: 2, scoreB: 1 });
-	});
-
-	test('skips events the loaded result already contains', () => {
-		const loaded = stateOf([rally(1, 1, 0), rally(2, 1, 1), rally(3, 2, 1)]);
-		const { state, needsRefresh } = replayProgressionEvents(loaded, [
-			{ matchId: 'm1', event: { type: 'rally_won', seqNo: 3, gameNo: 1, scoreA: 2, scoreB: 1 } }
-		]);
-
-		expect(needsRefresh).toBe(false);
-		expect(state).toBe(loaded);
-	});
-
-	test('asks for a refresh when a buffered event cannot be joined', () => {
-		const loaded = stateOf([rally(1, 1, 0)]);
-		const { state, needsRefresh } = replayProgressionEvents(loaded, [
-			{ matchId: 'm1', event: { type: 'rally_won', seqNo: 3, gameNo: 1, scoreA: 2, scoreB: 1 } }
-		]);
-
-		expect(needsRefresh).toBe(true);
-		expect(state).toBe(loaded);
 	});
 });

@@ -61,6 +61,7 @@ src/lib/realtime/       # Shared (client+server) channel types, WebSocket client
 src/lib/components/     # Domain-specific shared components (TieEditForm, RealtimeSync, etc.)
 src/lib/components/ui/  # Generic UI primitives (AppButton, Card, Badge, PageHeader, etc.)
 src/lib/types/          # Shared TypeScript types (entities, forms, ui)
+src/lib/live/           # Client-side live state: LiveCollection (server rows + versioned realtime patches), LiveEventLog (snapshot + seqNo events)
 src/lib/optimistic/     # Client-side optimistic update helpers
 src/parties/            # Durable Objects (LiveBoard.ts, MatchActionCoordinator.ts)
 workers/backup/         # Independent BCP backup worker (Hono)
