@@ -105,7 +105,7 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
-- WebSocket routing: `src/routes/parties/live-board/[room]/+server.ts` → `routePartykitRequest` (dynamic import to avoid Vite SSR bundling `cloudflare:workers`).
+- WebSocket routing: `src/worker.ts` handles `/parties/*` before SvelteKit — it checks the session via `checkPartySessionAuthorized` (`wsAuth.ts`), then calls partyserver's `routePartykitRequest`. These requests never reach SvelteKit routes or `hooks.server.ts`, and `pnpm dev` has no DO bindings, so WebSockets work only under `pnpm preview` / deploy.
 
 ## Dual wrangler config — do not merge
 
