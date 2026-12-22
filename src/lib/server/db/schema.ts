@@ -63,6 +63,9 @@ export const appSettings = sqliteTable('app_settings', {
 		.default(sql`CURRENT_TIMESTAMP`)
 });
 
+// 使われていない。レート制限は Workers Rate Limiting バインディング(AUTH_RATE_LIMITER)に移した。
+// デプロイはマイグレーションを先に当ててから Worker を差し替えるため、旧コードが読んでいる間に
+// テーブルを消すとログインが失敗する。新しいコードが本番に出た後の別リリースで削除する。
 export const rateLimits = sqliteTable(
 	'rate_limits',
 	{
@@ -582,7 +585,6 @@ export const scoreEvents = sqliteTable(
 	(table) => [
 		uniqueIndex('score_events_match_seq_unique').on(table.matchId, table.seqNo),
 		uniqueIndex('score_events_match_idempotency_unique').on(table.matchId, table.idempotencyKey),
-		index('score_events_match_seq_idx').on(table.matchId, table.seqNo),
 		index('score_events_event_type_idx').on(table.eventType)
 	]
 );

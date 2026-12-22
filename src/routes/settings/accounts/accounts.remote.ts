@@ -7,10 +7,12 @@ import {
 	assertTeamExists,
 	createManagedAccount,
 	deleteAuthProfile,
+	findAuthProfileRow,
 	roleForAccountType,
 	upsertAuthProfile
 } from '$lib/server/auth/accountManagement';
 import { normalizeAccountId } from '$lib/server/auth/accountIds';
+import { accountPermissionsChanged } from '$lib/server/auth/accountPermissions';
 import { actionErrorMessage } from '$lib/server/errors';
 
 export const createAccount = form(
@@ -42,6 +44,7 @@ export const updateAccount = form(
 		const resolvedTeamId = accountType === 'team' ? (teamId ?? null) : null;
 		try {
 			await assertTeamExists(resolvedTeamId);
+			const previousProfile = await findAuthProfileRow(userId);
 			await locals.auth.api.adminUpdateUser({
 				headers: request.headers,
 				body: { userId, data: { name } }
@@ -58,6 +61,16 @@ export const updateAccount = form(
 				now: new Date().toISOString()
 			});
 			invalidateAuthProfile(userId);
+			// 種別・担当チームが変わったら既存セッションを失効させ、再ログインで新しい権限を反映させる。
+			if (
+				locals.user?.id !== userId &&
+				accountPermissionsChanged(previousProfile, { accountType, teamId: resolvedTeamId })
+			) {
+				await locals.auth.api.revokeUserSessions({
+					headers: request.headers,
+					body: { userId }
+				});
+			}
 			return { message: 'アカウントを更新しました。' };
 		} catch (err) {
 			error(400, actionErrorMessage(err, 'アカウント更新に失敗しました。'));
@@ -73,6 +86,13 @@ export const resetPassword = form(resetPasswordSchema, async ({ userId, password
 			headers: request.headers,
 			body: { userId, newPassword: password }
 		});
+		// 漏えい時の対処として使われるため、古いパスワードで作られたセッションは失効させる。
+		if (locals.user?.id !== userId) {
+			await locals.auth.api.revokeUserSessions({
+				headers: request.headers,
+				body: { userId }
+			});
+		}
 		return { message: 'パスワードを更新しました。' };
 	} catch (err) {
 		error(400, actionErrorMessage(err, 'パスワード更新に失敗しました。'));

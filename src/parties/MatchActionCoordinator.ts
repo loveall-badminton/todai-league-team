@@ -8,7 +8,7 @@ import {
 	type MatchActionCoordinatorSuccess
 } from '$lib/server/services/matchActionProtocol';
 import { resolvePlayersCache } from './matchActionCache';
-import type { MatchPlayer, MatchState, ScoreEventInput } from '$lib/domain/types';
+import type { MatchPlayer, ScoreEventInput } from '$lib/domain/types';
 import * as v from 'valibot';
 
 export class MatchActionCoordinator extends DurableObject<Env> {
@@ -39,7 +39,6 @@ export class MatchActionCoordinator extends DurableObject<Env> {
 			}
 
 			const matchId = parsed.output.matchId;
-			const clientBeforeState: MatchState | undefined = parsed.output.beforeState ?? undefined;
 			const clientPlayers: MatchPlayer[] | undefined = parsed.output.players ?? undefined;
 			const input: ScoreEventInput = parsed.output.input;
 			const inputType = input.type;
@@ -54,7 +53,9 @@ export class MatchActionCoordinator extends DurableObject<Env> {
 					input,
 					actorName: parsed.output.actorName ?? null,
 					now: parsed.output.now,
-					beforeState: clientBeforeState,
+					// 呼び出し元の beforeState は排他区間の外で読まれた値なので使わず、ここで
+					// スナップショットを読み直す(旧バージョンの Worker が送ってきても無視する)。
+					beforeState: undefined,
 					players
 				});
 				return Response.json({ ok: true, ...result } satisfies MatchActionCoordinatorSuccess);

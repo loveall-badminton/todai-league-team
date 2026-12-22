@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { untrack } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import AppButton from '$lib/components/ui/AppButton.svelte';
 	import AppSelect from '$lib/components/ui/AppSelect.svelte';
@@ -109,17 +108,12 @@
 		}
 		return 'エラーが発生しました';
 	}
-
-	$effect(() => {
-		const items = rubberDefinitions.map((rubber) => ({
-			rubberCode: rubber.code,
-			player1Id: draftValue(rubber.code, 1),
-			player2Id: draftValue(rubber.code, 2)
-		}));
-		untrack(() => lineup.fields.set({ items }));
-	});
 </script>
 
+<!-- 選択値は親の下書き(draftValue)を唯一の出どころとする。送信は form 要素の FormData から
+     読まれるため、lineup.fields へ同期する必要はない。
+     as('select') の value は再定義できない getter なので、展開せず name / aria-invalid だけ渡す
+     (展開後に value を重ねると SSR の spread_props が "Cannot redefine property" で落ちる)。 -->
 <form {...enhancedForm} class="divide-y divide-zinc-100">
 	{#each rubberDefinitions as rubber, index (rubber.code)}
 		{@const itemField = lineup.fields.items[index]}
@@ -139,7 +133,9 @@
 						</span>
 						{#if typedOrder === 1}
 							<AppSelect
-								{...itemField.player1Id.as('select')}
+								name={itemField.player1Id.as('select').name}
+								aria-invalid={itemField.player1Id.as('select')['aria-invalid']}
+								value={draftValue(rubber.code, 1)}
 								items={playerItems}
 								placeholder="未入力"
 								onValueChange={(value) => {
@@ -151,7 +147,9 @@
 							/>
 						{:else}
 							<AppSelect
-								{...itemField.player2Id.as('select')}
+								name={itemField.player2Id.as('select').name}
+								aria-invalid={itemField.player2Id.as('select')['aria-invalid']}
+								value={draftValue(rubber.code, 2)}
 								items={playerItems}
 								placeholder="未入力"
 								onValueChange={(value) => {

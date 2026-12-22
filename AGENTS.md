@@ -52,7 +52,7 @@ pnpm backup:deploy    # deploy backup worker
 ```
 src/lib/domain/         # Pure functions, no DB/server deps (types, scoring, service, tokyoLeague)
 src/lib/server/db/      # Drizzle schema, auth schema, DB client
-src/lib/server/repositories/  # DB queries (matchRepo, scoreEventRepo, tournamentRepo, tokyoLeagueRepo)
+src/lib/server/repositories/  # DB queries (matchRepo, scoreEventRepo, tournamentRepo, teamRepo, tieRepo, leagueSettingsRepo; tokyoLeagueRepository re-exports the last three)
 src/lib/server/services/      # Orchestration (matchActionCore, tieOperationService, lineupService, etc.)
 src/lib/server/realtime/      # WebSocket broadcast helpers (notifyLiveBoard, notifyMatch)
 src/lib/realtime/       # Shared (client+server) channel types, WebSocket client wrapper
@@ -105,7 +105,7 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
-- WebSocket routing: `src/routes/parties/live-board/[room]/+server.ts` → `routePartykitRequest` (dynamic import to avoid Vite SSR bundling `cloudflare:workers`).
+- WebSocket routing: `src/worker.ts` handles `/parties/*` before SvelteKit — it checks the session via `checkPartySessionAuthorized` (`wsAuth.ts`), then calls partyserver's `routePartykitRequest`. These requests never reach SvelteKit routes or `hooks.server.ts`, and `pnpm dev` has no DO bindings, so WebSockets work only under `pnpm preview` / deploy.
 
 ## Dual wrangler config — do not merge
 

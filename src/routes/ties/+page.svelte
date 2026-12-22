@@ -32,14 +32,9 @@
 
 	let dialogOpen = $state(false);
 
-	// dnd-kit のドラッグ中に onDragOver がこの配列を直接書き換えて見た目の並び替えを行うため、
-	// $derived のオーバーライドではなく独立した $state として保持し、サーバーデータが
-	// 変わったときだけ $effect で同期する。
-	// eslint-disable-next-line svelte/prefer-writable-derived
-	let allTies: TieSummary[] = $state(initialTiesData.ties);
-	$effect(() => {
-		allTies = tiesData.ties;
-	});
+	// dnd-kit のドラッグ中は onDragOver が配列を差し替えて見た目の並び替えを行う。
+	// 書き込み可能な $derived なので、サーバーデータが更新されればそちらに戻る。
+	let allTies: TieSummary[] = $derived(tiesData.ties);
 	let hasActive = $derived(tiesData.ties.some((t) => t.status === 'playing'));
 
 	let filter = $derived.by<TieFilter>(() => {

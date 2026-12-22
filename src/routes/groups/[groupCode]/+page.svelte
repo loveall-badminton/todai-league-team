@@ -35,14 +35,9 @@
 	let groupStatic = $derived(groupStaticQuery.current ?? initialGroupStatic);
 	let groupPage = $derived(groupPageQuery.current ?? initialGroupPage);
 
-	// dnd-kit のドラッグ中に onDragOver がこの配列を直接書き換えて見た目の並び替えを行うため、
-	// $derived のオーバーライドではなく独立した $state として保持し、サーバーデータが
-	// 変わったときだけ $effect で同期する。
-	// eslint-disable-next-line svelte/prefer-writable-derived
-	let allTies: TieSummary[] = $state(initialGroupPage.ties);
-	$effect(() => {
-		allTies = groupPage.ties;
-	});
+	// dnd-kit のドラッグ中は onDragOver が配列を差し替えて見た目の並び替えを行う。
+	// 書き込み可能な $derived なので、サーバーデータが更新されればそちらに戻る。
+	let allTies: TieSummary[] = $derived(groupPage.ties);
 
 	const { onDragStart, onDragOver, onDragEnd } = createSortableHandlers(
 		() => allTies,

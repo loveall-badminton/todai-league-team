@@ -11,7 +11,10 @@ export const createAuth = (d1: D1Database, options: { secret: string; url: strin
 		secret: options.secret,
 		emailAndPassword: { enabled: true },
 		session: {
-			cookieCache: { enabled: true, maxAge: 60 * 60, strategy: 'compact' },
+			// Cookie キャッシュが有効な間は DB を見ずにセッションを信用するため、停止・権限変更・
+			// セッション失効の反映がこの時間だけ遅れる。大会中の運用を考えて 5 分に抑える。
+			// (変更系リクエストは hooks.server.ts で disableCookieCache して毎回 DB 検証する)
+			cookieCache: { enabled: true, maxAge: 5 * 60, strategy: 'compact' },
 			deferSessionRefresh: true
 		},
 		plugins: [

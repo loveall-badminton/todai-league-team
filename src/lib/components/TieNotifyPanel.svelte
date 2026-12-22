@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import AppTextarea from '$lib/components/ui/AppTextarea.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
 	import CopyButton from '$lib/components/ui/CopyButton.svelte';
@@ -76,15 +77,13 @@
 
 	let reminderText = $state(reminderTemplate());
 	let callText = $state(callTemplate());
-	let resultText = $state(resultTemplate());
-	// $state initializers run once at mount. liveRubbers loads asynchronously after mount
-	// so gameDetails is initially empty. Re-seed exactly once when scores arrive.
-	let resultSeeded = $state(false);
-	$effect(() => {
-		if (!resultSeeded && rubbers.some((r) => r.gameDetails.length > 0)) {
-			resultSeeded = true;
-			resultText = resultTemplate();
-		}
+	// liveRubbers はマウント後に非同期で届くため、最初は gameDetails が空になる。
+	// スコアの有無が変わったときだけ文面を作り直し、それ以外の更新(リアルタイム refresh 等)では
+	// ユーザーが編集した内容を保持する。resultText は書き込み可能な $derived(bind:value で編集)。
+	const hasGameScores = $derived(rubbers.some((r) => r.gameDetails.length > 0));
+	let resultText = $derived.by(() => {
+		void hasGameScores;
+		return untrack(resultTemplate);
 	});
 </script>
 

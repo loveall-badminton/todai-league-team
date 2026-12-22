@@ -38,15 +38,17 @@
 		x3TeamBId: string;
 	};
 
-	let semifinalSelection = $state<SemifinalSelection>({
-		x1TeamAId: '',
-		x1TeamBId: '',
-		x2TeamAId: '',
-		x2TeamBId: '',
-		x3TeamAId: '',
-		x3TeamBId: ''
+	// ユーザーが選び直した枠だけを保持する。未操作の枠は候補(既存カード → 順位からの自動提案)を
+	// そのまま表示するので、データ更新時に $effect で同期し直す必要がない。
+	let selectionOverrides = $state<Partial<SemifinalSelection>>({});
+	let semifinalSelection: SemifinalSelection = $derived({
+		...getSeedSelection(),
+		...selectionOverrides
 	});
-	let selectionSeedKey = $state('');
+
+	function selectTeam(key: keyof SemifinalSelection, teamId: string) {
+		selectionOverrides[key] = teamId;
+	}
 	let selectionTab = $state<'semifinal' | 'fifth_place' | 'final'>('semifinal');
 
 	let orderedTies = $derived(
@@ -129,21 +131,6 @@
 			x3TeamBId: existing('X-3', 'B')
 		};
 	}
-
-	function applySeedSelection() {
-		const next = getSeedSelection();
-		const nextKey = JSON.stringify(next);
-		if (selectionSeedKey === nextKey) return;
-		for (const key of Object.keys(next) as (keyof SemifinalSelection)[]) {
-			if (!semifinalSelection[key]) semifinalSelection[key] = next[key];
-		}
-		selectionSeedKey = nextKey;
-	}
-
-	$effect(() => {
-		if (!finalsData.current) return;
-		applySeedSelection();
-	});
 
 	function standingLabel(teamId: string) {
 		const row = [
@@ -234,7 +221,7 @@
 						<div class="min-w-0 flex-1 space-y-1">
 							<AppSelect
 								name="x1TeamA"
-								bind:value={semifinalSelection.x1TeamAId}
+								bind:value={() => semifinalSelection.x1TeamAId, (v) => selectTeam('x1TeamAId', v)}
 								items={teamItemsA}
 								placeholder="Aリーグ枠"
 							/>
@@ -244,7 +231,7 @@
 						<div class="min-w-0 flex-1 space-y-1">
 							<AppSelect
 								name="x1TeamB"
-								bind:value={semifinalSelection.x1TeamBId}
+								bind:value={() => semifinalSelection.x1TeamBId, (v) => selectTeam('x1TeamBId', v)}
 								items={teamItemsB}
 								placeholder="Bリーグ枠"
 							/>
@@ -258,7 +245,7 @@
 						<div class="min-w-0 flex-1 space-y-1">
 							<AppSelect
 								name="x2TeamA"
-								bind:value={semifinalSelection.x2TeamAId}
+								bind:value={() => semifinalSelection.x2TeamAId, (v) => selectTeam('x2TeamAId', v)}
 								items={teamItemsA}
 								placeholder="Aリーグ枠"
 							/>
@@ -268,7 +255,7 @@
 						<div class="min-w-0 flex-1 space-y-1">
 							<AppSelect
 								name="x2TeamB"
-								bind:value={semifinalSelection.x2TeamBId}
+								bind:value={() => semifinalSelection.x2TeamBId, (v) => selectTeam('x2TeamBId', v)}
 								items={teamItemsB}
 								placeholder="Bリーグ枠"
 							/>
@@ -306,7 +293,7 @@
 					<div class="min-w-0 flex-1 space-y-1">
 						<AppSelect
 							name="x3TeamA"
-							bind:value={semifinalSelection.x3TeamAId}
+							bind:value={() => semifinalSelection.x3TeamAId, (v) => selectTeam('x3TeamAId', v)}
 							items={teamItemsA}
 							placeholder="Aリーグ枠"
 						/>
@@ -316,7 +303,7 @@
 					<div class="min-w-0 flex-1 space-y-1">
 						<AppSelect
 							name="x3TeamB"
-							bind:value={semifinalSelection.x3TeamBId}
+							bind:value={() => semifinalSelection.x3TeamBId, (v) => selectTeam('x3TeamBId', v)}
 							items={teamItemsB}
 							placeholder="Bリーグ枠"
 						/>

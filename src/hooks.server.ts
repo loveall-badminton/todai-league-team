@@ -4,7 +4,8 @@ import { createJsonCache } from '$lib/server/cache';
 import { createAuth } from '$lib/server/auth';
 import { getAuthProfile } from '$lib/server/auth/access';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
-import { checkRateLimit, API_RATE_LIMIT, AUTH_RATE_LIMIT } from '$lib/server/ratelimit';
+import { checkRateLimit, type RateLimiter } from '$lib/server/ratelimit';
+import { isPublicSignUpBlocked } from '$lib/server/auth/signupGuard';
 import * as v from 'valibot';
 
 const PUBLIC_PATHS = ['/auth/login', '/auth/bootstrap'];
@@ -18,6 +19,7 @@ type CachedSessionShape = v.InferOutput<typeof SessionCacheSchema>;
 type AuthEnv = Env & {
 	BETTER_AUTH_SECRET?: string;
 	BETTER_AUTH_URL?: string;
+	ALLOW_PUBLIC_SIGNUP?: string;
 };
 
 function isMutation(method: string) {
@@ -178,7 +180,12 @@ function edgeCachePutSession(key: string, session: NonNullSessionResult, request
 
 async function getSessionWithCache(auth: Auth, request: Request): Promise<SessionResult> {
 	if (isMutation(request.method)) {
-		return auth.api.getSession({ headers: request.headers });
+		// 変更系はキャッシュを一切使わず DB でセッションを検証する。失効・削除されたセッションで
+		// 書き込みができる時間を無くすため(better-auth の Cookie キャッシュも無効化する)。
+		return auth.api.getSession({
+			headers: request.headers,
+			query: { disableCookieCache: true }
+		});
 	}
 
 	const cacheKey = getAuthCacheKey(request);
@@ -227,6 +234,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const platform = event.platform;
 	if (!platform) throw new Error('No platform - are you running with wrangler?');
 	const db = platform.env.DB;
+	const authRateLimiter = platform.env.AUTH_RATE_LIMITER;
 
 	const { pathname } = event.url;
 	const method = event.request.method;
@@ -265,8 +273,21 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// BetterAuth API — mutation のみ rate limit
 	if (pathname.startsWith('/api/auth')) {
+		// アカウント作成はサーバー内の auth.api 呼び出しだけで行う。公開サインアップは塞ぐ。
+		if (
+			isPublicSignUpBlocked({
+				pathname,
+				hostname: event.url.hostname,
+				allowPublicSignUp: env.ALLOW_PUBLIC_SIGNUP
+			})
+		) {
+			return Response.json(
+				{ code: 'SIGN_UP_DISABLED', message: 'Sign-up is disabled' },
+				{ status: 403 }
+			);
+		}
 		if (isMutation(method)) {
-			const limited = await rateLimitOrNull(db, event.request, AUTH_RATE_LIMIT);
+			const limited = await rateLimitOrNull(authRateLimiter, event.request);
 			if (limited) return limited;
 		}
 		return svelteKitHandler({ event, resolve, auth, building });
@@ -275,7 +296,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// 公開ページ — セッション確認不要、mutation のみ rate limit
 	if (PUBLIC_PATHS.includes(pathname)) {
 		if (isMutation(method)) {
-			const limited = await rateLimitOrNull(db, event.request, AUTH_RATE_LIMIT);
+			const limited = await rateLimitOrNull(authRateLimiter, event.request);
 			if (limited) return limited;
 		}
 		return svelteKitHandler({ event, resolve, auth, building });
@@ -303,36 +324,27 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.authProfile = await getAuthProfile(session.user);
 	}
 
-	// mutation のみ D1 rate limit（GET は通す）
-	if (isMutation(method) && pathname.startsWith('/api/')) {
-		const limited = await rateLimitOrNull(db, event.request, API_RATE_LIMIT);
-		if (limited) return limited;
-	}
-
 	const response = await svelteKitHandler({ event, resolve, auth, building });
 
-	// SSR edge caching: SPA shell (ssr=false) は全ユーザー同一のため短時間のエッジキャッシュが有効。
-	// ライブボードなど読み取り専用ページの D1 負荷を低減する。
-	if (method === 'GET' && response.status < 400 && !response.headers.has('cache-control')) {
-		if (PUBLIC_PATHS.some((p) => pathname.startsWith(p))) {
-			response.headers.set('cache-control', 'public, s-maxage=10, stale-while-revalidate=30');
-		} else if (pathname.startsWith('/live')) {
-			response.headers.set('cache-control', 'public, s-maxage=5, stale-while-revalidate=15');
-		}
+	// ここに来るのはログイン済みユーザー向けのレスポンスだけで、内容はユーザーごとに異なりうる
+	// (例: /live のレイアウトはチームアカウントにだけ未提出オーダーを返す、/live/tasks は SSR)。
+	// 会場 Wi-Fi のプロキシ等の共有キャッシュに載らないよう、明示指定が無ければ private にする。
+	// D1 負荷の軽減はレスポンスキャッシュではなく、サーバー側の layeredCache で行っている。
+	if (!response.headers.has('cache-control')) {
+		response.headers.set('cache-control', 'private, no-cache');
 	}
 	return response;
 };
 
 async function rateLimitOrNull(
-	db: D1Database,
-	request: Request,
-	config: { maxTokens: number }
+	limiter: RateLimiter | undefined,
+	request: Request
 ): Promise<Response | null> {
 	const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-	const check = await checkRateLimit(db, ip, config);
+	const check = await checkRateLimit(limiter, ip);
 	if (check.allowed) return null;
 	return new Response('Too Many Requests', {
 		status: 429,
-		headers: { 'retry-after': String(Math.ceil(check.retryAfterMs / 1000)) }
+		headers: { 'retry-after': String(check.retryAfterSeconds) }
 	});
 }
