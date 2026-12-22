@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { isConfirmableMatchStatus } from '$lib/domain/matchStatus';
 	import RealtimeSync from '$lib/components/RealtimeSync.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -12,45 +11,31 @@
 	import IconMeta from '$lib/components/ui/IconMeta.svelte';
 	import PageHeader from '$lib/components/ui/PageHeader.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
-	import type { RubberRow } from '$lib/types/entities';
-	import { RUBBER_DEFINITIONS } from '$lib/domain/tokyoLeague';
-	import {
-		courtDisplayLabel,
-		phaseLabel,
-		rubberLabel,
-		rubberStatusLabel,
-		submissionStatusLabel,
-		tieStatusLabel
-	} from '$lib/domain/tokyoLeagueLabels';
-	import type { EntityOption } from '$lib/types/entities';
-	import { ArrowLeft, Award, UserRound } from '@lucide/svelte';
+	import type { EntityOption as TeamOption, RubberRow } from '$lib/types/entities';
+	import { ArrowLeft, Award } from '@lucide/svelte';
 	import { toast } from 'svelte-sonner';
 	import TieEditForm from '$lib/components/TieEditForm.svelte';
 	import {
-		confirmMatch,
 		confirmTie,
 		cutoffTie,
 		deleteTie,
 		getTieAdminPage,
 		lockLineup,
 		startTie,
-		unconfirmMatch,
 		unlockLineup,
 		unstartTie
 	} from './tie.remote';
-	import {
-		rubberStatusTextClass,
-		submissionBadgeColor,
-		getCurrentWorkflowStep
-	} from './tiePageHelpers';
+	import { getCurrentWorkflowStep } from './tiePageHelpers';
 	import TieWorkflowStepper from './TieWorkflowStepper.svelte';
+	import TieInfoDetails from './TieInfoDetails.svelte';
+	import TieLineupPanel from './TieLineupPanel.svelte';
+	import TieRubberActionCells from './TieRubberActionCells.svelte';
 	import TieRubberList from '$lib/components/TieRubberList.svelte';
 	import TieNotifyPanel from '$lib/components/TieNotifyPanel.svelte';
 	import { PatchCollection } from '$lib/optimistic';
 	import { createRealtimeQueryFlow } from '$lib/realtime/queryFlow';
 	import { hasScoreUpdate } from '$lib/realtime/channels';
 	import { buildRubberScorePatch } from '$lib/realtime/scorePatch';
-	import { cn } from '$lib/utils/cn';
 	import {
 		shouldRefreshTieHeaderData,
 		shouldRefreshTieLiveRubbers,
@@ -136,8 +121,6 @@
 	let currentStep = $derived(getCurrentWorkflowStep(tie.status, bothLineupsApproved));
 
 	let editing = $state(false);
-
-	const rubberStatusBgClass = rubberStatusTextClass;
 
 	async function refreshAdminPage() {
 		const snapshot = liveScorePatches.snapshot();
@@ -323,60 +306,7 @@
 			</div>
 		</TieEditForm>
 	{:else}
-		<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
-			<div>
-				<dt class="text-xs text-muted-foreground">コード</dt>
-				<dd class="mt-0.5 font-medium">{tie.tieCode}</dd>
-			</div>
-			<div>
-				<dt class="text-xs text-muted-foreground">ラウンド</dt>
-				<dd class="mt-0.5">{phaseLabel(tie.phase)}</dd>
-			</div>
-			<div>
-				<dt class="text-xs text-muted-foreground">状態</dt>
-				<dd class="mt-0.5">{tieStatusLabel(tie.status)}</dd>
-			</div>
-			<div>
-				<dt class="text-xs text-muted-foreground">変更あり</dt>
-				<dd class="mt-0.5">{tie.scheduleChanged ? 'はい' : 'なし'}</dd>
-			</div>
-			<div>
-				<dt class="text-xs text-muted-foreground">予定時刻</dt>
-				<dd class="mt-0.5">{tie.scheduledStartAt ?? '—'}</dd>
-			</div>
-			<div>
-				<dt class="text-xs text-muted-foreground">体育館・コート</dt>
-				<dd class="mt-0.5">
-					{tie.venue || tie.courtBlockCode ? courtDisplayLabel(tie.venue, tie.courtBlockCode) : '—'}
-				</dd>
-			</div>
-			<div>
-				<dt class="text-xs text-muted-foreground">オーダー期限</dt>
-				<dd class="mt-0.5">{tie.lineupDueAt ?? '—'}</dd>
-			</div>
-			{#if teams.length > 0}
-				<div>
-					<dt class="text-xs text-muted-foreground">審判担当</dt>
-					<dd class="mt-0.5">
-						{tie.officiatingTeamIds.length > 0
-							? tie.officiatingTeamIds.map(teamName).join('、')
-							: '未割当'}
-					</dd>
-				</div>
-			{/if}
-			{#if tie.operationNote}
-				<div class="sm:col-span-2 lg:col-span-4">
-					<dt class="text-xs text-muted-foreground">運営メモ</dt>
-					<dd class="mt-0.5 whitespace-pre-wrap">{tie.operationNote}</dd>
-				</div>
-			{/if}
-			{#if teams.length > 0 && tie.officiatingNote}
-				<div class="sm:col-span-2 lg:col-span-4">
-					<dt class="text-xs text-muted-foreground">審判メモ</dt>
-					<dd class="mt-0.5 whitespace-pre-wrap">{tie.officiatingNote}</dd>
-				</div>
-			{/if}
-		</dl>
+		<TieInfoDetails {tie} hasTeams={teams.length > 0} {teamName} />
 	{/if}
 </Card>
 
@@ -396,61 +326,7 @@
 	{/snippet}
 
 	{#snippet rubberExtraCell(row: RubberRow)}
-		<td class="px-4 py-3">
-			<span class={cn('text-xs', rubberStatusBgClass(row.status))}>
-				{rubberStatusLabel(row.status)}
-			</span>
-		</td>
-		<td class="px-4 py-3">
-			<div class="flex flex-wrap items-center gap-2">
-				{#if row.refereeName}
-					<IconMeta
-						Icon={UserRound}
-						label="審判"
-						value={row.refereeName}
-						class="text-xs text-zinc-700"
-						iconClass="size-3 shrink-0"
-					/>
-				{/if}
-				{#if row.matchId}
-					<AppButton
-						variant="secondary"
-						size="sm"
-						href={resolve('/referee/[matchId]', { matchId: row.matchId })}
-					>
-						スコア入力
-					</AppButton>
-				{:else}
-					<span class="text-xs text-muted">—</span>
-				{/if}
-				{#if row.matchId && row.matchStatus === 'confirmed'}
-					<ConfirmDialog
-						onConfirm={async () => {
-							await unconfirmMatch({ matchId: row.matchId! });
-						}}
-						triggerLabel="承認解除"
-						triggerClass="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100"
-						title="試合結果の承認を解除しますか？"
-						description="承認を解除すると審判画面での再操作が可能になります。"
-						confirmLabel="承認を解除する"
-						confirmVariant="warning"
-						confirmClass="border border-amber-300"
-					/>
-				{:else if row.matchId && isConfirmableMatchStatus(row.matchStatus ?? '') && row.refereeName && row.winnerConfirmedAt && row.winnerConfirmedBySide}
-					<ConfirmDialog
-						onConfirm={async () => {
-							await confirmMatch({ matchId: row.matchId! });
-						}}
-						triggerLabel="運営承認"
-						triggerClass="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
-						title="試合結果を運営承認しますか？"
-						description="承認後は審判画面を含むすべての画面で結果の変更ができなくなります。"
-						confirmLabel="運営承認する"
-						confirmVariant="success"
-					/>
-				{/if}
-			</div>
-		</td>
+		<TieRubberActionCells {row} />
 	{/snippet}
 
 	<Card flush class="overflow-hidden">
@@ -475,82 +351,15 @@
 	rubbers={rubbers.map(toRubberRow)}
 />
 
-{#snippet lineupPanel(side: 'A' | 'B', team: EntityOption | null, teamId: string | null)}
-	{@const lineup = lineupBySide(side)}
-	{@const subStatus = lineup?.submission.status ?? null}
-	<Card class="overflow-hidden" flush>
-		<!-- Panel header -->
-		<div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
-			<div class="flex items-center gap-3">
-				<h2 class="text-base font-semibold">{team?.name ?? (side === 'A' ? 'A側' : 'B側')}</h2>
-				<Badge color={submissionBadgeColor(subStatus)}>
-					{submissionStatusLabel(subStatus)}
-				</Badge>
-			</div>
-			<div class="flex items-center gap-2">
-				<!-- Link to team input page -->
-				{#if teamId}
-					<AppButton
-						variant="secondary"
-						size="sm"
-						href={resolve('/ties/[tieId]/lineups/[teamId]', { tieId: tie.id, teamId })}
-					>
-						入力ページ
-					</AppButton>
-				{/if}
-				{#if subStatus === 'locked'}
-					{#if teamId}
-						<ConfirmDialog
-							onConfirm={() => run(() => unlockLineup({ teamId: teamId! }))}
-							triggerLabel="承認を解除"
-							triggerClass="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-muted-emphasis hover:bg-zinc-50"
-							title="オーダーの承認を解除しますか？"
-							description={`${team?.name ?? side + '側'}のオーダー承認を解除します。チームはオーダーを再編集・再提出できるようになります。`}
-							confirmLabel="承認を解除する"
-							confirmVariant="warning"
-							confirmClass="border border-amber-300"
-						/>
-					{/if}
-				{:else if subStatus === 'submitted'}
-					{#if teamId}
-						<AppButton
-							variant="violet"
-							size="sm"
-							onclick={() => run(() => lockLineup({ teamId: teamId! }))}
-						>
-							承認する
-						</AppButton>
-					{/if}
-				{/if}
-			</div>
-		</div>
-
-		<!-- Lineup content -->
-		{#if !lineup || subStatus === 'draft' || lineup.items.length === 0}
-			<div class="px-5 py-8 text-center">
-				<p class="text-sm text-muted">{!lineup ? '未提出' : '下書き中'}</p>
-			</div>
-		{:else}
-			<div class="divide-y divide-zinc-100">
-				{#each RUBBER_DEFINITIONS as rubber (rubber.code)}
-					{@const item = lineup.items.find((i) => i.rubberCode === rubber.code)}
-					<div class="grid grid-cols-[6rem_1fr] gap-3 px-5 py-3.5 sm:grid-cols-[8rem_1fr]">
-						<p class="pt-0.5 text-xs font-medium text-muted-foreground">
-							{rubberLabel(rubber.code)}
-						</p>
-						<div class="min-w-0 space-y-0.5">
-							{#if item?.player1Id}
-								<p class="truncate text-sm">{playerName(item.player1Id)}</p>
-							{:else}
-								<p class="text-sm text-muted">未入力</p>
-							{/if}
-							{#if item?.player2Id}
-								<p class="truncate text-sm">{playerName(item.player2Id)}</p>
-							{/if}
-						</div>
-					</div>
-				{/each}
-			</div>
-		{/if}
-	</Card>
+{#snippet lineupPanel(side: 'A' | 'B', team: TeamOption | null, teamId: string | null)}
+	<TieLineupPanel
+		{side}
+		{team}
+		{teamId}
+		tieId={tie.id}
+		lineup={lineupBySide(side)}
+		{playerName}
+		onLock={(id) => run(() => lockLineup({ teamId: id }))}
+		onUnlock={(id) => run(() => unlockLineup({ teamId: id }))}
+	/>
 {/snippet}
