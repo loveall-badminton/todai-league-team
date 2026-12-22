@@ -5,6 +5,7 @@ import { createAuth } from '$lib/server/auth';
 import { getAuthProfile } from '$lib/server/auth/access';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { checkRateLimit, API_RATE_LIMIT, AUTH_RATE_LIMIT } from '$lib/server/ratelimit';
+import { isPublicSignUpBlocked } from '$lib/server/auth/signupGuard';
 import * as v from 'valibot';
 
 const PUBLIC_PATHS = ['/auth/login', '/auth/bootstrap'];
@@ -18,6 +19,7 @@ type CachedSessionShape = v.InferOutput<typeof SessionCacheSchema>;
 type AuthEnv = Env & {
 	BETTER_AUTH_SECRET?: string;
 	BETTER_AUTH_URL?: string;
+	ALLOW_PUBLIC_SIGNUP?: string;
 };
 
 function isMutation(method: string) {
@@ -265,6 +267,19 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	// BetterAuth API — mutation のみ rate limit
 	if (pathname.startsWith('/api/auth')) {
+		// アカウント作成はサーバー内の auth.api 呼び出しだけで行う。公開サインアップは塞ぐ。
+		if (
+			isPublicSignUpBlocked({
+				pathname,
+				hostname: event.url.hostname,
+				allowPublicSignUp: env.ALLOW_PUBLIC_SIGNUP
+			})
+		) {
+			return Response.json(
+				{ code: 'SIGN_UP_DISABLED', message: 'Sign-up is disabled' },
+				{ status: 403 }
+			);
+		}
 		if (isMutation(method)) {
 			const limited = await rateLimitOrNull(db, event.request, AUTH_RATE_LIMIT);
 			if (limited) return limited;

@@ -23,7 +23,14 @@ order: 10
 
 ## シード手順
 
+シードスクリプトは `/api/auth/sign-up/email` でアカウントを作る。このエンドポイントは
+`src/hooks.server.ts` で localhost 以外からは塞いである(誰でも閲覧用アカウントを作れてしまうため)。
+ステージングに投入するときだけ一時的に開け、終わったら必ず消す。
+
 ```bash
+# 0. 公開サインアップを一時的に許可(値は true)
+npx wrangler secret put ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc
+
 # 1. マイグレーションを適用
 npx wrangler d1 migrations apply todai-league-staging -c wrangler.staging.jsonc --remote
 
@@ -32,6 +39,9 @@ npx tsx scripts/seed-staging-data.ts --db=todai-league-staging --base-url=https:
 
 # 3. データ投入を確認
 npx wrangler d1 execute todai-league-staging -c wrangler.staging.jsonc --remote --command "SELECT COUNT(*) FROM teams; SELECT COUNT(*) FROM ties; SELECT COUNT(*) FROM rubbers; SELECT COUNT(*) FROM matches; SELECT COUNT(*) FROM match_snapshots; SELECT COUNT(*) FROM match_service_states;"
+
+# 4. 公開サインアップを閉じる
+npx wrangler secret delete ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc
 ```
 
 シード後の期待件数:

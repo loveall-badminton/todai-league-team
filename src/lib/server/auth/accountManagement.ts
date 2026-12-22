@@ -127,8 +127,9 @@ export async function createManagedAccount(params: {
  *
  * `auth.api.createUser` (admin plugin) requires the caller to already be an
  * authenticated admin, which is impossible when zero users exist.
- * Instead we use the public `signUpEmail` endpoint and then patch `role` to
- * 'admin' directly in the DB.
+ * Instead we call `signUpEmail` server-side and then patch `role` to 'admin'
+ * directly in the DB. (The HTTP sign-up endpoint itself is blocked in
+ * hooks.server.ts; see signupGuard.ts.)
  */
 export async function deleteAuthProfile(userId: string) {
 	const db = getRequestDb();
