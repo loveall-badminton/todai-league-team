@@ -139,15 +139,36 @@ describe('applySerializedMatchAction', () => {
 		expect(applyMatchActionWithDb).not.toHaveBeenCalled();
 		expect(fetch).toHaveBeenCalledTimes(1);
 		const init = (fetch.mock.calls[0] as unknown[])?.[1] as RequestInit | undefined;
+		// 呼び出し元の beforeState は排他区間の外で読まれた値なので DO には送らない
 		expect(JSON.parse(String(init?.body))).toEqual({
 			matchId: 'match-1',
 			input,
 			actorName: 'ref',
 			now: '2026-06-26T00:00:01.000Z',
-			beforeState: createMatchState({ lastSeqNo: 0 }),
 			players: null
 		});
 		expect(result).toEqual({ afterState, input });
+	});
+
+	test('drops a caller-provided beforeState on the direct DB path so the snapshot is re-read', async () => {
+		const afterState = createMatchState();
+		const input: ScoreEventInput = {
+			type: 'rally_won',
+			side: 'A',
+			observedSeqNo: 0,
+			idempotencyKey: 'idem-stale'
+		};
+		applyMatchActionWithDb.mockResolvedValue({ afterState, input });
+
+		await applySerializedMatchAction({
+			matchId: 'match-1',
+			input,
+			now: '2026-06-26T00:00:01.000Z',
+			beforeState: createMatchState({ lastSeqNo: 0 })
+		});
+
+		const params = applyMatchActionWithDb.mock.calls[0]?.[1] as { beforeState?: unknown };
+		expect(params.beforeState).toBeUndefined();
 	});
 
 	test('retries once on a transient DO fetch failure before falling back', async () => {

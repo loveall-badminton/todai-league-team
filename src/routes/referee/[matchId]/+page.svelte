@@ -50,6 +50,7 @@
 
 	type ScoreActionResult = {
 		error?: string;
+		conflict?: boolean;
 		scorePayload?: LiveTopicPayloadMap['score'];
 	};
 
@@ -58,6 +59,8 @@
 			const result = await run();
 			if (result.error) {
 				toast.error(result.error);
+				// 他の端末の操作と競合した: 手元の表示が古いので最新に読み直す
+				if (result.conflict) await invalidateAll();
 				return;
 			}
 			if (result.scorePayload && scoreOverlay.apply(result.scorePayload) === 'refresh') {
@@ -75,6 +78,7 @@
 	async function handleStartFormResult(result: unknown) {
 		if (hasFormError(result)) {
 			toast.error(result.error);
+			if ('conflict' in result && result.conflict) await invalidateAll();
 			return;
 		}
 		if (hasScorePayload(result) && scoreOverlay.apply(result.scorePayload) === 'refresh') {

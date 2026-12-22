@@ -28,10 +28,14 @@ function isTimeoutError(err: unknown): boolean {
 	);
 }
 
-export async function applySerializedMatchAction(params: ApplyMatchActionParams): Promise<{
+export async function applySerializedMatchAction(requested: ApplyMatchActionParams): Promise<{
 	afterState: Awaited<ReturnType<typeof applyMatchActionWithDb>>['afterState'];
 	input: ScoreEventInput;
 }> {
+	// 呼び出し元が読んだ状態は直列化の外で読まれたもので、同時操作があると古い。
+	// それを元に書き込むと seqNo が衝突するため、適用直前(DO の排他区間内)にスナップショットを
+	// 読み直させる。読み直しは match の取得と同じ D1 batch に入るので往復は増えない。
+	const params: ApplyMatchActionParams = { ...requested, beforeState: undefined };
 	const namespace = await getMatchActionCoordinatorNamespace();
 	if (!namespace) {
 		const db = getRequestDb();
@@ -44,7 +48,6 @@ export async function applySerializedMatchAction(params: ApplyMatchActionParams)
 		input: params.input,
 		actorName: params.actorName ?? null,
 		now: params.now,
-		beforeState: params.beforeState ?? null,
 		players: params.players ?? null
 	});
 

@@ -18,6 +18,10 @@ import {
 } from '$lib/server/services/matchRealtimeActionService';
 import { getScheduleTieData } from '$lib/server/services/livePageService';
 import { cancelMatchRubber } from '$lib/server/services/tieOperationService';
+import {
+	MATCH_ACTION_CONFLICT_MESSAGE,
+	isMatchActionConflictError
+} from '$lib/server/services/matchActionConflict';
 import * as v from 'valibot';
 
 const sideSchema = SideSchema;
@@ -28,7 +32,10 @@ async function applyAction(
 		state: Awaited<ReturnType<typeof getMatchState>>,
 		players: MatchPlayer[]
 	) => ScoreEventInput
-): Promise<{ error: string } | { scorePayload: MatchActionRealtimeResult['scorePayload'] }> {
+): Promise<
+	| { error: string; conflict?: boolean }
+	| { scorePayload: MatchActionRealtimeResult['scorePayload'] }
+> {
 	await requireRefereeMatchAccess(matchId);
 	const state = await getMatchState(matchId);
 	const players = await getMatchPlayers(matchId);
@@ -44,7 +51,11 @@ async function applyAction(
 			players
 		});
 	} catch (err) {
-		return { error: err instanceof Error ? err.message : '操作に失敗しました' };
+		const message = err instanceof Error ? err.message : '操作に失敗しました';
+		if (isMatchActionConflictError(message)) {
+			return { error: MATCH_ACTION_CONFLICT_MESSAGE, conflict: true };
+		}
+		return { error: message };
 	}
 
 	await broadcastScoreUpdate(matchId, primary.scorePayload);
