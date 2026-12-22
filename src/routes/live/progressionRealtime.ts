@@ -50,3 +50,29 @@ export function applyRealtimeProgressionEvent(
 		}
 	};
 }
+
+export type PendingProgressionEvent = { matchId: string; event: LiveScoreEvent | undefined };
+
+/**
+ * 得点推移の読み込み中に届いたイベントを、読み込んだ結果に重ね直す。
+ *
+ * 読み込み結果はリクエストを受けた時点のものなので、その間の得点が欠けていることがある。
+ * 結果に含まれているイベントは seqNo で重複として無視され、欠けている分だけが足される。
+ * 連番が飛んでいてつなげられなかったときは needsRefresh を立てる。
+ */
+export function replayProgressionEvents(
+	state: ProgressionRealtimeState,
+	pending: readonly PendingProgressionEvent[]
+): { state: ProgressionRealtimeState; needsRefresh: boolean } {
+	let current = state;
+	let needsRefresh = false;
+	for (const { matchId, event } of pending) {
+		const next = applyRealtimeProgressionEvent(matchId, event, current);
+		if (next === 'refresh') {
+			needsRefresh = true;
+		} else if (next !== null) {
+			current = next;
+		}
+	}
+	return { state: current, needsRefresh };
+}

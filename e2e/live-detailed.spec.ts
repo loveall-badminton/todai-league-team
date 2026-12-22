@@ -32,6 +32,7 @@ const PLAYERS_B = [
 
 test.describe.serial('live page with real data', () => {
 	let tieUrl: string;
+	let refereeUrl: string;
 
 	async function addPlayer(page: Page, name: string, teamUrl: string, gender = 'unknown') {
 		await page.goto(teamUrl);
@@ -162,6 +163,7 @@ test.describe.serial('live page with real data', () => {
 		// Start first match on referee page
 		await page.getByRole('link', { name: 'スコア入力' }).first().click();
 		await page.waitForURL(/\/referee\/.+/, { timeout: 5000 });
+		refereeUrl = page.url();
 		await page.waitForTimeout(1000);
 		await page
 			.locator('span')
@@ -201,6 +203,36 @@ test.describe.serial('live page with real data', () => {
 		// 進行中の種目の行(緑背景)を開くと、スコア推移グラフを遅延読み込みして描画する
 		await page.locator('button[class*="bg-emerald-50/50"]').first().click();
 		await expect(page.locator('svg[role="img"]')).toBeVisible({ timeout: 10000 });
+	});
+
+	test('score progression chart catches up with points scored while it was closed', async ({
+		page,
+		context
+	}) => {
+		const tieId = new URL(tieUrl).pathname.split('/').pop()!;
+		await page.goto(`/live/ties/${tieId}`);
+		const playingRow = page.locator('button[class*="bg-emerald-50/50"]').first();
+		// グラフ上部のスコア(得点推移から作る)
+		const chartScore = page
+			.locator('p.tabular-nums')
+			.filter({ has: page.locator('.text-pink-600') });
+
+		await playingRow.click();
+		await expect(page.locator('svg[role="img"]')).toBeVisible({ timeout: 10000 });
+		const before = await chartScore.innerText();
+		await playingRow.click();
+
+		// 閉じている間に審判が 1 点入れる
+		const referee = await context.newPage();
+		await referee.goto(refereeUrl);
+		await referee.getByText('+1').first().click();
+		await referee.waitForTimeout(1000);
+		await referee.close();
+
+		// 開き直したら、グラフも新しい得点まで進んでいること。以前は SvelteKit のクエリキャッシュが
+		// 最初に取った推移を返し、行の得点だけ進んでグラフが止まることがあった
+		await playingRow.click();
+		await expect(chartScore).not.toHaveText(before, { timeout: 10000 });
 	});
 
 	test('live page loads without console errors with real data', async ({ page }) => {

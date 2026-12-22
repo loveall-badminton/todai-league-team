@@ -12,6 +12,8 @@
 	import { getTieDetail, getTieProgression } from './tie-detail.remote';
 	import {
 		applyRealtimeProgressionEvent,
+		replayProgressionEvents,
+		type PendingProgressionEvent,
 		type ProgressionRealtimeState
 	} from '../../progressionRealtime';
 
@@ -35,13 +37,36 @@
 	let progression: { current: ProgressionRealtimeState | null } = $state({ current: null });
 	let expandedRubberId: string | null = $state(null);
 
-	async function loadProgression() {
+	// 得点推移のクエリは 1 つのプロキシを持ち続け、毎回 refresh() で取り直す。
+	// `await getTieProgression(tieId)` を呼ぶたびに作ると、前のプロキシが GC されるまで
+	// SvelteKit のキャッシュが前回の結果を返し、リクエスト自体が飛ばない。古い推移で
+	// 上書きされたうえ、以後のイベントは連番が飛んだ扱いになって、グラフだけ止まっていた。
+	let progressionSource: ReturnType<typeof getTieProgression> | undefined;
+	let progressionLoadSeq = 0;
+	// 読み込み中だけ配列。その間に届いたイベントを読み込み結果に重ね直すために貯める
+	let pendingProgressionEvents: PendingProgressionEvent[] | null = null;
+
+	async function loadProgression(isRetry = false) {
+		const seq = ++progressionLoadSeq;
+		pendingProgressionEvents ??= [];
+		let data: ProgressionRealtimeState | undefined;
 		try {
-			const data = await getTieProgression(tieId);
-			progression = { current: data };
+			progressionSource ??= getTieProgression(tieId);
+			await progressionSource.refresh();
+			data = progressionSource.current;
 		} catch {
 			// non-critical — chart just shows skeleton/no-data
+			if (seq === progressionLoadSeq) pendingProgressionEvents = null;
+			return;
 		}
+		// あとから始めた読み込みがあれば、そちらに任せる
+		if (seq !== progressionLoadSeq) return;
+		const pending = pendingProgressionEvents ?? [];
+		pendingProgressionEvents = null;
+		if (!data) return;
+		const { state, needsRefresh } = replayProgressionEvents(data, pending);
+		progression = { current: state };
+		if (needsRefresh && !isRetry) void loadProgression(true);
 	}
 
 	function handleExpand() {
@@ -52,11 +77,21 @@
 		matchId: string,
 		scoreEvent?: import('#lib/realtime/channels.ts').LiveScoreEvent
 	): 'applied' | 'refresh' | 'ignore' {
+		pendingProgressionEvents?.push({ matchId, event: scoreEvent });
 		const prog = progression.current;
 		if (!prog) return 'ignore';
 		const next = applyRealtimeProgressionEvent(matchId, scoreEvent, prog);
 		if (next === null) return 'ignore';
-		if (next === 'refresh') return 'refresh';
+		if (next === 'refresh') {
+			// 読み込み中なら、その結果に貯めたイベントを重ねるので取り直さない
+			if (pendingProgressionEvents) return 'ignore';
+			// 閉じている間は持っておく意味がない。次に開いたときに読み込み直す
+			if (expandedRubberId === null) {
+				progression = { current: null };
+				return 'ignore';
+			}
+			return 'refresh';
+		}
 		progression = { current: next };
 		return 'applied';
 	}
