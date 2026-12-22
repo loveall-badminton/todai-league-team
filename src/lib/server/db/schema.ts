@@ -8,8 +8,7 @@ import {
 	sqliteTable,
 	text,
 	uniqueIndex,
-	index,
-	unique
+	index
 } from 'drizzle-orm/sqlite-core';
 import { TIE_STATUSES } from '$lib/domain/tieProgress';
 
@@ -62,22 +61,6 @@ export const appSettings = sqliteTable('app_settings', {
 		.notNull()
 		.default(sql`CURRENT_TIMESTAMP`)
 });
-
-export const rateLimits = sqliteTable(
-	'rate_limits',
-	{
-		key: text('key').notNull(),
-		windowStart: integer('window_start_seconds').notNull(),
-		count: integer('count').notNull().default(0),
-		createdAt: text('created_at')
-			.notNull()
-			.default(sql`CURRENT_TIMESTAMP`),
-		updatedAt: text('updated_at')
-			.notNull()
-			.default(sql`CURRENT_TIMESTAMP`)
-	},
-	(table) => [unique('rate_limits_key_window_unique').on(table.key, table.windowStart)]
-);
 
 export const teams = sqliteTable(
 	'teams',

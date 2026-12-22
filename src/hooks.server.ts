@@ -4,7 +4,7 @@ import { createJsonCache } from '$lib/server/cache';
 import { createAuth } from '$lib/server/auth';
 import { getAuthProfile } from '$lib/server/auth/access';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
-import { checkRateLimit, API_RATE_LIMIT, AUTH_RATE_LIMIT } from '$lib/server/ratelimit';
+import { checkRateLimit, type RateLimiter } from '$lib/server/ratelimit';
 import { isPublicSignUpBlocked } from '$lib/server/auth/signupGuard';
 import * as v from 'valibot';
 
@@ -234,6 +234,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const platform = event.platform;
 	if (!platform) throw new Error('No platform - are you running with wrangler?');
 	const db = platform.env.DB;
+	const authRateLimiter = platform.env.AUTH_RATE_LIMITER;
 
 	const { pathname } = event.url;
 	const method = event.request.method;
@@ -286,7 +287,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 			);
 		}
 		if (isMutation(method)) {
-			const limited = await rateLimitOrNull(db, event.request, AUTH_RATE_LIMIT);
+			const limited = await rateLimitOrNull(authRateLimiter, event.request);
 			if (limited) return limited;
 		}
 		return svelteKitHandler({ event, resolve, auth, building });
@@ -295,7 +296,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// 公開ページ — セッション確認不要、mutation のみ rate limit
 	if (PUBLIC_PATHS.includes(pathname)) {
 		if (isMutation(method)) {
-			const limited = await rateLimitOrNull(db, event.request, AUTH_RATE_LIMIT);
+			const limited = await rateLimitOrNull(authRateLimiter, event.request);
 			if (limited) return limited;
 		}
 		return svelteKitHandler({ event, resolve, auth, building });
@@ -323,12 +324,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		event.locals.authProfile = await getAuthProfile(session.user);
 	}
 
-	// mutation のみ D1 rate limit（GET は通す）
-	if (isMutation(method) && pathname.startsWith('/api/')) {
-		const limited = await rateLimitOrNull(db, event.request, API_RATE_LIMIT);
-		if (limited) return limited;
-	}
-
 	const response = await svelteKitHandler({ event, resolve, auth, building });
 
 	// ここに来るのはログイン済みユーザー向けのレスポンスだけで、内容はユーザーごとに異なりうる
@@ -342,15 +337,14 @@ export const handle: Handle = async ({ event, resolve }) => {
 };
 
 async function rateLimitOrNull(
-	db: D1Database,
-	request: Request,
-	config: { maxTokens: number }
+	limiter: RateLimiter | undefined,
+	request: Request
 ): Promise<Response | null> {
 	const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
-	const check = await checkRateLimit(db, ip, config);
+	const check = await checkRateLimit(limiter, ip);
 	if (check.allowed) return null;
 	return new Response('Too Many Requests', {
 		status: 429,
-		headers: { 'retry-after': String(Math.ceil(check.retryAfterMs / 1000)) }
+		headers: { 'retry-after': String(check.retryAfterSeconds) }
 	});
 }

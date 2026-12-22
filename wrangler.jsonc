@@ -27,6 +27,16 @@
 			"enabled": true
 		}
 	},
+	// 認証エンドポイントのレート制限(src/lib/server/ratelimit.ts)。会場では同じ Wi-Fi(同一 IP)から
+	// 多数がログインするため IP 単位で 30 回/分。namespace_id はアカウント内で共有されるので
+	// 本番とステージングで別の値にする。
+	"ratelimits": [
+		{
+			"name": "AUTH_RATE_LIMITER",
+			"namespace_id": "1001",
+			"simple": { "limit": 30, "period": 60 }
+		}
+	],
 	"d1_databases": [
 		{
 			"binding": "DB",
