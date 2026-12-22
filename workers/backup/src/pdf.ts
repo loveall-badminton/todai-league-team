@@ -9,9 +9,11 @@ export async function renderPdfFromHtml(env: Env, html: string): Promise<Uint8Ar
 	const browser = await puppeteer.launch(env.BROWSER);
 	try {
 		const page = await browser.newPage();
-		// networkidle0 + fonts.ready で Webフォント (Noto Sans JP) の読み込みを待つ。
+		// 通信が落ち着く(500ms 接続なし) + fonts.ready まで待って、Webフォント (Noto Sans JP) を読み込ませる。
 		// 待たないと日本語が中華フォント代替でレンダリングされる。
-		await page.setContent(html, { waitUntil: 'networkidle0' });
+		// @cloudflare/puppeteer v3 の setContent は networkidle0 を受け付けないので、waitForNetworkIdle で待つ。
+		await page.setContent(html, { waitUntil: 'load' });
+		await page.waitForNetworkIdle({ idleTime: 500 });
 		await page.evaluateHandle('document.fonts.ready');
 		const pdf = await page.pdf({
 			format: 'a4',
