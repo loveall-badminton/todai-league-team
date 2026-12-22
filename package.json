@@ -72,7 +72,7 @@
 		}
 	},
 	"devDependencies": {
-		"@cloudflare/vitest-plugin": "^1.13.2",
+		"@cloudflare/vitest-plugin": "~1.13.1",
 		"@cloudflare/workers-types": "^5.20261217.1",
 		"@content-collections/core": "^0.15.2",
 		"@content-collections/markdown": "^0.1.4",
