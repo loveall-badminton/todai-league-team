@@ -7,3 +7,12 @@ allowBuilds:
   lefthook: true
   sharp: true
   workerd: true
+minimumReleaseAgeExclude:
+  - '@cloudflare/vitest-plugin@1.13.2'
+  - miniflare@5.20261217.1
+# Dependabot のセキュリティアラート対応。直接の依存先が修正版をまだ取り込んでいない間接依存だけを上げる。
+overrides:
+  cross-spawn@7: ^7.1.2
+  postcss-selector-parser@6: ^6.1.6
+  postcss-selector-parser@7: ^7.1.8
+  '@esbuild-kit/core-utils>esbuild': ^0.25.12
