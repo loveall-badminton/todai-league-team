@@ -9,6 +9,7 @@
 // 両方に同じ registry と同じデータの置き場所(D1)を渡す。
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { connect } from 'node:net';
 import path from 'node:path';
 import { parseEnv } from 'node:util';
 
@@ -18,14 +19,23 @@ const LOCAL_D1_ID = '00000000-0000-4000-8000-00000000d1d1';
 // 手元の mode。cloudflare.environments.ts では本番の名前で D1 だけ LOCAL_D1_ID になる
 const MODE = 'development';
 
+// inspectorPort: wrangler が空きを探すと、同時に起動する vite 側と取り合って
+// "Address already in use" で落ちることがあるので決め打ちにする
+const LOCAL = {
+	state: '.cloudflare/state',
+	registry: '.cloudflare/registry',
+	realtimePort: 4176,
+	inspectorPort: 9236
+};
 const COMMANDS = {
-	dev: { state: '.cloudflare/state', registry: '.cloudflare/registry', realtimePort: 4176 },
-	preview: { state: '.cloudflare/state', registry: '.cloudflare/registry', realtimePort: 4176 },
+	dev: LOCAL,
+	preview: LOCAL,
 	// e2e はほかの dev サーバーと混ざらないよう、データも registry も分けて毎回消す
 	e2e: {
 		state: '.cloudflare/e2e-state',
 		registry: '.cloudflare/e2e-registry',
 		realtimePort: 4175,
+		inspectorPort: 9235,
 		reset: true
 	}
 };
@@ -140,13 +150,42 @@ start(
 		'--persist-to',
 		stateDir,
 		'--port',
-		String(options.realtimePort)
+		String(options.realtimePort),
+		'--inspector-port',
+		String(options.inspectorPort)
 	],
 	path.join(ROOT, 'workers/realtime')
 );
+
+// リアルタイム用 Worker が待ち受けを始めてから app を起動する。
+// 同時に起動すると、両方の Miniflare がポートを取り合うことがある
+await waitForPort(options.realtimePort, 120_000);
 
 if (command === 'dev') {
 	start('pnpm', ['exec', 'vite', 'dev', '--mode', MODE, ...process.argv.slice(3)], ROOT);
 } else {
 	start('pnpm', ['exec', 'vite', 'preview', '--port', '4173', '--strictPort'], ROOT);
+}
+
+/**
+ * @param {number} port
+ * @param {number} timeoutMs
+ */
+async function waitForPort(port, timeoutMs) {
+	const deadline = Date.now() + timeoutMs;
+	while (Date.now() < deadline) {
+		const open = await new Promise((resolve) => {
+			const socket = connect({ host: '127.0.0.1', port });
+			socket.once('connect', () => {
+				socket.destroy();
+				resolve(true);
+			});
+			socket.once('error', () => resolve(false));
+		});
+		if (open) return;
+		await new Promise((resolve) => setTimeout(resolve, 250));
+	}
+	console.error(`[local] The realtime Worker did not listen on port ${port} in time`);
+	stopAll();
+	process.exit(1);
 }
