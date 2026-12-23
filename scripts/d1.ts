@@ -63,8 +63,10 @@ export function openD1(target: D1Target): D1 {
 	let id: string | undefined;
 	const databaseId = () =>
 		(id ??= target.localState ? LOCAL_D1_ID : resolveRemoteId(target.databaseName));
-	const location = () =>
-		target.localState ? ['--local', '--persist-to', resolve(target.localState)] : ['--remote'];
+	const local = () =>
+		target.localState ? ['--local', '--persist-to', resolve(target.localState)] : [];
+	// wrangler d1 execute はリモートに --remote が要る。cf はリモートが既定で、--remote を受け付けない
+	const wranglerLocation = () => (target.localState ? local() : ['--remote']);
 
 	function wranglerExecute(input: string[], opts?: ExecFileSyncOptions) {
 		const dir = mkdtempSync(join(tmpdir(), 'todai-league-d1-'));
@@ -82,7 +84,18 @@ export function openD1(target: D1Target): D1 {
 			);
 			execFileSync(
 				'pnpm',
-				['exec', 'wrangler', 'd1', 'execute', 'DB', '-c', config, '--yes', ...location(), ...input],
+				[
+					'exec',
+					'wrangler',
+					'd1',
+					'execute',
+					'DB',
+					'-c',
+					config,
+					'--yes',
+					...wranglerLocation(),
+					...input
+				],
 				{ cwd: ROOT, env: ENV, stdio: 'pipe', timeout: 600_000, ...opts }
 			);
 		} finally {
@@ -106,7 +119,7 @@ export function openD1(target: D1Target): D1 {
 			wranglerExecute(['--file', resolve(file)], opts);
 		},
 		migrate(opts) {
-			const args = ['d1', 'migrations', 'apply', databaseId(), ...location(), '--dir', 'drizzle'];
+			const args = ['d1', 'migrations', 'apply', databaseId(), ...local(), '--dir', 'drizzle'];
 			// 手元の D1 は development の設定(cloudflare.environments.ts)で LOCAL_D1_ID を指す
 			if (target.localState) args.push('--mode', 'development');
 			cf(args, { stdio: 'inherit', ...opts });

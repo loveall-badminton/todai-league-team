@@ -195,7 +195,8 @@ export async function ensureDatabase(deps, databaseName, { provision }) {
 export async function applyMigrations(deps, databaseId) {
 	console.log('Applying D1 migrations...');
 	const result = await deps.cf(
-		['d1', 'migrations', 'apply', databaseId, '--remote', '--dir', 'drizzle'],
+		// cf はリモートの D1 が既定(--remote という引数はない)
+		['d1', 'migrations', 'apply', databaseId, '--dir', 'drizzle'],
 		// 確認のプロンプトを出さない
 		{ env: { CI: 'true' } }
 	);
