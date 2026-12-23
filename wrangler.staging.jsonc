@@ -3,11 +3,13 @@
 	"name": "todai-league-staging",
 	"compatibility_date": "2026-06-03",
 	"compatibility_flags": ["nodejs_als", "nodejs_compat"],
+	// カスタムエントリ（src/worker.ts）が PartyServer の routePartykitRequest で
+	// DO へのルーティングを横取りし、それ以外を SvelteKit ワーカーへフォールバックする。
+	// adapter が生成する SvelteKit ワーカーは alias 経由で読み込む（ビルドの書き出し先は
+	// wrangler.adapter.jsonc 側で指定）。
 	"main": "src/worker.ts",
 	"alias": {
-		"sveltekit-worker": "./.svelte-kit/cloudflare/_worker.js",
-		"$app/server": "./.svelte-kit/output/server/chunks/server.js",
-		"$lib": "./src/lib"
+		"sveltekit-worker": "./.svelte-kit/cloudflare/_worker.js"
 	},
 	"assets": {
 		"binding": "ASSETS",
@@ -38,7 +40,7 @@
 		{
 			"binding": "DB",
 			"database_name": "todai-league-staging",
-			"database_id": "7deaf164-bd24-4d18-bae2-52d548ef07ac",
+			"database_id": "2567dcc1-fb46-4269-90b5-04e5605d3c25",
 			"migrations_dir": "drizzle"
 		}
 	],

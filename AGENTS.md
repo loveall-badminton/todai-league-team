@@ -11,6 +11,7 @@ pnpm build                        # gen:check + vite build (production)
 pnpm run deploy                       # build + wrangler deploy (CLI/bootstrap route)
 pnpm run deploy:workers-builds        # Deploy-command-only path for Cloudflare Workers Builds (existing env only)
 pnpm run deploy:button                # Cloudflare Deploy Button initial deploy (isolated environment, browser-only)
+pnpm run deploy:staging               # build + migrate + deploy the staging Worker (wrangler.staging.jsonc)
 
 pnpm check            # svelte-check (runs gen first)
 pnpm lint             # prettier --check + eslint (run format first to fix)
@@ -159,6 +160,14 @@ Coverage thresholds: 90% statements, 80% branches, 90% functions, 90% lines. Sch
 ## Environment
 
 `.env` (see `.env.example`) provides `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_DATABASE_ID` / `CLOUDFLARE_D1_TOKEN` for `drizzle-kit` operations (push, generate, migrate, studio). `BETTER_AUTH_SECRET` is generated automatically on first CLI deploy (`pnpm run deploy` or `pnpm run deploy:button` when Workers Builds has permission); for local development put it in `.dev.vars`. For routine Workers Builds deployments, set `BETTER_AUTH_SECRET` once via the Cloudflare dashboard and never commit or regenerate it per build.
+
+## Staging
+
+`todai-league-staging` (https://todai-league-staging.qwg2pfmvzk.workers.dev, D1 `todai-league-staging`) is the development environment. The production Worker holds a finished tournament, so try changes on staging first. `wrangler.staging.jsonc` must stay identical to `wrangler.jsonc` except for the Worker name, the D1 database and the rate-limit `namespace_id`.
+
+- Deploy: `pnpm run deploy:staging`.
+- Seed (wipes and re-creates tournament data): the seed signs accounts up through the public sign-up API, so open it only for the run. `wrangler secret put ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc` (value `true`), then `set -a; . ./.staging-secrets.local; set +a; pnpm db:seed:staging`, then `echo y | wrangler secret delete ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc`.
+- Remote seeds require `SEED_ADMIN_PASSWORD` / `SEED_TEAM_PASSWORD` / `SEED_PARTICIPANT_PASSWORD`, because the URL is public. The staging values are in `.staging-secrets.local` (gitignored). Never print or commit them.
 
 ## Tailwind v4
 
