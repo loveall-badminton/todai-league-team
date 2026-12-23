@@ -8,26 +8,27 @@
 	import Card from '#lib/components/ui/Card.svelte';
 	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { ArrowRight } from '@lucide/svelte';
-	import { PatchCollection } from '#lib/optimistic/index.ts';
+	import { LiveCollection } from '#lib/live/index.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import { cn } from '#lib/utils/cn.ts';
 
 	const scheduleQuery = getSchedulePageData();
 	let myTeamId = $derived(page.data.authProfile?.teamId ?? null);
-	const schedulePatches = new PatchCollection({
+	// 対戦の行。リアルタイムで届いた対戦を updatedAt を版にして重ねる
+	const scheduleTies = new LiveCollection({
 		getServerItems: () => scheduleQuery.current ?? [],
-		getId: (tie) => tie.id
+		getId: (tie) => tie.id,
+		getVersion: (tie) => (tie.updatedAt ? Date.parse(tie.updatedAt) || 0 : 0)
 	});
-	let scheduleRows = $derived(schedulePatches.items);
+	let scheduleRows = $derived(scheduleTies.items);
 	let schedule = $derived({ current: scheduleQuery.current ? scheduleRows : null });
 
 	let playingTies = $derived(scheduleRows.filter((t) => t.status === 'playing'));
 	let playingCount = $derived(playingTies.length);
 
 	async function refreshSchedule() {
-		const snapshot = schedulePatches.snapshot();
 		await scheduleQuery.refresh();
-		schedulePatches.invalidateStale(snapshot);
+		scheduleTies.prune();
 	}
 
 	function applyScheduleUpdate(
@@ -37,13 +38,7 @@
 		if (!update.topics.includes('schedule')) return 'ignore';
 		const ties = update.data?.schedule?.ties;
 		if (!ties?.length) return 'refresh';
-		for (const tie of ties) {
-			const patch = schedulePatches.get(tie.id);
-			const base = scheduleQuery.current?.find((row) => row.id === tie.id);
-			const updatedAt = patch?.updatedAt ?? base?.updatedAt;
-			if (updatedAt && Date.parse(tie.updatedAt) < Date.parse(updatedAt)) continue;
-			schedulePatches.apply(tie.id, tie);
-		}
+		for (const tie of ties) scheduleTies.apply(tie.id, tie);
 		return 'applied';
 	}
 </script>

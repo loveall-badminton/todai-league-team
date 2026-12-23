@@ -32,7 +32,7 @@
 	import TieRubberActionCells from './TieRubberActionCells.svelte';
 	import TieRubberList from '#lib/components/TieRubberList.svelte';
 	import TieNotifyPanel from '#lib/components/TieNotifyPanel.svelte';
-	import { PatchCollection } from '#lib/optimistic/index.ts';
+	import { LiveCollection } from '#lib/live/index.ts';
 	import { createRealtimeQueryFlow } from '#lib/realtime/queryFlow.ts';
 	import { hasScoreUpdate } from '#lib/realtime/channels.ts';
 	import { buildRubberScorePatch } from '#lib/realtime/scorePatch.ts';
@@ -74,15 +74,15 @@
 		return [item?.player1Id, item?.player2Id].filter((id): id is string => !!id);
 	};
 
-	const liveScorePatches = new PatchCollection({
+	// 種目の得点。リアルタイムで届いた試合状態を lastSeqNo つきで重ねる
+	const liveRubbers = new LiveCollection({
 		getServerItems: () => adminData.liveRubbers,
-		getId: (r) => r.matchId ?? r.id
+		getId: (r) => r.matchId ?? r.id,
+		getVersion: (r) => r.lastSeqNo
 	});
 
 	function toRubberRow(rubber: (typeof rubbers)[number]): RubberRow {
-		const liveBase = adminData.liveRubbers.find((r) => r.id === rubber.id);
-		const patch = rubber.matchId ? liveScorePatches.get(rubber.matchId) : undefined;
-		const live = liveBase && patch ? { ...liveBase, ...patch } : liveBase;
+		const live = liveRubbers.items.find((r) => r.id === rubber.id);
 		const status = live?.status ?? rubber.status;
 		const statusSrc = live?.matchStatus ?? status;
 		return {
@@ -94,7 +94,7 @@
 			refereeName: rubber.refereeName,
 			winnerConfirmedAt: rubber.winnerConfirmedAt,
 			winnerConfirmedBySide: rubber.winnerConfirmedBySide,
-			winnerSide: patch?.winnerSide ?? rubber.winnerSide,
+			winnerSide: live?.winnerSide ?? rubber.winnerSide,
 			playersA: lineupPlayers(rubber.code, 'A').map(playerName),
 			playersB: lineupPlayers(rubber.code, 'B').map(playerName),
 			loserLabel: statusSrc === 'forfeited' ? '棄権' : statusSrc === 'retired' ? 'リタイア' : null,
@@ -123,9 +123,8 @@
 	let editing = $state(false);
 
 	async function refreshAdminPage() {
-		const snapshot = liveScorePatches.snapshot();
 		await tieAdminQuery.refresh();
-		liveScorePatches.invalidateStale(snapshot);
+		liveRubbers.prune();
 	}
 
 	async function run(fn: () => Promise<void>) {
@@ -142,14 +141,7 @@
 		applyUpdate: (update) => {
 			if (update.topics.includes('score') && hasScoreUpdate(update.data)) {
 				const state = update.data.score.state;
-				const rubber = rubbers.find((rubber) => rubber.matchId === state.matchId);
-				if (!rubber) return 'ignore';
-				const liveBase = adminData.liveRubbers.find((r) => r.id === rubber.id);
-				const currentSeqNo =
-					liveScorePatches.get(state.matchId)?.lastSeqNo ?? liveBase?.lastSeqNo ?? 0;
-				if (state.lastSeqNo < currentSeqNo) return 'ignore';
-				liveScorePatches.apply(state.matchId, buildRubberScorePatch(state));
-				return 'applied';
+				return liveRubbers.apply(state.matchId, buildRubberScorePatch(state));
 			}
 			const matchIds = rubbers.map((rubber) => rubber.matchId).filter((id): id is string => !!id);
 			return shouldRefreshTieHeaderData(update, tie.id) ||

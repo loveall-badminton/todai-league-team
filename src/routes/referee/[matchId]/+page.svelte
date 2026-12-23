@@ -12,7 +12,7 @@
 	} from '#lib/realtime/channels.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import { applyRefereeScorePayload, type RefereeLiveView } from './refereeRealtime';
-	import { OptimisticOverlay } from '#lib/optimistic/index.ts';
+	import { LiveValue } from '#lib/live/index.ts';
 	import { cn } from '#lib/utils/cn.ts';
 	import { refreshAll } from '$app/navigation';
 	import { onMount } from 'svelte';
@@ -37,19 +37,20 @@
 
 	let { data }: PageProps = $props();
 
-	const scoreOverlay = new OptimisticOverlay({
-		getServerData: (): RefereeLiveView => ({ state: data.state, events: data.events }),
+	// 試合状態とイベント。リアルタイムや操作の結果で届いた得点を lastSeqNo つきで重ねる
+	const scoreView = new LiveValue({
+		getServerValue: (): RefereeLiveView => ({ state: data.state, events: data.events }),
+		getVersion: (view) => view.state.lastSeqNo,
 		apply: (payload: LiveTopicPayloadMap['score'], current) =>
-			applyRefereeScorePayload(payload, current),
-		isNewer: (overlay, server) => overlay.state.lastSeqNo > server.state.lastSeqNo
+			applyRefereeScorePayload(payload, current)
 	});
 
-	let matchState = $derived(scoreOverlay.data.state);
-	let matchEvents = $derived(scoreOverlay.data.events);
+	let matchState = $derived(scoreView.value.state);
+	let matchEvents = $derived(scoreView.value.events);
 
 	function applyRealtimeUpdate(update: RealtimeUpdate<'score'>): 'applied' | 'refresh' | 'ignore' {
 		if (update.source === 'poll' || !hasScoreUpdate(update.data)) return 'refresh';
-		return scoreOverlay.apply(update.data.score);
+		return scoreView.apply(update.data.score);
 	}
 
 	type ScoreActionResult = {
@@ -67,7 +68,7 @@
 				if (result.conflict) await refreshAll();
 				return;
 			}
-			if (result.scorePayload && scoreOverlay.apply(result.scorePayload) === 'refresh') {
+			if (result.scorePayload && scoreView.apply(result.scorePayload) === 'refresh') {
 				await refreshAll();
 			}
 		} catch (err) {
@@ -85,7 +86,7 @@
 			if ('conflict' in result && result.conflict) await refreshAll();
 			return;
 		}
-		if (hasScorePayload(result) && scoreOverlay.apply(result.scorePayload) === 'refresh') {
+		if (hasScorePayload(result) && scoreView.apply(result.scorePayload) === 'refresh') {
 			await refreshAll();
 		}
 	}
