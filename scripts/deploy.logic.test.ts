@@ -1,475 +1,298 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { provisionD1, runDeploy, TARGETS } from './deploy.mjs';
+import { cloudflareEnvironment } from '../cloudflare.environments.ts';
+import {
+	AUTH_SECRET,
+	CI_WORKER_OVERRIDES,
+	TARGETS,
+	appWorkerName,
+	findDatabaseId,
+	parseArgs,
+	parseCfJson,
+	runDeploy
+} from './deploy.mjs';
 
-const STAGING_CONFIG_PATH = TARGETS.staging.config;
-const PROD_CONFIG_PATH = TARGETS.prod.config;
+type CfResult = { ok: boolean; code: number; stdout: string; stderr: string };
+type CfCall = { args: string[]; options?: { cwd?: string; env?: object; unset?: string[] } };
 
-const STAGING_DATABASE_NAME = TARGETS.staging.databaseName;
-const PROD_DATABASE_NAME = TARGETS.prod.databaseName;
+const ok = (stdout: unknown = ''): CfResult => ({
+	ok: true,
+	code: 0,
+	stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout),
+	stderr: ''
+});
+const failed = (stdout: unknown = ''): CfResult => ({
+	ok: false,
+	code: 1,
+	stdout: typeof stdout === 'string' ? stdout : JSON.stringify(stdout),
+	stderr: ''
+});
 
-const STAGING_BASE_CONFIG = `{
-	// staging D1 binding (database_id populated by scripts/deploy.mjs)
-	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "todai-league-staging",
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "${STAGING_DATABASE_NAME}",
-			"migrations_dir": "drizzle"
-		}
-	]
-}
-`;
+const MISSING_WORKER = {
+	error: {
+		kind: 'api',
+		status: 404,
+		errors: [{ code: 10007, message: 'This Worker does not exist on your account.' }]
+	}
+};
 
-const STAGING_WITH_ID_CONFIG = `{
-	"$schema": "./node_modules/wrangler/config-schema.json",
-	"name": "todai-league-staging",
-	"d1_databases": [
-		{
-			"binding": "DB",
-			"database_name": "${STAGING_DATABASE_NAME}",
-			"database_id": "11111111-1111-1111-1111-111111111111",
-			"migrations_dir": "drizzle"
-		}
-	]
-}
-`;
-
-function buildProvisionDeps(overrides: {
-	configText: string;
-	configPath?: string;
-	listStdout?: string;
-	listOk?: boolean;
-	createOk?: boolean;
-	createStdout?: string;
-	infoStdout?: string;
-	infoOk?: boolean;
-}) {
-	const run = vi.fn(async (_command: string, args: string[]) => {
-		if (args[3] === 'list' && args[4] === '--json') {
-			return {
-				ok: overrides.listOk ?? true,
-				code: overrides.listOk === false ? 1 : 0,
-				stdout: overrides.listStdout ?? '[]',
-				stderr: ''
-			};
-		}
-		if (args[3] === 'create') {
-			return {
-				ok: overrides.createOk ?? true,
-				code: overrides.createOk === false ? 1 : 0,
-				stdout: overrides.createStdout ?? '',
-				stderr: ''
-			};
-		}
-		if (args[3] === 'info' && args[5] === '--json') {
-			return {
-				ok: overrides.infoOk ?? true,
-				code: overrides.infoOk === false ? 1 : 0,
-				stdout: overrides.infoStdout ?? '{}',
-				stderr: ''
-			};
-		}
-		return { ok: false, code: 1, stdout: '', stderr: 'unexpected args' };
+/**
+ * cf の呼び出しを記録する偽物。引数の先頭 2 語(d1 list など)で返す結果を決める
+ */
+function buildDeps(responses: Record<string, CfResult> = {}) {
+	const calls: CfCall[] = [];
+	const defaults: Record<string, CfResult> = {
+		'd1 list': ok([{ name: 'todai-league', uuid: 'existing-prod-id' }]),
+		'd1 create': ok({ uuid: 'new-id', name: 'todai-league' }),
+		'd1 migrations': ok('migrated'),
+		deploy: ok('deployed'),
+		'workers secrets': ok([{ name: AUTH_SECRET, type: 'secret_text' }])
+	};
+	const cf = vi.fn(async (args: string[], options?: CfCall['options']) => {
+		calls.push({ args, options });
+		const two = args.slice(0, 2).join(' ');
+		return responses[two] ?? defaults[two] ?? responses[args[0]] ?? defaults[args[0]] ?? ok();
 	});
-
-	const configPath = overrides.configPath ?? STAGING_CONFIG_PATH;
-	const readFile = vi.fn(async (path: string) => {
-		if (path === configPath) return overrides.configText;
-		throw new Error(`unexpected readFile path: ${path}`);
-	});
-
-	const writeConfigAtomically = vi.fn(async () => undefined);
-
-	return { run, readFile, writeConfigAtomically, configPath };
+	const secretFiles: Record<string, string>[] = [];
+	const deps = {
+		cf,
+		runPreflight: vi.fn(async () => {}),
+		runBuild: vi.fn(async () => {}),
+		generateAuthSecret: vi.fn(() => 'generated-secret'),
+		withSecretsFile: vi.fn(
+			async (secrets: Record<string, string>, fn: (file: string) => Promise<void>) => {
+				secretFiles.push(secrets);
+				return fn('/tmp/secrets.json');
+			}
+		)
+	};
+	return { deps, calls, secretFiles };
 }
 
-describe('provisionD1', () => {
-	let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-	let consoleWarnSpy: ReturnType<typeof vi.spyOn>;
+const commands = (calls: CfCall[]) => calls.map((call) => call.args.join(' '));
 
-	beforeEach(() => {
-		consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-		consoleWarnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+beforeEach(() => {
+	vi.spyOn(console, 'log').mockImplementation(() => {});
+	vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+describe('TARGETS', () => {
+	test.each([
+		['prod', 'production'],
+		['staging', 'staging']
+	] as const)('%s matches cloudflare.environments.ts', (target, mode) => {
+		const environment = cloudflareEnvironment(mode);
+		expect(TARGETS[target]).toEqual({
+			mode,
+			appWorker: environment.appWorker,
+			realtimeWorker: environment.realtimeWorker,
+			databaseName: environment.d1.name
+		});
+	});
+});
+
+describe('parseArgs', () => {
+	test('defaults to the production CLI flow', () => {
+		expect(parseArgs([])).toEqual({ target: 'prod', flow: 'cli' });
 	});
 
-	test('skips list/create/write when database_id is already configured', async () => {
-		const deps = buildProvisionDeps({
-			configText: STAGING_WITH_ID_CONFIG,
-			configPath: STAGING_CONFIG_PATH
-		});
-
-		const result = await provisionD1('staging', deps);
-
-		expect(result).toEqual({
-			created: false,
-			databaseId: '11111111-1111-1111-1111-111111111111'
-		});
-		expect(deps.readFile).toHaveBeenCalledTimes(1);
-		expect(deps.readFile).toHaveBeenCalledWith(STAGING_CONFIG_PATH, 'utf8');
-		expect(deps.run).not.toHaveBeenCalled();
-		expect(deps.writeConfigAtomically).not.toHaveBeenCalled();
+	test('reads --target in both forms', () => {
+		expect(parseArgs(['--target', 'staging'])).toEqual({ target: 'staging', flow: 'cli' });
+		expect(parseArgs(['--target=staging'])).toEqual({ target: 'staging', flow: 'cli' });
 	});
 
-	test('throws recovery error when database_id is missing but remote D1 already exists', async () => {
-		const existingId = '22222222-2222-2222-2222-222222222222';
-		const deps = buildProvisionDeps({
-			configText: STAGING_BASE_CONFIG,
-			configPath: STAGING_CONFIG_PATH,
-			listStdout: JSON.stringify([{ name: STAGING_DATABASE_NAME, uuid: existingId }])
-		});
-
-		await expect(provisionD1('staging', deps)).rejects.toThrow(
-			/D1 database "todai-league-staging" already exists \(uuid: 22222222-2222-2222-2222-222222222222\) but database_id is missing from wrangler\.staging\.jsonc/
-		);
-
-		expect(deps.run).toHaveBeenCalledTimes(1);
-		expect(deps.run).toHaveBeenCalledWith('pnpm', ['exec', 'wrangler', 'd1', 'list', '--json']);
-		expect(deps.writeConfigAtomically).not.toHaveBeenCalled();
-
-		expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('Config lacks database_id'));
-		expect(consoleWarnSpy).not.toHaveBeenCalled();
+	test('reads the Workers Builds and button flows', () => {
+		expect(parseArgs(['--workers-builds'])).toEqual({ target: 'prod', flow: 'workers-builds' });
+		expect(parseArgs(['--button'])).toEqual({ target: 'prod', flow: 'button' });
 	});
 
-	test('lists, creates, fetches info and writes staging config when remote D1 is absent', async () => {
-		const newId = '33333333-3333-3333-3333-333333333333';
-		const deps = buildProvisionDeps({
-			configText: STAGING_BASE_CONFIG,
-			configPath: STAGING_CONFIG_PATH,
-			listStdout: '[]',
-			createOk: true,
-			createStdout: `✅ Successfully created DB '${STAGING_DATABASE_NAME}'`,
-			infoStdout: JSON.stringify({ uuid: newId })
+	test('rejects unknown targets, unknown arguments and staging in CI flows', () => {
+		expect(() => parseArgs(['--target', 'dev'])).toThrow('Unknown target');
+		expect(() => parseArgs(['--target', 'toString'])).toThrow('Unknown target');
+		expect(() => parseArgs(['--target'])).toThrow('Missing value');
+		expect(() => parseArgs(['--force'])).toThrow('Unknown argument');
+		expect(() => parseArgs(['--button', '--target', 'staging'])).toThrow('production config');
+	});
+
+	test('reads --migrate-only with a target', () => {
+		expect(parseArgs(['--migrate-only', '--target', 'staging'])).toEqual({
+			target: 'staging',
+			flow: 'migrate'
 		});
+	});
 
-		const result = await provisionD1('staging', deps);
+	test('returns help', () => {
+		expect(parseArgs(['--help'])).toEqual({ help: true });
+	});
+});
 
-		expect(result).toEqual({ created: true, databaseId: newId });
-
-		const calls = deps.run.mock.calls.map((c) => c[1] as string[]);
-		expect(calls).toEqual([
-			['exec', 'wrangler', 'd1', 'list', '--json'],
-			['exec', 'wrangler', 'd1', 'create', STAGING_DATABASE_NAME],
-			['exec', 'wrangler', 'd1', 'info', STAGING_DATABASE_NAME, '--json']
+describe('parseCfJson', () => {
+	test('reads JSON from stdout, skipping leading noise', () => {
+		expect(parseCfJson({ stdout: 'npm warn something\n[{"name":"a"}]', stderr: '' })).toEqual([
+			{ name: 'a' }
 		]);
+	});
 
-		expect(deps.writeConfigAtomically).toHaveBeenCalledTimes(1);
-		const [writtenPath, writtenContent] = deps.writeConfigAtomically.mock.calls[0] as [
-			string,
-			string
+	test('falls back to stderr', () => {
+		expect(parseCfJson({ stdout: '', stderr: '{"error":{"status":404}}' })).toEqual({
+			error: { status: 404 }
+		});
+	});
+
+	test('returns undefined when nothing parses', () => {
+		expect(parseCfJson({ stdout: 'plain text', stderr: '' })).toBeUndefined();
+	});
+});
+
+describe('findDatabaseId', () => {
+	test('matches the exact name only', () => {
+		const list = [
+			{ name: 'todai-league-staging', uuid: 'staging' },
+			{ name: 'todai-league', uuid: 'prod' }
 		];
-		expect(writtenPath).toBe(STAGING_CONFIG_PATH);
-		expect(writtenContent).toContain(`"database_id": "${newId}"`);
-		expect(writtenContent).toContain(`"database_name": "${STAGING_DATABASE_NAME}"`);
-
-		const parsed = JSON.parse(writtenContent.replace(/\/\/[^\n]*/g, ''));
-		expect(parsed.d1_databases[0]).toMatchObject({
-			binding: 'DB',
-			database_name: STAGING_DATABASE_NAME,
-			database_id: newId
-		});
-
-		expect(consoleWarnSpy).toHaveBeenCalledWith(expect.stringContaining('[BOOTSTRAP]'));
-	});
-
-	test('does not read, mutate or write the prod config fixture when targeting staging', async () => {
-		const newId = '44444444-4444-4444-4444-444444444444';
-		const deps = buildProvisionDeps({
-			configText: STAGING_BASE_CONFIG,
-			configPath: STAGING_CONFIG_PATH,
-			listStdout: '[]',
-			infoStdout: JSON.stringify({ uuid: newId })
-		});
-
-		await provisionD1('staging', deps);
-
-		const readPaths = deps.readFile.mock.calls.map((c) => c[0] as string);
-		expect(readPaths).toEqual([STAGING_CONFIG_PATH]);
-		expect(readPaths).not.toContain(PROD_CONFIG_PATH);
-
-		const writePaths = deps.writeConfigAtomically.mock.calls.map((c) => c[0] as string);
-		expect(writePaths).toEqual([STAGING_CONFIG_PATH]);
-		expect(writePaths).not.toContain(PROD_CONFIG_PATH);
-
-		const writtenContent = deps.writeConfigAtomically.mock.calls[0]?.[1] as string;
-		expect(writtenContent).not.toContain(`"database_name": "${PROD_DATABASE_NAME}"`);
+		expect(findDatabaseId(list, 'todai-league')).toBe('prod');
+		expect(findDatabaseId({ result: list }, 'todai-league-staging')).toBe('staging');
+		expect(findDatabaseId(list, 'other')).toBeUndefined();
+		expect(findDatabaseId(undefined, 'todai-league')).toBeUndefined();
 	});
 });
 
-type RunResult = { ok: boolean; stdout: string; stderr: string; code: number };
-
-function buildDeployDeps(overrides?: {
-	secretResult?: RunResult;
-	migrationResult?: RunResult;
-	deployResult?: RunResult | RunResult[];
-	provisionResult?: { created: boolean; databaseId: string };
-}) {
-	const calls: Array<{ name: string; args: unknown[] }> = [];
-
-	const runPreflight = vi.fn(async (target: string) => {
-		calls.push({ name: 'runPreflight', args: [target] });
-		return undefined;
-	});
-	const runBuild = vi.fn(async () => {
-		calls.push({ name: 'runBuild', args: [] });
-		return undefined;
-	});
-	const provisionD1Fn = vi.fn(async (target: string) => {
-		calls.push({ name: 'provisionD1', args: [target] });
-		return (
-			overrides?.provisionResult ?? {
-				created: false,
-				databaseId: '99999999-9999-9999-9999-999999999999'
-			}
-		);
-	});
-	const applyMigrations = vi.fn(async (databaseName: string, config: string) => {
-		calls.push({ name: 'applyMigrations', args: [databaseName, config] });
-		return (
-			overrides?.migrationResult ?? {
-				ok: true,
-				stdout: '',
-				stderr: '',
-				code: 0
-			}
-		);
+describe('appWorkerName', () => {
+	test('uses the connected Worker in Workers Builds', () => {
+		const env = { WRANGLER_CI_OVERRIDE_NAME: 'my-league' };
+		expect(appWorkerName('prod', 'button', env)).toBe('my-league');
+		expect(appWorkerName('prod', 'workers-builds', env)).toBe('my-league');
 	});
 
-	const deployResults = Array.isArray(overrides?.deployResult)
-		? overrides.deployResult
-		: overrides?.deployResult
-			? [overrides.deployResult]
-			: [];
-	const deployRealtimeWorker = vi.fn(async (config: string) => {
-		calls.push({ name: 'deployRealtimeWorker', args: [config] });
-		return { ok: true, stdout: '', stderr: '', code: 0 };
-	});
-	let deployIndex = 0;
-	const deployWorker = vi.fn(async (config: string) => {
-		calls.push({ name: 'deployWorker', args: [config] });
-		return deployResults[deployIndex++] ?? { ok: true, stdout: '', stderr: '', code: 0 };
-	});
-
-	const ensureSecrets = vi.fn(async (config: string) => {
-		calls.push({ name: 'ensureSecrets', args: [config] });
-		return (
-			overrides?.secretResult ?? {
-				ok: true,
-				created: new Set<string>(),
-				stdout: 'BETTER_AUTH_SECRET already exists',
-				stderr: '',
-				code: 0
-			}
-		);
-	});
-	const secretWasCreated = vi.fn((result: { created?: Set<string> }) => {
-		return result.created instanceof Set && result.created.size > 0;
-	});
-
-	return {
-		deps: {
-			runPreflight,
-			runBuild,
-			provisionD1: provisionD1Fn,
-			applyMigrations,
-			deployRealtimeWorker,
-			deployWorker,
-			ensureSecrets,
-			secretWasCreated
-		},
-		spies: {
-			runPreflight,
-			runBuild,
-			provisionD1: provisionD1Fn,
-			applyMigrations,
-			deployRealtimeWorker,
-			deployWorker,
-			ensureSecrets,
-			secretWasCreated
-		},
-		calls
-	};
-}
-
-describe('runDeploy ordering', () => {
-	let consoleLogSpy: ReturnType<typeof vi.spyOn>;
-
-	beforeEach(() => {
-		consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-	});
-
-	test('runs target-aware preflight before build, provision, migrate, deploy and secrets', async () => {
-		const { deps, calls, spies } = buildDeployDeps();
-
-		await runDeploy('staging', deps);
-
-		expect(calls.map((c) => c.name)).toEqual([
-			'runPreflight',
-			'runBuild',
-			'provisionD1',
-			'applyMigrations',
-			'deployRealtimeWorker',
-			'deployWorker',
-			'ensureSecrets'
-		]);
-
-		expect(spies.runPreflight).toHaveBeenCalledTimes(1);
-		expect(spies.runPreflight).toHaveBeenCalledWith('staging');
-		expect(spies.runBuild).toHaveBeenCalledTimes(1);
-		expect(spies.provisionD1).toHaveBeenCalledWith('staging');
-		expect(spies.applyMigrations).toHaveBeenCalledWith(
-			TARGETS.staging.databaseName,
-			TARGETS.staging.config
-		);
-		expect(spies.deployRealtimeWorker).toHaveBeenCalledWith(TARGETS.staging.realtimeConfig);
-		expect(spies.deployWorker).toHaveBeenCalledTimes(1);
-		expect(spies.deployWorker).toHaveBeenCalledWith(TARGETS.staging.config);
-		expect(spies.ensureSecrets).toHaveBeenCalledWith(TARGETS.staging.config);
-	});
-
-	test('does not perform a final deploy when no new secret was created', async () => {
-		const { deps, spies } = buildDeployDeps({
-			secretResult: {
-				ok: true,
-				stdout: 'BETTER_AUTH_SECRET already exists',
-				stderr: '',
-				code: 0
-			}
-		});
-
-		await runDeploy('prod', deps);
-
-		expect(spies.runPreflight).toHaveBeenCalledWith('prod');
-		expect(spies.deployWorker).toHaveBeenCalledTimes(1);
-		expect(spies.secretWasCreated).toHaveBeenCalledTimes(1);
-		expect(consoleLogSpy).toHaveBeenCalledWith(
-			expect.stringContaining('No new secrets created; skipping final redeploy.')
-		);
+	test('ignores the override on a developer machine', () => {
+		expect(appWorkerName('prod', 'cli', { WRANGLER_CI_OVERRIDE_NAME: 'x' })).toBe('todai-league');
+		expect(appWorkerName('staging', 'cli', {})).toBe('todai-league-staging');
 	});
 });
 
-describe('runDeploy failure handling and final redeploy', () => {
-	beforeEach(() => {
-		vi.spyOn(console, 'log').mockImplementation(() => undefined);
+describe('runDeploy', () => {
+	test('CLI: builds, migrates, then deploys realtime before the app', async () => {
+		const { deps, calls } = buildDeps();
+		await runDeploy({ target: 'prod', flow: 'cli' }, deps, {});
+
+		expect(deps.runPreflight).toHaveBeenCalledWith('prod');
+		expect(deps.runBuild).toHaveBeenCalledWith('production');
+		expect(commands(calls)).toEqual([
+			'd1 list --name todai-league',
+			'd1 migrations apply existing-prod-id --remote --dir drizzle',
+			'deploy --mode production',
+			'workers secrets list --worker todai-league',
+			'deploy --prebuilt'
+		]);
+		expect(calls[1].options?.env).toEqual({ CI: 'true' });
 	});
 
-	test('performs a second final deploy in order when a new secret was created', async () => {
-		const { deps, calls, spies } = buildDeployDeps({
-			secretResult: {
-				ok: true,
-				created: new Set(['BETTER_AUTH_SECRET']),
-				stdout: 'BETTER_AUTH_SECRET created',
-				stderr: '',
-				code: 0
-			}
+	test('realtime deploy runs in its own directory without the Workers Builds name override', async () => {
+		const { deps, calls } = buildDeps();
+		await runDeploy({ target: 'staging', flow: 'cli' }, deps, {});
+
+		const realtime = calls.find((call) => call.args.join(' ') === 'deploy --mode staging');
+		expect(realtime?.options?.cwd).toMatch(/workers\/realtime$/);
+		expect(realtime?.options?.unset).toEqual(CI_WORKER_OVERRIDES);
+		expect(CI_WORKER_OVERRIDES).toContain('WRANGLER_CI_OVERRIDE_NAME');
+	});
+
+	test('creates a missing database when provisioning is allowed', async () => {
+		const { deps, calls } = buildDeps({ 'd1 list': ok([]) });
+		await runDeploy({ target: 'prod', flow: 'button' }, deps, {});
+
+		expect(commands(calls).slice(0, 3)).toEqual([
+			'd1 list --name todai-league',
+			'd1 create --name todai-league',
+			'd1 migrations apply new-id --remote --dir drizzle'
+		]);
+		expect(deps.runBuild).not.toHaveBeenCalled();
+		expect(deps.runPreflight).not.toHaveBeenCalled();
+	});
+
+	test('Workers Builds never creates a database', async () => {
+		const { deps, calls } = buildDeps({ 'd1 list': ok([]) });
+		await expect(runDeploy({ target: 'prod', flow: 'workers-builds' }, deps, {})).rejects.toThrow(
+			'was not found'
+		);
+		expect(commands(calls)).toEqual(['d1 list --name todai-league']);
+	});
+
+	test('creates BETTER_AUTH_SECRET together with the first app deploy', async () => {
+		const { deps, calls, secretFiles } = buildDeps({ 'workers secrets': failed(MISSING_WORKER) });
+		await runDeploy({ target: 'prod', flow: 'button' }, deps, {
+			WRANGLER_CI_OVERRIDE_NAME: 'my-league'
 		});
 
-		await runDeploy('staging', deps);
-
-		expect(calls.map((c) => c.name)).toEqual([
-			'runPreflight',
-			'runBuild',
-			'provisionD1',
-			'applyMigrations',
-			'deployRealtimeWorker',
-			'deployWorker',
-			'ensureSecrets',
-			'deployWorker'
+		expect(commands(calls).slice(-2)).toEqual([
+			'workers secrets list --worker my-league',
+			'deploy --prebuilt --secrets-file /tmp/secrets.json'
 		]);
-		expect(spies.deployWorker).toHaveBeenCalledTimes(2);
-		expect(spies.deployWorker).toHaveBeenNthCalledWith(1, TARGETS.staging.config);
-		expect(spies.deployWorker).toHaveBeenNthCalledWith(2, TARGETS.staging.config);
-		expect(spies.ensureSecrets).toHaveBeenCalledTimes(1);
-		expect(spies.ensureSecrets).toHaveBeenCalledWith(TARGETS.staging.config);
-		expect(spies.secretWasCreated).toHaveBeenCalledTimes(1);
+		expect(secretFiles).toEqual([{ [AUTH_SECRET]: 'generated-secret' }]);
 	});
 
-	const failureResult = { ok: false, stdout: '', stderr: 'failure', code: 1 };
+	test('keeps an existing BETTER_AUTH_SECRET', async () => {
+		const { deps, secretFiles } = buildDeps();
+		await runDeploy({ target: 'prod', flow: 'button' }, deps, {});
+		expect(secretFiles).toEqual([]);
+		expect(deps.generateAuthSecret).not.toHaveBeenCalled();
+	});
 
-	type FailureCase = {
-		name: string;
-		overrides: Parameters<typeof buildDeployDeps>[0];
-		expectedError: RegExp;
-		expectedCalls: string[];
-		expectedDeployCalls: number;
-		expectedEnsureSecretsCalls: number;
-	};
+	test('Workers Builds stops before the app deploy when the secret is missing', async () => {
+		const { deps, calls } = buildDeps({ 'workers secrets': ok([]) });
+		await expect(runDeploy({ target: 'prod', flow: 'workers-builds' }, deps, {})).rejects.toThrow(
+			`${AUTH_SECRET} is not set`
+		);
+		expect(commands(calls)).not.toContain('deploy --prebuilt');
+	});
 
-	const failureCases: FailureCase[] = [
-		{
-			name: 'migration failure rejects and never deploys or ensures secrets',
-			overrides: { migrationResult: failureResult },
-			expectedError: /Migration failed/,
-			expectedCalls: ['runPreflight', 'runBuild', 'provisionD1', 'applyMigrations'],
-			expectedDeployCalls: 0,
-			expectedEnsureSecretsCalls: 0
-		},
-		{
-			name: 'initial deploy failure rejects and never ensures secrets or final deploys',
-			overrides: { deployResult: failureResult },
-			expectedError: /Worker deploy failed/,
-			expectedCalls: [
-				'runPreflight',
-				'runBuild',
-				'provisionD1',
-				'applyMigrations',
-				'deployRealtimeWorker',
-				'deployWorker'
-			],
-			expectedDeployCalls: 1,
-			expectedEnsureSecretsCalls: 0
-		},
-		{
-			name: 'secret provisioning failure rejects and never final-deploys',
-			overrides: { secretResult: failureResult },
-			expectedError: /Secret provisioning failed/,
-			expectedCalls: [
-				'runPreflight',
-				'runBuild',
-				'provisionD1',
-				'applyMigrations',
-				'deployRealtimeWorker',
-				'deployWorker',
-				'ensureSecrets'
-			],
-			expectedDeployCalls: 1,
-			expectedEnsureSecretsCalls: 1
-		},
-		{
-			name: 'final redeploy failure after a newly created secret rejects with clear failure',
-			overrides: {
-				secretResult: {
-					ok: true,
-					created: new Set(['BETTER_AUTH_SECRET']),
-					stdout: 'BETTER_AUTH_SECRET created',
-					stderr: '',
-					code: 0
-				},
-				deployResult: [{ ok: true, stdout: '', stderr: '', code: 0 }, failureResult]
-			},
-			expectedError: /Final Worker deploy failed/,
-			expectedCalls: [
-				'runPreflight',
-				'runBuild',
-				'provisionD1',
-				'applyMigrations',
-				'deployRealtimeWorker',
-				'deployWorker',
-				'ensureSecrets',
-				'deployWorker'
-			],
-			expectedDeployCalls: 2,
-			expectedEnsureSecretsCalls: 1
-		}
-	];
+	test('stops when listing secrets fails for another reason', async () => {
+		const { deps } = buildDeps({ 'workers secrets': failed({ error: { status: 403 } }) });
+		await expect(runDeploy({ target: 'prod', flow: 'cli' }, deps, {})).rejects.toThrow(
+			'Failed to list the secrets'
+		);
+	});
 
-	test.each(failureCases)('$name', async (testCase) => {
-		const { deps, calls, spies } = buildDeployDeps(testCase.overrides);
+	test.each([
+		['d1 list', 'Failed to list D1 databases'],
+		['d1 migrations', 'D1 migration failed']
+	])('stops when %s fails', async (command, message) => {
+		const { deps, calls } = buildDeps({ [command]: failed('boom') });
+		await expect(runDeploy({ target: 'prod', flow: 'cli' }, deps, {})).rejects.toThrow(message);
+		expect(commands(calls)).not.toContain('deploy --prebuilt');
+	});
 
-		await expect(runDeploy('staging', deps)).rejects.toThrow(testCase.expectedError);
+	test('stops when the realtime deploy fails, before the app deploy', async () => {
+		const { deps, calls } = buildDeps();
+		deps.cf.mockImplementation(async (args: string[], options?: CfCall['options']) => {
+			calls.push({ args, options });
+			if (args[0] === 'deploy') return failed('realtime boom');
+			if (args[0] === 'd1' && args[1] === 'list') {
+				return ok([{ name: 'todai-league', uuid: 'id' }]);
+			}
+			return ok();
+		});
+		await expect(runDeploy({ target: 'prod', flow: 'cli' }, deps, {})).rejects.toThrow(
+			'Realtime Worker deploy failed'
+		);
+		expect(commands(calls)).not.toContain('deploy --prebuilt');
+	});
 
-		expect(calls.map((c) => c.name)).toEqual(testCase.expectedCalls);
-		expect(spies.deployWorker).toHaveBeenCalledTimes(testCase.expectedDeployCalls);
-		expect(spies.ensureSecrets).toHaveBeenCalledTimes(testCase.expectedEnsureSecretsCalls);
+	test('--migrate-only stops after the migrations and never creates a database', async () => {
+		const { deps, calls } = buildDeps({
+			'd1 list': ok([{ name: 'todai-league-staging', uuid: 'staging-id' }])
+		});
+		await runDeploy({ target: 'staging', flow: 'migrate' }, deps, {});
+		expect(commands(calls)).toEqual([
+			'd1 list --name todai-league-staging',
+			'd1 migrations apply staging-id --remote --dir drizzle'
+		]);
+		expect(deps.runBuild).not.toHaveBeenCalled();
+	});
+
+	test('reports a database it could not read the ID of', async () => {
+		const { deps } = buildDeps({ 'd1 list': ok([]), 'd1 create': ok({}) });
+		await expect(runDeploy({ target: 'prod', flow: 'cli' }, deps, {})).rejects.toThrow(
+			'Could not read the ID'
+		);
 	});
 });

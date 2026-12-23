@@ -1,3 +1,7 @@
+# リアルタイム用 Worker と BCP 用 Worker は、cf が Worker ごとに package.json と wrangler を要るのでパッケージにする
+packages:
+  - workers/realtime
+  - workers/backup
 engineStrict: true
 allowBuilds:
   '@prisma/client': false

@@ -20,6 +20,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
+          # cf と wrangler は Node 22.19 以上が要る
           node-version: 22
           cache: pnpm
 
@@ -35,8 +36,9 @@ jobs:
       - name: Build
         run: pnpm build
 
+      # pnpm check は cf workers types で .cloudflare/types を作ってから型を確かめる
       - name: Typecheck (svelte-check)
-        run: pnpm check:ci
+        run: pnpm check
 
       # vitest の client プロジェクト (ブラウザコンポーネントテスト) が Chromium を使う
       - name: Install Playwright Chromium

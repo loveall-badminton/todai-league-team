@@ -43,8 +43,8 @@ export default defineConfig({
 		}
 	],
 	webServer: {
-		// Build + init isolated E2E DB → start wrangler dev
-		command: 'bash scripts/start-e2e-server.sh',
+		// ビルドして、空にした e2e 用の D1 でアプリとリアルタイム用 Worker を起動する(scripts/local.mjs)
+		command: 'node scripts/local.mjs e2e',
 		port: 4173,
 		reuseExistingServer: !process.env.CI,
 		timeout: 300000

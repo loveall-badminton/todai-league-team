@@ -10,6 +10,7 @@ import {
 } from '#lib/realtime/channels.ts';
 import type { LiveMessage, LiveUpdateData } from '#lib/realtime/channels.ts';
 import { now as nowIso } from '#lib/utils/now.ts';
+import { partyRoomHeader } from '#lib/server/realtime/partyRoom.ts';
 
 function emit(
 	label: string,
@@ -79,7 +80,7 @@ async function dispatchWithRetry(
 		try {
 			const response = await stub.fetch('https://live-board.internal/broadcast', {
 				method: 'POST',
-				headers: { 'content-type': 'application/json' },
+				headers: { 'content-type': 'application/json', ...partyRoomHeader(channel) },
 				body: JSON.stringify(message)
 			});
 			if (response.ok) return;

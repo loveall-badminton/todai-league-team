@@ -3,11 +3,15 @@
 	"compilerOptions": {
 		"sourceMap": true,
 		"strict": true,
-		"types": ["$app/types", "./worker-configuration.d.ts"]
+		"types": ["$app/types"]
 	},
 	"include": [
 		"src",
 		"workers/realtime/src",
+		".cloudflare/types",
+		"cloudflare.config.ts",
+		"cloudflare.environments.ts",
+		"workers/realtime/cloudflare.config.ts",
 		"vite.config.ts",
 		"drizzle.config.ts",
 		"playwright.config.ts"

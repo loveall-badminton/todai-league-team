@@ -18,7 +18,7 @@
  * 注意: 既存のリーグデータ(teams/ties/matches 等)は全削除される。auth 系は保持。
  */
 
-import { execSync, type ExecSyncOptions } from 'node:child_process';
+import { openD1 } from './d1.ts';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -29,6 +29,7 @@ import {
 } from '../src/lib/seed/scoreEventSeed';
 
 const DB_NAME = process.argv.find((a) => a.startsWith('--db='))?.slice(5) ?? 'todai-league-staging';
+const db = openD1({ databaseName: DB_NAME });
 const BASE_URL =
 	process.argv.find((a) => a.startsWith('--base-url='))?.slice(11) ??
 	'https://todai-league-staging.qwg2pfmvzk.workers.dev';
@@ -744,8 +745,7 @@ function buildSql(): string {
 // ── アカウント作成 ──────────────────────────────────────────────────────────
 
 function d1(sql: string) {
-	const cmd = `npx wrangler d1 execute ${DB_NAME} -c wrangler.staging.jsonc --remote --command="${sql.replace(/"/g, '\\"')}"`;
-	execSync(cmd, { stdio: 'pipe', timeout: 120_000 } satisfies ExecSyncOptions);
+	db.execute(sql, { timeout: 120_000 });
 }
 
 async function signUp(accountId: string, password: string, name: string): Promise<void> {
@@ -817,10 +817,7 @@ async function main() {
 
 	console.log('[SEED] applying migrations...');
 	try {
-		execSync(`npx wrangler d1 migrations apply ${DB_NAME} -c wrangler.staging.jsonc --remote`, {
-			stdio: 'inherit',
-			timeout: 180_000
-		} satisfies ExecSyncOptions);
+		db.migrate();
 	} catch {
 		console.log('[SEED] migrations may already be applied, continuing...');
 	}
@@ -830,13 +827,7 @@ async function main() {
 	const sqlFile = resolve('/tmp/seed-staging-functional.sql');
 	writeFileSync(sqlFile, sql, 'utf-8');
 	console.log(`[SEED] executing ${lines.length} statements...`);
-	execSync(
-		`npx wrangler d1 execute ${DB_NAME} -c wrangler.staging.jsonc --remote --file="${sqlFile}"`,
-		{
-			stdio: 'inherit',
-			timeout: 600_000
-		} satisfies ExecSyncOptions
-	);
+	db.executeFile(sqlFile, { stdio: 'inherit' });
 
 	console.log('[SEED] ensuring accounts...');
 	await ensureAccounts();

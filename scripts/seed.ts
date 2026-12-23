@@ -15,16 +15,16 @@
  *     SEED_PARTICIPANT_PASSWORD で推測できないパスワードを渡す(渡さないとアカウントを作らずに止まる)
  *
  * Usage:
- *   pnpm db:seed                          # ローカル (pnpm preview 起動後に)
+ *   pnpm db:seed                          # ローカル (pnpm preview か pnpm dev の起動後に)
  *   pnpm db:seed:staging                  # ステージング
  *   pnpm db:seed:prod                     # 本番 (確認あり)
  *   npx tsx scripts/seed.ts --target staging --data-only
  *   npx tsx scripts/seed.ts --target prod --accounts-only
  */
 
-import { execSync, type ExecSyncOptions } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { DEFAULT_LOCAL_STATE, openD1 } from './d1.ts';
 import {
 	buildSeedScoreEvents,
 	type SeedScoreEvent,
@@ -55,27 +55,22 @@ function parseTarget(): Target {
 const TARGET = parseTarget();
 
 interface TargetConfig {
-	d1: { command: '--local' | '--remote'; config: string | null; dbName: string };
+	/** リモートの D1 の名前。local は手元の D1(scripts/local.mjs と同じ .cloudflare/state) */
+	dbName: string;
 	baseUrl: string;
 }
 
 const TARGET_CONFIGS: Record<Target, TargetConfig> = {
-	local: {
-		d1: { command: '--local', config: null, dbName: 'todai-league' },
-		baseUrl: 'http://localhost:4173'
-	},
+	local: { dbName: 'todai-league', baseUrl: 'http://localhost:4173' },
 	staging: {
-		d1: { command: '--remote', config: 'wrangler.staging.jsonc', dbName: 'todai-league-staging' },
+		dbName: 'todai-league-staging',
 		baseUrl: 'https://todai-league-staging.qwg2pfmvzk.workers.dev'
 	},
-	prod: {
-		d1: { command: '--remote', config: 'wrangler.jsonc', dbName: 'todai-league' },
-		baseUrl: 'https://todai-league.qwg2pfmvzk.workers.dev'
-	}
+	prod: { dbName: 'todai-league', baseUrl: 'https://todai-league.qwg2pfmvzk.workers.dev' }
 };
 
 const cfg = TARGET_CONFIGS[TARGET];
-const DB_NAME = process.argv.find((a) => a.startsWith('--db='))?.slice(5) ?? cfg.d1.dbName;
+const DB_NAME = process.argv.find((a) => a.startsWith('--db='))?.slice(5) ?? cfg.dbName;
 const BASE_URL = process.argv.find((a) => a.startsWith('--base-url='))?.slice(11) ?? cfg.baseUrl;
 const ACCOUNTS_ONLY = process.argv.includes('--accounts-only');
 const DATA_ONLY = process.argv.includes('--data-only');
@@ -770,35 +765,10 @@ function buildSql(): string {
 
 // ── D1 実行 ────────────────────────────────────────────────────────────────
 
-function wranglerD1Args(): string[] {
-	const parts: string[] = ['d1', 'execute', DB_NAME, cfg.d1.command];
-	if (cfg.d1.config) {
-		parts.push('-c', cfg.d1.config);
-	}
-	return parts;
-}
-
-function d1Sql(sql: string, opts?: ExecSyncOptions) {
-	const tmp = resolve('/tmp/seed.sql');
-	writeFileSync(tmp, sql, 'utf-8');
-	const args = wranglerD1Args();
-	execSync(`npx wrangler ${args.join(' ')} --file="${tmp}"`, {
-		stdio: 'pipe',
-		timeout: 600_000,
-		...opts
-	} satisfies ExecSyncOptions);
-}
-
-function applyMigrations() {
-	const parts = ['d1', 'migrations', 'apply', DB_NAME, cfg.d1.command];
-	if (cfg.d1.config) {
-		parts.push('-c', cfg.d1.config);
-	}
-	execSync(`npx wrangler ${parts.join(' ')}`, {
-		stdio: 'inherit',
-		timeout: 180_000
-	} satisfies ExecSyncOptions);
-}
+const db = openD1({
+	databaseName: DB_NAME,
+	localState: TARGET === 'local' ? DEFAULT_LOCAL_STATE : undefined
+});
 
 // ── アカウント作成(API経由) ─────────────────────────────────────────────────
 
@@ -837,8 +807,8 @@ async function ensureAccounts(): Promise<void> {
 	const participantPassword = seedPassword('SEED_PARTICIPANT_PASSWORD', 'Participant123');
 
 	await signUp(ADMIN.accountId, adminPassword, ADMIN.name);
-	d1Sql(`UPDATE user SET role = 'admin' WHERE username = '${ADMIN.accountId}';`);
-	d1Sql(
+	db.execute(`UPDATE user SET role = 'admin' WHERE username = '${ADMIN.accountId}';`);
+	db.execute(
 		`INSERT OR REPLACE INTO auth_user_profiles (user_id, account_type, team_id, display_name, created_at, updated_at) SELECT id, 'admin', NULL, '${ADMIN.name}', datetime('now'), datetime('now') FROM user WHERE username = '${ADMIN.accountId}';`
 	);
 
@@ -846,13 +816,13 @@ async function ensureAccounts(): Promise<void> {
 		const team = TEAM_DEFS[i];
 		const accountId = `team${String(i + 1).padStart(2, '0')}`;
 		await signUp(accountId, teamPassword, `${team.name}アカウント`);
-		d1Sql(
+		db.execute(
 			`INSERT OR REPLACE INTO auth_user_profiles (user_id, account_type, team_id, display_name, created_at, updated_at) SELECT id, 'team', '${team.id}', '${team.name}', datetime('now'), datetime('now') FROM user WHERE username = '${accountId}';`
 		);
 	}
 
 	await signUp('participant01', participantPassword, '一般参加者');
-	d1Sql(
+	db.execute(
 		`INSERT OR REPLACE INTO auth_user_profiles (user_id, account_type, team_id, display_name, created_at, updated_at) SELECT id, 'participant', NULL, '一般参加者', datetime('now'), datetime('now') FROM user WHERE username = 'participant01';`
 	);
 }
@@ -873,34 +843,35 @@ async function main() {
 		}
 	}
 
+	if (SQL_ONLY) {
+		const sql = buildSql();
+		const sqlFile = resolve('/tmp/seed.sql');
+		writeFileSync(sqlFile, sql, 'utf-8');
+		console.log(`[SEED] wrote ${lines.length} statements to ${sqlFile}`);
+		return;
+	}
+
 	console.log(`[SEED] target: ${TARGET}, DB: ${DB_NAME}, Base URL: ${BASE_URL}`);
 
 	console.log('[SEED] applying migrations (idempotent)...');
 	try {
-		applyMigrations();
+		db.migrate();
 	} catch {
 		console.log('[SEED] migrations may already be applied, continuing...');
 	}
 
 	// パスワードがないと分かっているなら、データを消して入れ直す前に止める
-	if (!DATA_ONLY && !SQL_ONLY) {
+	if (!DATA_ONLY) {
 		seedPassword('SEED_ADMIN_PASSWORD', 'TestAdmin123');
 		seedPassword('SEED_TEAM_PASSWORD', 'TeamPass123');
 		seedPassword('SEED_PARTICIPANT_PASSWORD', 'Participant123');
 	}
 
 	if (!ACCOUNTS_ONLY) {
-		if (SQL_ONLY) {
-			const sql = buildSql();
-			const sqlFile = resolve('/tmp/seed.sql');
-			writeFileSync(sqlFile, sql, 'utf-8');
-			console.log(`[SEED] wrote ${lines.length} statements to ${sqlFile}`);
-			return;
-		}
 		console.log('[SEED] building seed SQL...');
 		const sql = buildSql();
 		console.log(`[SEED] executing ${lines.length} statements...`);
-		d1Sql(sql, { stdio: 'inherit' });
+		db.execute(sql, { stdio: 'inherit' });
 	}
 
 	if (!DATA_ONLY) {

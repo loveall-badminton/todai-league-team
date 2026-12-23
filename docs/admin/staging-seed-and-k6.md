@@ -7,19 +7,18 @@ order: 10
 
 ## 前提条件
 
-- Node.js, pnpm, wrangler がインストール済み
-- `wrangler.staging.jsonc` の D1 バインディング・BETTER_AUTH_URL が正しく設定されている
-- ステージングアプリがデプロイされアクセス可能
+- Node.js 22.19 以上、pnpm がインストール済みで、`pnpm exec cf auth login` 済み
+- ステージングアプリが `pnpm run deploy:staging` でデプロイされアクセス可能
 - k6 がインストール済み（`brew install k6`）
 
 ## ステージング環境
 
-| 項目     | 値                                                              |
-| -------- | --------------------------------------------------------------- |
-| App URL  | `https://todai-league-staging.qwg2pfmvzk.workers.dev`           |
-| D1 DB    | `todai-league-staging` (`3d75ba3e-36e6-4af4-9fcc-62c44f445e6d`) |
-| Wrangler | `-c wrangler.staging.jsonc`                                     |
-| 管理者   | `testadmin@accounts.local` / `TestAdmin123`                     |
+| 項目    | 値                                                              |
+| ------- | --------------------------------------------------------------- |
+| App URL | `https://todai-league-staging.qwg2pfmvzk.workers.dev`           |
+| D1 DB   | `todai-league-staging` (`2567dcc1-fb46-4269-90b5-04e5605d3c25`) |
+| 設定    | `cloudflare.environments.ts` の `staging`                       |
+| 管理者  | `testadmin@accounts.local` / `TestAdmin123`                     |
 
 ## シード手順
 
@@ -28,20 +27,17 @@ order: 10
 ステージングに投入するときだけ一時的に開け、終わったら必ず消す。
 
 ```bash
-# 0. 公開サインアップを一時的に許可(値は true)
-npx wrangler secret put ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc
+# 0. 公開サインアップを一時的に許可
+echo true | node scripts/cf.mjs workers secrets update ALLOW_PUBLIC_SIGNUP --worker todai-league-staging --type secret_text
 
-# 1. マイグレーションを適用
-npx wrangler d1 migrations apply todai-league-staging -c wrangler.staging.jsonc --remote
-
-# 2. シードスクリプト実行（40チーム・160選手・20対戦・100試合・オーダー・管理者を作成）
+# 1. シードスクリプト実行（マイグレーションを適用し、40チーム・160選手・20対戦・100試合・オーダー・管理者を作成）
 npx tsx scripts/seed-staging-data.ts --db=todai-league-staging --base-url=https://todai-league-staging.qwg2pfmvzk.workers.dev
 
-# 3. データ投入を確認
-npx wrangler d1 execute todai-league-staging -c wrangler.staging.jsonc --remote --command "SELECT COUNT(*) FROM teams; SELECT COUNT(*) FROM ties; SELECT COUNT(*) FROM rubbers; SELECT COUNT(*) FROM matches; SELECT COUNT(*) FROM match_snapshots; SELECT COUNT(*) FROM match_service_states;"
+# 2. データ投入を確認
+node scripts/cf.mjs d1 query 2567dcc1-fb46-4269-90b5-04e5605d3c25 --sql "SELECT COUNT(*) FROM teams; SELECT COUNT(*) FROM ties; SELECT COUNT(*) FROM rubbers; SELECT COUNT(*) FROM matches; SELECT COUNT(*) FROM match_snapshots; SELECT COUNT(*) FROM match_service_states;"
 
-# 4. 公開サインアップを閉じる
-npx wrangler secret delete ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc
+# 3. 公開サインアップを閉じる
+node scripts/cf.mjs workers secrets delete ALLOW_PUBLIC_SIGNUP --worker todai-league-staging --force
 ```
 
 シード後の期待件数:
@@ -173,19 +169,19 @@ k6 run load-tests/timeout.js -e BASE_URL=... -e DURATION=60m -e VIEWERS=500 -e R
 - **視聴者アカウントは少数を使い回す**。ログイン系は IP あたり 30 回/分の制限があるため、setup は 2.2 秒間隔でログインする(10 アカウントで約 1 分)。作れなかった場合は前提が崩れるのでテストを中止する。
 - remote 関数は失敗しても HTTP 200 を返す(得点入力は `{error}` を含む結果を返す)ため、ステータスコードではなくボディで成否を判定している。
 - `ws_update_latency` はサーバー時刻(`updated.at`)との差なので、k6 を動かす PC の時計ずれを含む。
-- 504 や LiveBoard の詰まりはローカルの wrangler dev では再現しない。本番相当の確認はステージングで行う(Workers Paid plan の従量課金が発生する)。
+- 504 や LiveBoard の詰まりはローカル(`pnpm preview`)では再現しない。本番相当の確認はステージングで行う(Workers Paid plan の従量課金が発生する)。
 - 審判の得点は `score` トピックだけを配信するため、`/live` 視聴者の再取得(schedule 更新)はほとんど起きない。試合終了に伴う一斉再取得は再現していない。
 
 ### ローカルでの動作確認
 
 本番相当の負荷は測れないが、スクリプトの動作確認はローカルでできる。
 
+`pnpm preview` と同じ手元の D1(`.cloudflare/state`)に投入するので、手元のデータは消える。
+
 ```bash
-pnpm build
-npx wrangler dev --port 4175 --persist-to .wrangler/loadtest-state   # 別ターミナル
-npx wrangler d1 migrations apply todai-league --local --persist-to .wrangler/loadtest-state
-npx tsx scripts/seed-staging-data.ts --local --persist-to=.wrangler/loadtest-state --base-url=http://localhost:4175
-k6 run load-tests/liveboard.js -e BASE_URL=http://localhost:4175 -e VIEWERS=20 -e REFEREE_COUNT=5 -e DURATION=1m -e RAMP=10s -e STORM_AT=40s -e VIEWER_ACCOUNT_COUNT=3
+pnpm preview   # 別ターミナル
+npx tsx scripts/seed-staging-data.ts --local --base-url=http://localhost:4173
+k6 run load-tests/liveboard.js -e BASE_URL=http://localhost:4173 -e VIEWERS=20 -e REFEREE_COUNT=5 -e DURATION=1m -e RAMP=10s -e STORM_AT=40s -e VIEWER_ACCOUNT_COUNT=3
 ```
 
 ### キャッシュ整合性チェック(`cache-consistency.js`)
@@ -193,7 +189,7 @@ k6 run load-tests/liveboard.js -e BASE_URL=http://localhost:4175 -e VIEWERS=20 -
 負荷ではなく正しさの確認用。1VU で「得点 → 得点 → 取り消し」を繰り返し、観戦者向けの対抗戦詳細・得点推移が最新の値に追従するか、一度最新になった後に古い値へ戻らないか、無関係な対抗戦の表示が変わらないかを確かめる。LiveBoard のキャッシュ(`workers/realtime/src/entryCacheStore.ts`)を変更したら流す。
 
 ```bash
-k6 run load-tests/cache-consistency.js -e BASE_URL=http://localhost:4175
+k6 run load-tests/cache-consistency.js -e BASE_URL=http://localhost:4173
 ```
 
 - `ROUNDS`(既定 30)、`FRESH_DEADLINE_MS`(既定 2000)で回数と「最新になるまでの許容時間」を変えられる。
@@ -227,12 +223,14 @@ k6 run load-tests/scoring.js -e ASSIGNMENTS_PATH=./my-assignments.json
 シードを再実行せずにデータ不具合を修正する場合:
 
 ```bash
+DB=2567dcc1-fb46-4269-90b5-04e5605d3c25   # todai-league-staging
+
 # 1. rubbers.match_id のNULLを修正
-npx wrangler d1 execute todai-league-staging -c wrangler.staging.jsonc --remote --command "UPDATE rubbers SET match_id = (SELECT id FROM matches WHERE matches.rubber_id = rubbers.id) WHERE rubbers.match_id IS NULL;"
+node scripts/cf.mjs d1 query $DB --sql "UPDATE rubbers SET match_id = (SELECT id FROM matches WHERE matches.rubber_id = rubbers.id) WHERE rubbers.match_id IS NULL;"
 
 # 2. match_sides が不足している場合
-npx wrangler d1 execute todai-league-staging -c wrangler.staging.jsonc --remote --file="scripts/sql/patch-match-sides.sql"
+node scripts/cf.mjs d1 query $DB --sql "$(cat scripts/sql/patch-match-sides.sql)"
 
 # 3. スナップショット/サービスの不足を確認（各100件が正解）
-npx wrangler d1 execute todai-league-staging -c wrangler.staging.jsonc --remote --command "SELECT COUNT(*) FROM match_snapshots; SELECT COUNT(*) FROM match_service_states; SELECT COUNT(*) FROM match_sides; SELECT COUNT(*) FROM match_side_players;"
+node scripts/cf.mjs d1 query $DB --sql "SELECT COUNT(*) FROM match_snapshots; SELECT COUNT(*) FROM match_service_states; SELECT COUNT(*) FROM match_sides; SELECT COUNT(*) FROM match_side_players;"
 ```

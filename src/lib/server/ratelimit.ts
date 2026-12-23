@@ -1,12 +1,12 @@
 /**
  * 認証系エンドポイントのレート制限。
  *
- * Workers Rate Limiting バインディング(wrangler.jsonc の `ratelimits`)を使う。以前は D1 の
+ * Workers Rate Limiting バインディング(cloudflare.config.ts の AUTH_RATE_LIMITER)を使う。以前は D1 の
  * rate_limits テーブルで数えていたが、リクエストごとに D1 の読み書きが発生し、読んでから書くまでが
  * 不可分でないため同時リクエストで上限をすり抜けられ、古い行も消えずに溜まり続けていた。
  *
  * 上限(会場では観客・関係者が同じ Wi-Fi = 同一 IP からログインするため、IP 単位で 30 回/分)は
- * wrangler.jsonc 側で設定する。カウントは Cloudflare のロケーション単位で、厳密ではない。
+ * cloudflare.config.ts 側で設定する。カウントは Cloudflare のロケーション単位で、厳密ではない。
  * 不正利用の抑止が目的なので、バインディングが無い・失敗したときは通す(fail-open)。
  */
 export type RateLimiter = {
@@ -18,7 +18,7 @@ export type RateLimitCheck = {
 	retryAfterSeconds: number;
 };
 
-/** wrangler.jsonc の simple.period と揃える */
+/** cloudflare.config.ts の simple.period と揃える */
 export const RATE_LIMIT_PERIOD_SECONDS = 60;
 
 export async function checkRateLimit(

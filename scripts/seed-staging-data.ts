@@ -12,17 +12,16 @@
  * Usage:
  *   npx tsx scripts/seed-staging-data.ts --db=todai-league-staging --base-url=https://...
  *
- *   # ローカルの wrangler dev(wrangler.jsonc / ローカル D1)に投入する場合
- *   npx tsx scripts/seed-staging-data.ts --local --persist-to=.wrangler/loadtest-state --base-url=http://localhost:4175
+ *   # 手元の D1 に投入する場合(--persist-to を省くと pnpm dev / preview と同じ .cloudflare/state)
+ *   npx tsx scripts/seed-staging-data.ts --local --persist-to=.cloudflare/loadtest-state --base-url=http://localhost:4173
  *
  * Prerequisites:
- *   - D1 database already created (wrangler d1 create ...)
- *   - wrangler.jsonc points to the correct DB
- *   - wrangler d1 migrations apply ... --remote already run
+ *   - The D1 database exists (pnpm run deploy:staging creates it)
  *   - App is deployed and accessible at --base-url
+ *   - Migrations are applied by this script (scripts/d1.ts)
  */
 
-import { execSync, type ExecSyncOptions } from 'node:child_process';
+import { DEFAULT_LOCAL_STATE, openD1 } from './d1.ts';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -37,10 +36,11 @@ const PERSIST_TO = process.argv.find((a) => a.startsWith('--persist-to='))?.slic
 const DB_NAME =
 	process.argv.find((a) => a.startsWith('--db='))?.slice(5) ??
 	(LOCAL ? 'todai-league' : 'todai-league-staging');
-// wrangler に渡す接続先(ステージングはリモート D1、--local はローカル D1)
-const WRANGLER_TARGET = LOCAL
-	? `-c wrangler.jsonc --local${PERSIST_TO ? ` --persist-to=${PERSIST_TO}` : ''}`
-	: '-c wrangler.staging.jsonc --remote';
+// ステージングはリモート D1、--local は手元の D1
+const db = openD1({
+	databaseName: DB_NAME,
+	localState: LOCAL ? (PERSIST_TO ?? DEFAULT_LOCAL_STATE) : undefined
+});
 const BASE_URL =
 	process.argv.find((a) => a.startsWith('--base-url='))?.slice(11) ?? process.env.BASE_URL;
 if (!BASE_URL) {
@@ -96,9 +96,8 @@ for (let ti = 0; ti < TIE_COUNT; ti++) {
 const MATCHES_PER_TIE = RUBBER_CODES.length;
 
 function d1(sql: string) {
-	const cmd = `npx wrangler d1 execute ${DB_NAME} ${WRANGLER_TARGET} --command="${sql.replace(/"/g, '\\"')}"`;
 	try {
-		execSync(cmd, { stdio: 'pipe', timeout: 60_000 } satisfies ExecSyncOptions);
+		db.execute(sql, { timeout: 60_000 });
 	} catch (e: unknown) {
 		const msg = e instanceof Error ? e.message : String(e);
 		console.error(`D1 error (truncated): ${msg.slice(0, 200)}`);
@@ -107,9 +106,8 @@ function d1(sql: string) {
 }
 
 function d1File(sqlFile: string) {
-	const cmd = `npx wrangler d1 execute ${DB_NAME} ${WRANGLER_TARGET} --file="${sqlFile}"`;
 	try {
-		execSync(cmd, { stdio: 'inherit', timeout: 120_000 } satisfies ExecSyncOptions);
+		db.executeFile(sqlFile, { stdio: 'inherit', timeout: 120_000 });
 	} catch (e: unknown) {
 		const msg = e instanceof Error ? e.message : String(e);
 		console.error(`D1 file error: ${msg.slice(0, 200)}`);
@@ -403,7 +401,7 @@ async function ensureAdmin(): Promise<string> {
 		console.error(`[SEED] Sign-up response (${signupRes.status}): ${signupText.slice(0, 300)}`);
 		throw new Error(
 			`Sign-up API returned non-JSON (status ${signupRes.status}). ` +
-				`Check that the app is deployed and BETTER_AUTH_URL is correctly set in wrangler.staging.jsonc.`
+				`Check that the app is deployed and BETTER_AUTH_URL (if set) matches --base-url.`
 		);
 	}
 
@@ -444,7 +442,7 @@ async function ensureAdmin(): Promise<string> {
 		throw new Error(
 			`No Set-Cookie header in sign-in response (${signinRes.status}). ` +
 				`Body: ${body.slice(0, 200)}. ` +
-				`Check BETTER_AUTH_URL in wrangler.staging.jsonc.`
+				`Check BETTER_AUTH_URL (if set) on the Worker.`
 		);
 	}
 
@@ -518,10 +516,7 @@ async function main() {
 	// 1. Run migrations
 	console.log('[SEED] Running D1 migrations...');
 	try {
-		execSync(`npx wrangler d1 migrations apply ${DB_NAME} ${WRANGLER_TARGET}`, {
-			stdio: 'inherit',
-			timeout: 120_000
-		} satisfies ExecSyncOptions);
+		db.migrate({ timeout: 120_000 });
 	} catch {
 		console.log('[SEED] Migrations may have already been applied, continuing...');
 	}

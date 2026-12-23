@@ -1,0 +1,18 @@
+{
+	"name": "todai-league-backup",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev -- --port 4174",
+		"check": "tsc -p tsconfig.json",
+		"deploy": "node ../../scripts/cf.mjs deploy"
+	},
+	"dependencies": {
+		"@cloudflare/puppeteer": "^3.0.0",
+		"hono": "^4.13.27"
+	},
+	"devDependencies": {
+		"cf": "^1.3.0",
+		"wrangler": "^4.176.1"
+	}
+}

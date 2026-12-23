@@ -15,7 +15,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンがま
 - [ ] Cloudflare アカウントを所持している
 - [ ] ブラウザからアクセスできる（Deploy Button を使う場合）
 - [ ] 本リポジトリをローカルに clone 済み（CLI を使う場合）
-- [ ] Node.js 22 以上、pnpm がインストール済み（CLI を使う場合）
+- [ ] Node.js 22.19 以上、pnpm がインストール済み（CLI を使う場合）
 - [ ] `corepack enable && pnpm install` を実行済み（CLI を使う場合）
 
 ## ブラウザからの初回セットアップ（Deploy to Cloudflare ボタン）
@@ -24,13 +24,24 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンがま
 
 1. README 上部の **Deploy to Cloudflare** バッジをクリックします。
 2. Cloudflare アカウントでログインし、表示されるプロンプトに従います。
-3. Cloudflare がリポジトリを読み込み、新しい Worker と D1 データベース（`todai-league`）、Durable Objects（`LiveBoard`、`MatchActionCoordinator`）をプロビジョニングしてデプロイします。
+3. 設定画面のビルドとデプロイのコマンドを、次のように書き換えます。設定画面に最初から入っているコマンドのままでは、リアルタイム用の Worker と D1 の migration が用意されず、アプリが動きません。
 
-この経路は **Deploy Button 専用の隔離された環境** を作成します。既存の `pnpm run deploy` 環境や手元の D1 データベースには接続しません。`wrangler.jsonc` の `d1_databases[0].database_id` は **省略したままである必要があり**（設定されている UUID がボタン生成のものであっても）、ボタンの `deploy:button` は固定データベース名 `todai-league` で migration を適用します。万一 `database_id` が記載されている構成では migration / deploy / secret 作成は一切行われず、ブラウザ専用のダッシュボード復旧手順を返します。
+   | 項目           | 値                       |
+   | -------------- | ------------------------ |
+   | Build command  | `pnpm build`             |
+   | Deploy command | `pnpm run deploy:button` |
 
-`BETTER_AUTH_SECRET` は `deploy:button` が Workers Builds 内で作成しようとします。成功すれば自動的に Worker が再デプロイされます。失敗した場合は、Cloudflare ダッシュボードから手動で作成し、再デプロイをトリガーしてください（下記「ボタン経路での復旧」を参照）。
+4. デプロイを始めると、`deploy:button` が次を順に行います。
+   1. D1 データベース `todai-league` を探し、なければ作成する
+   2. D1 に migration を適用する
+   3. Durable Objects を置くリアルタイム用の Worker（`todai-league-realtime`）をデプロイする
+   4. アプリの Worker をデプロイする。`BETTER_AUTH_SECRET` がなければ生成し、デプロイと同時に登録する
 
-- [Deploy to Cloudflare ボタン（公式）](https://developers.cloudflare.com/workers/tutorials/deploy-button/)
+この経路は **Deploy Button 専用の隔離された環境** を作成します。既存の `pnpm run deploy` 環境や手元の D1 データベースには接続しません。以後の push でも同じコマンドが実行されますが、2 回目からは作成済みの D1 と secret をそのまま使います。
+
+`BETTER_AUTH_SECRET` の作成に失敗した場合は、Cloudflare ダッシュボードから手動で作成し、再デプロイをトリガーしてください（下記「ボタン経路での復旧」を参照）。
+
+- [Deploy to Cloudflare ボタン（公式）](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
 - [Workers Builds 概要](https://developers.cloudflare.com/workers/ci-cd/builds/)
 - [Workers Builds 設定](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
 
@@ -40,15 +51,15 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンがま
 
 ### 1. Cloudflare へのログイン
 
-ブラウザで [Cloudflare ダッシュボード](https://dash.cloudflare.com/) にログインするか、ターミナルで以下を実行してください。
+ターミナルで以下を実行してください。
 
 ```bash
-pnpm exec wrangler login
+pnpm exec cf auth login
 ```
 
 ブラウザが開いて許可を求められたら、承認してください。
 
-`pnpm run deploy` は環境チェック（preflight）を自動的に実行します。`pnpm preflight` はトラブルシューティング時に任意の診断コマンドとして個別に利用できます。
+ログインしたユーザーが複数の Cloudflare アカウントにアクセスできる場合は、`.env` の `CLOUDFLARE_ACCOUNT_ID` にデプロイ先のアカウント ID を書いてください。`pnpm run deploy` などのスクリプトはこの値を使います。`cf` を直接使うときは `node scripts/cf.mjs <コマンド>` で同じ値が渡ります。
 
 ### 2. デプロイ実行
 
@@ -56,28 +67,18 @@ pnpm exec wrangler login
 pnpm run deploy
 ```
 
-`pnpm run deploy` は preflight を自動的に実行します。個別の `pnpm preflight` は任意の診断コマンドです。
-
-`pnpm run deploy` は以下を順に行います。
+`pnpm run deploy` は以下を順に行います。環境チェック（preflight）も自動で実行されます。`pnpm preflight` はトラブルシューティング時に個別に使える診断コマンドです。
 
 1. 環境チェック (`pnpm preflight`)
 2. アプリをビルドする
-3. D1 binding の確認/プロビジョニング — `database_id` が未設定ならリモート DB の有無を確認し、存在しなければ作成して ID を wrangler 設定に書き戻す
-4. 既存の D1 データベースに migration を適用する
-5. Worker をデプロイする
-6. `BETTER_AUTH_SECRET` が未設定なら自動生成して Cloudflare secret に登録する
-7. 新しい secret を作成した場合のみ Worker を再デプロイする
+3. D1 データベース（`todai-league`）を名前で探し、なければ作成する
+4. D1 データベースに migration を適用する
+5. リアルタイム用の Worker をデプロイする
+6. アプリの Worker をデプロイする。`BETTER_AUTH_SECRET` が未設定なら、ここで生成してデプロイと同時に登録する
 
 `BETTER_AUTH_SECRET` は自動作成されます。Git に含めたり、チャットに貼ったりしないでください。
 
-**初回デプロイの D1 作成**: リポジトリの wrangler 設定は初回デプロイ時まで `database_id` を省略しています。`pnpm run deploy` はこの状態を検出すると、`wrangler d1 list --json` でリモートに同名の D1 データベースが存在しないことを確認してから `wrangler d1 create` で作成します。作成後、`wrangler d1 info <name> --json` から取得した UUID を対象の wrangler 設定の `d1_databases[0].database_id` に書き込みます。**この設定ファイルの変更は必ずコミットしてください**。database_id は機密情報ではありません。
-
-同名のデータベースがすでに存在するのに `database_id` が設定されていない場合、`pnpm run deploy` はエラーで停止します。復旧するには、既存のデータベース ID を以下のいずれかで確認し、対象の wrangler 設定に手動で追記してください。
-
-- Cloudflare ダッシュボード: Workers & Pages → D1 → `<データベース名>` → database ID をコピー
-- CLI: `pnpm exec wrangler d1 info <データベース名> --json` の `uuid` フィールド
-
-手動で追記したら `pnpm run deploy` を再実行してください。
+設定ファイル（`cloudflare.config.ts`）には本番 D1 の ID を書きません。デプロイ済みの Worker は、それまでの D1 バインディングをそのまま引き継ぎます。初めてデプロイする Worker は、同じ名前の D1 データベースにつながります。
 
 ### 3. リソースの確認
 
@@ -85,10 +86,10 @@ pnpm run deploy
 
 確認すべき主なリソース：
 
-- Workers & Pages（Worker 名・ルート・トリガー）
+- Workers & Pages（アプリの Worker と、リアルタイム用の Worker `todai-league-realtime`）
 - D1 データベース（`todai-league` または `todai-league-staging`）
-- Durable Objects（`LiveBoard`、`MatchActionCoordinator`）
-- R2 / KV（バックアップ Worker を使う場合）
+- Durable Objects（`RealtimeLiveBoard`、`RealtimeMatchActionCoordinator`）
+- R2（バックアップ Worker を使う場合）
 
 ### 4. 管理者アカウントの作成
 
@@ -119,7 +120,6 @@ https://<your-worker-url>/auth/bootstrap
 初回セットアップが完了し、以下が満たされている場合、以降のコード更新は **ブラウザだけ** で行えます。
 
 - 本番用 D1 データベース（`todai-league`）が作成済み
-- `wrangler.jsonc` の `d1_databases[0].database_id` にその UUID がコミット済み
 - `BETTER_AUTH_SECRET` が Cloudflare ダッシュボードの **Secrets** から設定済み
 - リポジトリが GitHub または GitLab に接続済み
 
@@ -130,11 +130,11 @@ https://<your-worker-url>/auth/bootstrap
    - Build command: `pnpm build`
    - Deploy command: `pnpm run deploy:workers-builds`
 
-ダッシュボードから「Retry deploy」や手動トリガーを実行した場合も、同じ Build / Deploy コマンドが実行されます。
+ダッシュボードから「Retry deploy」や手動トリガーを実行した場合も、同じ Build / Deploy コマンドが実行されます。`deploy:workers-builds` は migration の適用、リアルタイム用の Worker、アプリの Worker の順にデプロイします。
 
 ### ダッシュボード設定詳細（初回のみ）
 
-1. [Cloudflare ダッシュボード](https://dash.cloudflare.com/) → Workers & Pages → 対象 Worker を開きます。
+1. [Cloudflare ダッシュボード](https://dash.cloudflare.com/) → Workers & Pages → アプリの Worker を開きます。
 2. **Workers Builds** タブ（または CI/CD / Builds）から Git リポジトリを連携します。
 3. 本番ブランチは `main` を指定します。
 4. ビルド設定を入力します。
@@ -144,11 +144,11 @@ https://<your-worker-url>/auth/bootstrap
    | Build command  | `pnpm build`                     |
    | Deploy command | `pnpm run deploy:workers-builds` |
 
-5. Node.js 22 / pnpm は `package.json` の `packageManager` フィールドと corepack で自動的に有効化されます。ダッシュボードで Node バージョンを指定できる場合は `22` を選択してください。
+5. pnpm は `package.json` の `packageManager` フィールドと corepack で自動的に有効化されます。ダッシュボードで Node バージョンを指定できる場合は 22.19 以上を選択してください。
 
 ### Workers Builds での secret 管理
 
-`BETTER_AUTH_SECRET` は **必ず Cloudflare ダッシュボードの Secrets から作成** し、リポジトリやビルドログに含めないでください。`deploy:workers-builds` は秘密情報を一切生成・書き換えしません。
+`BETTER_AUTH_SECRET` は **必ず Cloudflare ダッシュボードの Secrets から作成** し、リポジトリやビルドログに含めないでください。`deploy:workers-builds` は秘密情報を一切生成・書き換えしません。設定されていなければ、アプリの Worker をデプロイする前に止まります。
 
 - [Worker Secrets 公式ドキュメント](https://developers.cloudflare.com/workers/configuration/secrets/)
 
@@ -170,30 +170,21 @@ Workers Builds を使わず、開発者や特権を持つ運営者が直接実�
 pnpm run deploy
 ```
 
-`pnpm run deploy` は preflight を自動的に実行します。`pnpm preflight` は任意の診断コマンドとしてトラブルシューティング時にも個別に実行できます。
-
-migration が追加されている場合は、Worker をデプロイする前に自動的に適用されます。通常の更新では Worker は 1 回のデプロイで済み、新しい secret を作成した場合のみ追加の再デプロイが行われます。
+migration が追加されている場合は、Worker をデプロイする前に自動的に適用されます。migration だけを適用したいときは `pnpm db:migrate:prod` を使います。
 
 ## Staging 環境
 
-`wrangler.staging.jsonc` で staging Worker と D1（`todai-league-staging`）が定義されています。
+staging の Worker（`todai-league-staging`、リアルタイム用は `todai-league-realtime-staging`）と D1（`todai-league-staging`）は、`cloudflare.environments.ts` の `staging` で定義されています。
 
 ```bash
 pnpm run deploy:staging
 ```
 
-staging は本番投入前の動作確認用です。本番データに影響を与えません。Staging も `scripts/deploy.mjs` でデプロイされ、本番と同じく D1 確認 → migration → deploy → secret の順序で実行されます。Staging は独立した D1 データベース（`todai-league-staging`）を使用し、初回デプロイ時に `wrangler.staging.jsonc` へその `database_id` が書き込まれます。
+staging は本番投入前の動作確認用です。本番データに影響を与えません。本番と同じく `scripts/deploy.mjs` でデプロイされ、D1 の確認 → migration → リアルタイム用の Worker → アプリの Worker の順に実行されます。
 
 ## ロールバック
 
-Worker のコードと設定を直前のバージョンに戻すには、Cloudflare ダッシュボードから行うか、CLI を使います。
-
-- ダッシュボード: Workers & Pages → 対象 Worker → **Deployments** → ロールバックしたいバージョンを選択
-- CLI:
-
-  ```bash
-  pnpm exec wrangler rollback --config wrangler.jsonc
-  ```
+Worker のコードと設定を直前のバージョンに戻すには、Cloudflare ダッシュボードで Workers & Pages → 対象 Worker → **Deployments** を開き、ロールバックしたいバージョンを選択します。リアルタイム用の Worker とアプリの Worker は別々に戻せます。
 
 > [!WARNING]
 > Worker のロールバックはコードと設定を巻き戻しますが、**D1 の migration は巻き戻しません**。データベースの変更を元に戻す必要がある場合は、開発者と相談してください。
@@ -204,9 +195,9 @@ Deploy Button 経路で D1 migration や secret 作成に失敗した場合、�
 
 ### D1 migration に失敗した場合
 
-1. [Cloudflare ダッシュボード](https://dash.cloudflare.com/) → **Workers & Pages** → **D1** を開き、Deploy Button で作成された Worker 専用の `todai-league` データベースが存在するか確認します。プロビジョニングが完了していない場合は、ダッシュボードから作成・紐付けを行います。
-2. `wrangler.jsonc` の `database_id` は **記載しないまま** にしておきます。Deploy Button 経路では既存 DB の誤アタッチを防ぐため、設定済みの ID は拒否されます。
-3. バインディングの用意が確認できたら、ダッシュボードの Deploy Button / Workers Builds から **Retry deploy** を実行します。
+1. [Cloudflare ダッシュボード](https://dash.cloudflare.com/) → **Workers & Pages** → **D1** を開き、`todai-league` データベースが存在するか確認します。
+2. Workers Builds の設定で、Build command が `pnpm build`、Deploy command が `pnpm run deploy:button` になっているか確認します。
+3. ダッシュボードから **Retry deploy** を実行します。
 
 ### `BETTER_AUTH_SECRET` の作成に失敗した場合
 
@@ -222,14 +213,13 @@ secret 値はリポジトリやビルドログに含めないでください。
 
 表示された項目を修正してください。多くの場合、以下のいずれかです。
 
-- Node.js のバージョンが 22 未満
+- Node.js のバージョンが 22.19 未満
 - `pnpm install` が未実行
-- `wrangler login` が未実行
-- `wrangler.jsonc` が見つからない
+- `pnpm exec cf auth login` が未実行
 
-### `pnpm preview` で `BETTER_AUTH_SECRET is not configured`
+### `pnpm dev` や `pnpm preview` で `BETTER_AUTH_SECRET is not configured`
 
-`pnpm preview` は wrangler dev を使用するため、秘密鍵は `.dev.vars` から読み込まれます。`.dev.vars` を作成し、`BETTER_AUTH_SECRET` を設定してください。
+手元では秘密鍵を `.dev.vars` から読み込みます。`.dev.vars` を作成し、`BETTER_AUTH_SECRET` を設定してください。
 
 ```bash
 pnpm dlx auth@latest secret
@@ -241,31 +231,21 @@ pnpm dlx auth@latest secret
 BETTER_AUTH_SECRET="<generated-secret>"
 ```
 
-`.env` は drizzle-kit や Vite ビルド用の変数に使用するため、`pnpm preview` には反映されません。
+`.env` は drizzle-kit 用の変数に使用するため、アプリには反映されません。
 
-### デプロイ中に secret の作成に失敗する
+### デプロイが `More than one account available` で止まる
 
-`wrangler` が Cloudflare に認証されていない可能性があります。`pnpm exec wrangler whoami` で確認し、必要に応じて `pnpm exec wrangler login` を実行してください。
+ログインしたユーザーが複数のアカウントにアクセスできます。`.env` の `CLOUDFLARE_ACCOUNT_ID` にデプロイ先のアカウント ID を書いてください。
 
 ### カスタムドメインを使いたい
 
-`workers.dev` の URL でも動作します。カスタムドメインを強制したい場合のみ、以下を実行してください。
+`workers.dev` の URL でも動作します。カスタムドメインを強制したい場合のみ、ダッシュボード → Workers & Pages → アプリの Worker → **Secrets** に `BETTER_AUTH_URL` を追加し、値にカスタムドメインの URL（例：`https://badminton.example.com`）を入力してください。
 
-```bash
-pnpm exec wrangler secret put BETTER_AUTH_URL --config wrangler.jsonc
-```
+### Workers Builds で `D1 database "todai-league" was not found` と出る
 
-値としてカスタムドメインの URL（例：`https://badminton.example.com`）を入力してください。
+`deploy:workers-builds` は既存のプロビジョニング済み環境専用で、D1 データベースを作成しません。初回デプロイを `pnpm run deploy` か Deploy Button で済ませてから、もう一度デプロイしてください。
 
-### Workers Builds で `d1_databases[0].database_id must be a valid UUID` と出る
-
-`deploy:workers-builds` は既存のプロビジョニング済み環境専用です。`wrangler.jsonc` に本番 D1 の `database_id` が含まれていないとこのエラーになります。復旧手順：
-
-1. Cloudflare ダッシュボード → D1 → `todai-league` → database ID をコピー
-2. `wrangler.jsonc` の `d1_databases[0]` に `"database_id": "<コピーしたUUID>"` を追加
-3. main ブランチへコミット・プッシュ
-
-### Workers Builds で `BETTER_AUTH_SECRET is not configured` と出る
+### Workers Builds で `BETTER_AUTH_SECRET is not set` と出る
 
 `BETTER_AUTH_SECRET` が Cloudflare ダッシュボードの secret として設定されていません。ダッシュボード → Workers & Pages → 対象 Worker → **Secrets** から `BETTER_AUTH_SECRET` を作成してください。値は `pnpm dlx auth@latest secret` などで生成できます。
 

@@ -17,7 +17,6 @@ Thumbs.db
 .env.*
 !.env.example
 !.env.test
-!.env.wrangler-types
 
 # Vite
 vite.config.js.timestamp-*
@@ -32,6 +31,9 @@ test-results/
 
 # Wrangler local dev
 .dev.vars
+
+# cf / adapter-cloudflare の Build Output と生成した型(pnpm gen で作る)
+.cloudflare/
 
 # Content Collections
 .content-collections

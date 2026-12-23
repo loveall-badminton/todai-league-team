@@ -51,28 +51,32 @@ R2 bucket は private のまま。`state.json` / `event-log.ndjson` を含め、
 
 ## セットアップ
 
+設定は `workers/backup/cloudflare.config.ts` (cf CLI)。R2 bucket `todai-league-backups` は、
+なければ初回のデプロイで作られる。
+
 ```bash
-# R2 bucket 作成 (初回のみ)
-wrangler r2 bucket create todai-league-backups
-
-# secrets
-wrangler secret put BACKUP_SECRET -c workers/backup/wrangler.jsonc
-wrangler secret put DOWNLOAD_TOKEN -c workers/backup/wrangler.jsonc
-# トークン生成例: openssl rand -hex 32
-
 # デプロイ / 開発
 pnpm backup:deploy
-pnpm backup:dev      # ローカル (port 4174)。--remote を付けると本番 D1/R2 を参照
+pnpm backup:dev      # ローカル (port 4174)
 pnpm backup:check    # 型チェック
+
+# secrets (初回のみ。値は標準入力から渡す。トークン生成例: openssl rand -hex 32)
+read -rs BACKUP_SECRET   # 値を貼り付けて Enter (画面には出ない)
+printf '%s' "$BACKUP_SECRET" | node scripts/cf.mjs workers secrets update BACKUP_SECRET --worker todai-league-backup --type secret_text
+read -rs DOWNLOAD_TOKEN
+printf '%s' "$DOWNLOAD_TOKEN" | node scripts/cf.mjs workers secrets update DOWNLOAD_TOKEN --worker todai-league-backup --type secret_text
 ```
 
+secrets は設定ファイルに書いていないので、デプロイしても消えない。
+同じ値をメインアプリ側にも設定するので、パスワードマネージャーなどに控えておく。
+
 対象大会は `running` > `published` の tournaments から自動選択する。
-固定したい場合は wrangler.jsonc の vars に `TOURNAMENT_ID` を設定する。
+固定したい場合は `cloudflare.config.ts` の `env` に `TOURNAMENT_ID: bindings.text('<大会ID>')` を足す。
 
 ## メインアプリ側の設定
 
 管理画面 (`/settings/backup`) 用に、メインアプリの環境変数
-(`.dev.vars` / `wrangler secret put`) を設定する:
+(手元は `.dev.vars`、Worker はダッシュボードの Secrets) を設定する:
 
 ```txt
 BACKUP_WORKER_URL=https://todai-league-backup.<subdomain>.workers.dev

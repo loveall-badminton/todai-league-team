@@ -19,11 +19,19 @@ const sveltekitPlugin = () =>
 			experimental: { async: true }
 		},
 		inspector: { showToggleButton: 'always' },
-		// wrangler.jsonc の main(.svelte-kit/cloudflare/_worker.js)に書き出し、vite dev の
-		// バインディングも同じ設定から作る。テストでは adapter を外す。adapter は
-		// cloudflare:workers を開発用の仮想モジュールに差し替えるため、workerd で動くテストが
-		// 本物の env を読めなくなる。
-		adapter: isTest ? undefined : adapter({ config: 'wrangler.jsonc' }),
+		// adapter は cloudflare.config.ts を読み、vite dev / preview のバインディングもそこから作る。
+		// ビルドは cf deploy が読む Build Output(.cloudflare/output/v1)に書き出す。
+		// テストでは adapter を外す。adapter は cloudflare:workers を開発用の仮想モジュールに
+		// 差し替えるため、workerd で動くテストが本物の env を読めなくなる。
+		// 手元のデータ(D1 など)の置き場所。e2e はリアルタイム用 Worker(cf dev)と同じ場所を
+		// CLOUDFLARE_PERSIST_TO で渡し、同じ D1 を読み書きする。
+		adapter: isTest
+			? undefined
+			: adapter({
+					persistState: process.env.CLOUDFLARE_PERSIST_TO
+						? { path: process.env.CLOUDFLARE_PERSIST_TO }
+						: true
+				}),
 		experimental: { remoteFunctions: true },
 		version: { pollInterval: 300_000 /* 5分ごとにバージョンをチェックする */ }
 	});
@@ -95,14 +103,7 @@ export default defineConfig({
 				plugins: [
 					cloudflareTest({
 						main: './src/lib/vitest-cf-main.ts',
-						wrangler: { configPath: './wrangler.jsonc' },
-						miniflare: {
-							// wrangler.jsonc の BACKUP_WORKER は外部 Worker (todai-league-backup) への
-							// Service Binding。テストでは解決できないためスタブする。
-							serviceBindings: {
-								BACKUP_WORKER: () => new Response('backup worker stub', { status: 503 })
-							}
-						}
+						config: './cloudflare.config.ts'
 					})
 				],
 				test: {
