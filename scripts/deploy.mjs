@@ -398,7 +398,7 @@ async function ensureSecrets(config) {
 
 async function runPreflight(target) {
 	console.log('Running preflight checks...');
-	const result = await run('pnpm', ['run', 'preflight', '--', '--target', target]);
+	const result = await run('pnpm', ['run', 'preflight', '--target', target]);
 	if (!result.ok) {
 		logOutput(result);
 		throw new Error('Preflight checks failed');

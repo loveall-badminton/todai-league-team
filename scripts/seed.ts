@@ -9,8 +9,10 @@
  *   - 対戦 9: 進行中(終了2種目 + 試合中2種目 + 未開始1種目)
  *   - 対戦 10: 両チームオーダー提出済み / 11: 片側のみ提出 / 12-15: 提出待ち
  *   - 審判割当・オーダー・スナップショット付き試合データ
- *   - アカウント: testadmin / TestAdmin123、team01..team12 / TeamPass123、
- *     participant01 / Participant123
+ *   - アカウント: testadmin、team01..team12、participant01
+ *     ローカルのパスワードは TestAdmin123 / TeamPass123 / Participant123。
+ *     ステージングと本番は公開 URL なので、SEED_ADMIN_PASSWORD / SEED_TEAM_PASSWORD /
+ *     SEED_PARTICIPANT_PASSWORD で推測できないパスワードを渡す(渡さないとアカウントを作らずに止まる)
  *
  * Usage:
  *   pnpm db:seed                          # ローカル (pnpm preview 起動後に)
@@ -79,7 +81,20 @@ const ACCOUNTS_ONLY = process.argv.includes('--accounts-only');
 const DATA_ONLY = process.argv.includes('--data-only');
 const SQL_ONLY = process.argv.includes('--sql-only');
 
-const ADMIN = { accountId: 'testadmin', password: 'TestAdmin123', name: 'Test Admin' };
+/**
+ * アカウントのパスワード。ローカルは決まった値、リモートは環境変数で必須にする。
+ * リポジトリに書かれたパスワードのまま公開 URL にアカウントを作ると、誰でもログインできてしまう。
+ */
+function seedPassword(envName: string, localDefault: string): string {
+	const fromEnv = process.env[envName];
+	if (fromEnv) return fromEnv;
+	if (TARGET === 'local') return localDefault;
+	throw new Error(
+		`${envName} is required for --target ${TARGET}: pass a password that is not in this repository`
+	);
+}
+
+const ADMIN = { accountId: 'testadmin', name: 'Test Admin' };
 
 const TOURNAMENT_ID = 'tokyo-league-default';
 const GROUP_RULE_ID = 'GROUP_15';
@@ -817,7 +832,11 @@ async function signUp(accountId: string, password: string, name: string): Promis
 }
 
 async function ensureAccounts(): Promise<void> {
-	await signUp(ADMIN.accountId, ADMIN.password, ADMIN.name);
+	const adminPassword = seedPassword('SEED_ADMIN_PASSWORD', 'TestAdmin123');
+	const teamPassword = seedPassword('SEED_TEAM_PASSWORD', 'TeamPass123');
+	const participantPassword = seedPassword('SEED_PARTICIPANT_PASSWORD', 'Participant123');
+
+	await signUp(ADMIN.accountId, adminPassword, ADMIN.name);
 	d1Sql(`UPDATE user SET role = 'admin' WHERE username = '${ADMIN.accountId}';`);
 	d1Sql(
 		`INSERT OR REPLACE INTO auth_user_profiles (user_id, account_type, team_id, display_name, created_at, updated_at) SELECT id, 'admin', NULL, '${ADMIN.name}', datetime('now'), datetime('now') FROM user WHERE username = '${ADMIN.accountId}';`
@@ -826,13 +845,13 @@ async function ensureAccounts(): Promise<void> {
 	for (let i = 0; i < TEAM_DEFS.length; i++) {
 		const team = TEAM_DEFS[i];
 		const accountId = `team${String(i + 1).padStart(2, '0')}`;
-		await signUp(accountId, 'TeamPass123', `${team.name}アカウント`);
+		await signUp(accountId, teamPassword, `${team.name}アカウント`);
 		d1Sql(
 			`INSERT OR REPLACE INTO auth_user_profiles (user_id, account_type, team_id, display_name, created_at, updated_at) SELECT id, 'team', '${team.id}', '${team.name}', datetime('now'), datetime('now') FROM user WHERE username = '${accountId}';`
 		);
 	}
 
-	await signUp('participant01', 'Participant123', '一般参加者');
+	await signUp('participant01', participantPassword, '一般参加者');
 	d1Sql(
 		`INSERT OR REPLACE INTO auth_user_profiles (user_id, account_type, team_id, display_name, created_at, updated_at) SELECT id, 'participant', NULL, '一般参加者', datetime('now'), datetime('now') FROM user WHERE username = 'participant01';`
 	);
@@ -863,6 +882,13 @@ async function main() {
 		console.log('[SEED] migrations may already be applied, continuing...');
 	}
 
+	// パスワードがないと分かっているなら、データを消して入れ直す前に止める
+	if (!DATA_ONLY && !SQL_ONLY) {
+		seedPassword('SEED_ADMIN_PASSWORD', 'TestAdmin123');
+		seedPassword('SEED_TEAM_PASSWORD', 'TeamPass123');
+		seedPassword('SEED_PARTICIPANT_PASSWORD', 'Participant123');
+	}
+
 	if (!ACCOUNTS_ONLY) {
 		if (SQL_ONLY) {
 			const sql = buildSql();
@@ -883,9 +909,14 @@ async function main() {
 	}
 
 	console.log(`[SEED] done! (${TARGET})`);
-	console.log('  admin:       testadmin / TestAdmin123');
-	console.log('  teams:       team01..team12 / TeamPass123 (team01=工学部 ... team12=数理科学)');
-	console.log('  participant: participant01 / Participant123');
+	if (TARGET === 'local') {
+		console.log('  admin:       testadmin / TestAdmin123');
+		console.log('  teams:       team01..team12 / TeamPass123 (team01=工学部 ... team12=数理科学)');
+		console.log('  participant: participant01 / Participant123');
+	} else {
+		console.log('  accounts:    testadmin, team01..team12, participant01');
+		console.log('  passwords:   the SEED_*_PASSWORD values you passed');
+	}
 	console.log(`  URL:         ${BASE_URL}/auth/login`);
 }
 

@@ -36,3 +36,4 @@ test-results/
 # Content Collections
 .content-collections
 .backup-secrets.local
+.staging-secrets.local
