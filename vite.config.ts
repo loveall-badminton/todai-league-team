@@ -19,18 +19,11 @@ const sveltekitPlugin = () =>
 			experimental: { async: true }
 		},
 		inspector: { showToggleButton: 'always' },
-		// ビルド書き出し先のみ wrangler.adapter.jsonc を使う。
-		// deploy / types / dev は本番の wrangler.jsonc（main = src/worker.ts）を使う。
-		// テストでは adapter を外す。adapter は cloudflare:workers を開発用の仮想モジュールに
-		// 差し替えるため、workerd で動くテストが本物の env を読めなくなる。
-		adapter: isTest
-			? undefined
-			: adapter({
-					config: 'wrangler.adapter.jsonc',
-					// vite dev のバインディング(D1 など)は本番の wrangler.jsonc から作る。adapter 8 は
-					// 既定で config(バインディングのない wrangler.adapter.jsonc)を使ってしまう。
-					platformProxy: { configPath: 'wrangler.jsonc' }
-				}),
+		// wrangler.jsonc の main(.svelte-kit/cloudflare/_worker.js)に書き出し、vite dev の
+		// バインディングも同じ設定から作る。テストでは adapter を外す。adapter は
+		// cloudflare:workers を開発用の仮想モジュールに差し替えるため、workerd で動くテストが
+		// 本物の env を読めなくなる。
+		adapter: isTest ? undefined : adapter({ config: 'wrangler.jsonc' }),
 		experimental: { remoteFunctions: true },
 		version: { pollInterval: 300_000 /* 5分ごとにバージョンをチェックする */ }
 	});
@@ -101,6 +94,7 @@ export default defineConfig({
 				extends: './vite.config.ts',
 				plugins: [
 					cloudflareTest({
+						main: './src/lib/vitest-cf-main.ts',
 						wrangler: { configPath: './wrangler.jsonc' },
 						miniflare: {
 							// wrangler.jsonc の BACKUP_WORKER は外部 Worker (todai-league-backup) への

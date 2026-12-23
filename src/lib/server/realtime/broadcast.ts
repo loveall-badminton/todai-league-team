@@ -70,7 +70,7 @@ async function sleep(ms: number): Promise<void> {
 }
 
 async function dispatchWithRetry(
-	stub: ReturnType<Env['LiveBoard']['getByName']>,
+	stub: ReturnType<Env['LIVE_BOARD']['getByName']>,
 	channel: string,
 	message: LiveMessage
 ): Promise<void> {
@@ -104,7 +104,7 @@ async function dispatchWithRetry(
 
 function dispatch(channel: string, message: LiveMessage): void {
 	try {
-		const namespace = env.LiveBoard;
+		const namespace = env.LIVE_BOARD;
 		if (!namespace) {
 			if (dev) {
 				console.warn('[broadcast] LiveBoard binding not available', {

@@ -190,7 +190,7 @@ k6 run load-tests/liveboard.js -e BASE_URL=http://localhost:4175 -e VIEWERS=20 -
 
 ### キャッシュ整合性チェック(`cache-consistency.js`)
 
-負荷ではなく正しさの確認用。1VU で「得点 → 得点 → 取り消し」を繰り返し、観戦者向けの対抗戦詳細・得点推移が最新の値に追従するか、一度最新になった後に古い値へ戻らないか、無関係な対抗戦の表示が変わらないかを確かめる。LiveBoard のキャッシュ(`src/parties/entryCacheStore.ts`)を変更したら流す。
+負荷ではなく正しさの確認用。1VU で「得点 → 得点 → 取り消し」を繰り返し、観戦者向けの対抗戦詳細・得点推移が最新の値に追従するか、一度最新になった後に古い値へ戻らないか、無関係な対抗戦の表示が変わらないかを確かめる。LiveBoard のキャッシュ(`workers/realtime/src/entryCacheStore.ts`)を変更したら流す。
 
 ```bash
 k6 run load-tests/cache-consistency.js -e BASE_URL=http://localhost:4175

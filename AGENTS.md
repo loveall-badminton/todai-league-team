@@ -63,7 +63,7 @@ src/lib/components/     # Domain-specific shared components (TieEditForm, Realti
 src/lib/components/ui/  # Generic UI primitives (AppButton, Card, Badge, PageHeader, etc.)
 src/lib/types/          # Shared TypeScript types (entities, forms, ui)
 src/lib/live/           # Client-side live state: LiveCollection (server rows + versioned realtime patches), LiveValue (one value + versioned patch), LiveEventLog (snapshot + seqNo events)
-src/parties/            # Durable Objects (LiveBoard.ts, MatchActionCoordinator.ts)
+workers/realtime/       # Realtime Worker (todai-league-realtime): the Durable Objects LiveBoard and MatchActionCoordinator
 workers/backup/         # Independent BCP backup worker (Hono)
 ```
 
@@ -91,7 +91,7 @@ Pure TypeScript with no server or DB dependencies. The domain layer MUST NOT imp
 
 All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeActionService.ts`), which delegates to `applySerializedMatchAction()` (`matchActionSerializedService.ts`):
 
-1. Route the action to the `MatchActionCoordinator` DO (one instance per matchId) to serialize concurrent writes; falls back to direct DB if the DO is unavailable
+1. Route the action to the `MatchActionCoordinator` DO in the realtime Worker (binding `MATCH_ACTION_COORDINATOR`, one instance per matchId) to serialize concurrent writes; falls back to direct DB if the DO is unavailable
 2. The actual write is `applyMatchActionWithDb()` in `matchActionCore.ts`:
    - Read current state from `match_snapshots`
    - Check idempotency key (duplicates return cached result)
@@ -104,24 +104,21 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 
 ## Realtime (WebSocket live scores)
 
-- `src/parties/LiveBoard.ts` — Cloudflare Durable Object (partyserver `Server` class). One instance per named channel. Accepts POST `/broadcast` to fan-out messages to all connected WebSocket clients; also hosts the L2 entry cache used by `layeredCache.ts`.
-- `src/parties/MatchActionCoordinator.ts` — Durable Object that serializes score-event writes per match (one instance per matchId).
-- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard(topics)` / `notifyMatch(matchId)` / `notifyScoreChange(matchId, topics)` called from server actions after mutations; reaches the DO via `env.LiveBoard.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
+The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-league-realtime`). It has no public URL (`workers_dev: false`); the app reaches it only through Durable Object bindings with `script_name`.
+
+- `workers/realtime/src/LiveBoard.ts` — partyserver `Server`. One instance per named channel. Receives internal POSTs from `broadcast.ts` and fans them out to connected WebSocket clients; also hosts the L2 entry cache used by `layeredCache.ts`.
+- `workers/realtime/src/MatchActionCoordinator.ts` — serializes score-event writes per match (one instance per matchId). Writes to the same D1 as the app.
+- `workers/realtime/src/index.ts` exports them as `RealtimeLiveBoard` / `RealtimeMatchActionCoordinator`. The app binds them as `LIVE_BOARD` / `MATCH_ACTION_COORDINATOR`. Do not name a binding `LiveBoard` or `MatchActionCoordinator`: the app's v4 migration deleted its old classes with those names, and Cloudflare rejects that migration (on fresh deploys too) while a binding with the same name exists, even with `script_name`.
+- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard(topics)` / `notifyMatch(matchId)` / `notifyScoreChange(matchId, topics)` called from server actions after mutations; reaches the DO via `env.LIVE_BOARD.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
-- WebSocket routing: `src/worker.ts` handles `/parties/*` before SvelteKit — it checks the session via `checkPartySessionAuthorized` (`wsAuth.ts`), then calls partyserver's `routePartykitRequest`. These requests never reach SvelteKit routes or `hooks.server.ts`, and `pnpm dev` has no DO bindings, so WebSockets work only under `pnpm preview` / deploy.
+- WebSocket routing: browsers connect to `/parties/live-board/<channel>` on the app's own origin. `hooks.server.ts` checks the session like any other route (401 without one), then `forwardLiveSocket` (`src/lib/server/realtime/liveSocket.ts`) hands WebSocket upgrades to the `LiveBoard` DO with partyserver's `routePartykitRequest`. Only `LiveBoard` and only WebSocket upgrades are exposed.
+- Deploy order: the realtime Worker first, then the app (`pnpm run deploy` / `deploy:staging` do this). Locally, `pnpm preview` runs both Workers in one `wrangler dev` (`-c wrangler.jsonc -c workers/realtime/wrangler.jsonc`). `pnpm dev` has no DOs, so WebSockets work only under `pnpm preview` / deploy.
 
-## Dual wrangler config — do not merge
+## Wrangler configs
 
-Two wrangler config files serve distinct purposes and **must remain separate**:
-
-| File                     | Purpose                                                                                                                                                      |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `wrangler.jsonc`         | Production deploy. `main: "src/worker.ts"` re-exports the SvelteKit handler and the `LiveBoard` / `MatchActionCoordinator` DO classes.                       |
-| `wrangler.adapter.jsonc` | Used only by `@sveltejs/adapter-cloudflare` at build time. Points `main` at `.svelte-kit/cloudflare/_worker.js` to avoid overwriting the custom entry point. |
-
-`src/worker.ts` bridges the two: it imports the SvelteKit adapter output via the `sveltekit-worker` alias (defined in `wrangler.jsonc`) and re-exports `LiveBoard` and `MatchActionCoordinator` so wrangler can find the DO classes.
+The app has one config per environment: `wrangler.jsonc` (production) and `wrangler.staging.jsonc`. Its `main` is the adapter output (`.svelte-kit/cloudflare/_worker.js`), and adapter-cloudflare reads the same file. The realtime Worker has `workers/realtime/wrangler.jsonc` and `workers/realtime/wrangler.staging.jsonc`. `pnpm gen` passes both production configs to `wrangler types` so the DO bindings are typed.
 
 ## Emergency backup (BCP)
 

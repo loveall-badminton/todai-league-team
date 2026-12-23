@@ -5,5 +5,11 @@
 		"strict": true,
 		"types": ["$app/types", "./worker-configuration.d.ts"]
 	},
-	"include": ["src", "vite.config.ts", "drizzle.config.ts", "playwright.config.ts"]
+	"include": [
+		"src",
+		"workers/realtime/src",
+		"vite.config.ts",
+		"drizzle.config.ts",
+		"playwright.config.ts"
+	]
 }

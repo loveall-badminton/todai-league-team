@@ -36,6 +36,7 @@ function buildDeps(overrides?: {
 	configExists?: boolean;
 	configText?: string;
 	migrationResult?: RunResult;
+	realtimeDeployResult?: RunResult;
 	deployResult?: RunResult;
 }) {
 	const calls: Array<{ command: string; args: string[] }> = [];
@@ -48,7 +49,8 @@ function buildDeps(overrides?: {
 			args[3] === 'migrations' &&
 			args[4] === 'apply' &&
 			args[5] === 'todai-league';
-		const isDeploy = args[2] === 'deploy';
+		const isRealtimeDeploy = args[2] === 'deploy' && args[4] === 'workers/realtime/wrangler.jsonc';
+		const isDeploy = args[2] === 'deploy' && !isRealtimeDeploy;
 
 		if (isMigration) {
 			return (
@@ -58,6 +60,11 @@ function buildDeps(overrides?: {
 					stderr: '',
 					code: 0
 				}
+			);
+		}
+		if (isRealtimeDeploy) {
+			return (
+				overrides?.realtimeDeployResult ?? { ok: true, stdout: 'Deployed', stderr: '', code: 0 }
 			);
 		}
 		if (isDeploy) {
@@ -183,6 +190,8 @@ describe('deployWorker', () => {
 
 function commandName(args: string[]): string {
 	if (args[2] === 'd1' && args[3] === 'migrations') return 'migrations';
+	if (args[2] === 'deploy' && args[4] === 'workers/realtime/wrangler.jsonc')
+		return 'deploy-realtime';
 	if (args[2] === 'deploy') return 'deploy';
 	return args[0] ?? 'unknown';
 }
@@ -199,8 +208,12 @@ describe('runDeployWorkersBuilds', () => {
 
 		await runDeployWorkersBuilds(deps);
 
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 		expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('Deploy complete.'));
 	});
 
@@ -222,6 +235,15 @@ describe('runDeployWorkersBuilds', () => {
 		expect(deps.run).not.toHaveBeenCalled();
 	});
 
+	test('does not deploy the app when the realtime Worker deploy fails', async () => {
+		const { deps, calls } = buildDeps({
+			realtimeDeployResult: { ok: false, stdout: '', stderr: 'deploy error', code: 1 }
+		});
+
+		await expect(runDeployWorkersBuilds(deps)).rejects.toThrow(/Realtime Worker deploy failed/);
+		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy-realtime']);
+	});
+
 	test('does not run deploy when migration fails', async () => {
 		const { deps, calls } = buildDeps({
 			migrationResult: { ok: false, stdout: '', stderr: 'migration error', code: 1 }
@@ -238,7 +260,11 @@ describe('runDeployWorkersBuilds', () => {
 		});
 
 		await expect(runDeployWorkersBuilds(deps)).rejects.toThrow(/Worker deploy failed/);
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 	});
 });

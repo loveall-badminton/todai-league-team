@@ -20,6 +20,7 @@ It does NOT build, provision D1, create secrets, or write config files.
 `;
 
 const CONFIG_PATH = 'wrangler.jsonc';
+const REALTIME_CONFIG_PATH = 'workers/realtime/wrangler.jsonc';
 const DATABASE_NAME = 'todai-league';
 
 /**
@@ -152,6 +153,23 @@ export async function applyMigrations(deps) {
 	logOutput(result);
 }
 
+// アプリの Worker は script_name でリアルタイム用 Worker の Durable Object を参照するので、先に出す
+export async function deployRealtimeWorker(deps) {
+	console.log('Deploying realtime Worker (Durable Objects)...');
+	const realtime = await deps.run('pnpm', [
+		'exec',
+		'wrangler',
+		'deploy',
+		'--config',
+		REALTIME_CONFIG_PATH
+	]);
+	if (!realtime.ok) {
+		logOutput(realtime);
+		throw new Error('Realtime Worker deploy failed');
+	}
+	logOutput(realtime);
+}
+
 export async function deployWorker(deps) {
 	console.log('Deploying Worker...');
 	const result = await deps.run('pnpm', ['exec', 'wrangler', 'deploy', '--config', CONFIG_PATH]);
@@ -180,6 +198,7 @@ export async function runDeployWorkersBuilds(deps = defaultDeps) {
 	);
 
 	await applyMigrations(deps);
+	await deployRealtimeWorker(deps);
 	await deployWorker(deps);
 
 	console.log('Deploy complete.');

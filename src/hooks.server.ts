@@ -7,6 +7,7 @@ import { getAuthProfile } from '#lib/server/auth/access.ts';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import { checkRateLimit, type RateLimiter } from '#lib/server/ratelimit.ts';
 import { isPublicSignUpBlocked } from '#lib/server/auth/signupGuard.ts';
+import { forwardLiveSocket, isPartyPath } from '#lib/server/realtime/liveSocket.ts';
 import * as v from 'valibot';
 
 const PUBLIC_PATHS = ['/auth/login', '/auth/bootstrap'];
@@ -307,7 +308,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const session = await getSessionWithCache(auth, event.request);
 
 	if (!session) {
-		if (pathname.startsWith('/_app/remote/') || pathname.startsWith('/api/')) {
+		if (
+			pathname.startsWith('/_app/remote/') ||
+			pathname.startsWith('/api/') ||
+			isPartyPath(pathname)
+		) {
 			return new Response('Unauthorized', { status: 401 });
 		}
 		const redirectTo = `${pathname}${event.url.search}`;
@@ -319,6 +324,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	event.locals.session = session.session;
 	event.locals.user = session.user;
+
+	// ライブ更新の WebSocket。ログイン済みなので、リアルタイム用 Worker の LiveBoard に渡す
+	if (isPartyPath(pathname)) return forwardLiveSocket(event.request);
 
 	// authProfile は必要な画面だけで取得
 	if (PROFILE_PATHS.some((p) => pathname.startsWith(p))) {

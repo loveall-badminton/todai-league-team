@@ -8,10 +8,10 @@ import {
 	handleEntryCacheRequest,
 	invalidationsForMessage,
 	type EntryCacheStorage
-} from '../../parties/entryCacheStore';
+} from '../../../workers/realtime/src/entryCacheStore';
 
 const mockGetRequestEvent = vi.hoisted(() => vi.fn());
-const mockEnv = vi.hoisted(() => ({}) as { LiveBoard?: unknown });
+const mockEnv = vi.hoisted(() => ({}) as { LIVE_BOARD?: unknown });
 const mockWaitUntil = vi.hoisted(() => ({
 	current: ((promise: Promise<unknown>) => void promise) as (promise: Promise<unknown>) => void
 }));
@@ -74,7 +74,7 @@ function setupPlatform() {
 		url: new URL('https://example.com/'),
 		request: new Request('https://example.com/')
 	});
-	mockEnv.LiveBoard = { getByName: () => ({ fetch }) };
+	mockEnv.LIVE_BOARD = { getByName: () => ({ fetch }) };
 	mockWaitUntil.current = (p) => {
 		pending.push(p);
 	};

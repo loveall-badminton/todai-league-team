@@ -40,6 +40,7 @@ function buildDeps(overrides?: {
 	configExists?: boolean;
 	configText?: string;
 	migrationResult?: RunResult;
+	realtimeDeployResult?: RunResult;
 	deployResult?: RunResult | RunResult[];
 	secretResult?: SecretResult;
 	secretError?: Error;
@@ -61,7 +62,8 @@ function buildDeps(overrides?: {
 			args[3] === 'migrations' &&
 			args[4] === 'apply' &&
 			args[5] === 'todai-league';
-		const isDeploy = args[2] === 'deploy';
+		const isRealtimeDeploy = args[2] === 'deploy' && args[4] === 'workers/realtime/wrangler.jsonc';
+		const isDeploy = args[2] === 'deploy' && !isRealtimeDeploy;
 
 		if (isMigration) {
 			return (
@@ -71,6 +73,11 @@ function buildDeps(overrides?: {
 					stderr: '',
 					code: 0
 				}
+			);
+		}
+		if (isRealtimeDeploy) {
+			return (
+				overrides?.realtimeDeployResult ?? { ok: true, stdout: 'Deployed', stderr: '', code: 0 }
 			);
 		}
 		if (isDeploy) {
@@ -107,6 +114,8 @@ function buildDeps(overrides?: {
 
 function commandName(args: string[]): string {
 	if (args[2] === 'd1' && args[3] === 'migrations') return 'migrations';
+	if (args[2] === 'deploy' && args[4] === 'workers/realtime/wrangler.jsonc')
+		return 'deploy-realtime';
 	if (args[2] === 'deploy') return 'deploy';
 	return args[0] ?? 'unknown';
 }
@@ -229,8 +238,12 @@ describe('runDeployButton', () => {
 
 		await runDeployButton(deps);
 
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 		expect(deps.ensureCloudflareSecrets).toHaveBeenCalledWith('wrangler.jsonc');
 		expect(consoleLogSpy).toHaveBeenCalledWith(expect.stringContaining('Initial deploy complete.'));
 	});
@@ -240,8 +253,12 @@ describe('runDeployButton', () => {
 
 		await runDeployButton(deps);
 
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 		expect(deps.ensureCloudflareSecrets).toHaveBeenCalledWith('wrangler.jsonc');
 		expect(consoleLogSpy).toHaveBeenCalledWith(
 			expect.stringContaining('database_id omitted; expected to be provisioned')
@@ -284,6 +301,15 @@ describe('runDeployButton', () => {
 		expect(deps.ensureCloudflareSecrets).not.toHaveBeenCalled();
 	});
 
+	test('does not deploy the app when the realtime Worker deploy fails', async () => {
+		const { deps, calls } = buildDeps({
+			realtimeDeployResult: { ok: false, stdout: '', stderr: 'deploy error', code: 1 }
+		});
+
+		await expect(runDeployButton(deps)).rejects.toThrow(/Realtime Worker deploy failed/);
+		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy-realtime']);
+	});
+
 	test('does not run deploy when migration fails', async () => {
 		const { deps, calls } = buildDeps({
 			migrationResult: { ok: false, stdout: '', stderr: 'migration error', code: 1 }
@@ -301,8 +327,12 @@ describe('runDeployButton', () => {
 		});
 
 		await expect(runDeployButton(deps)).rejects.toThrow(/Worker deploy failed/);
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 		expect(deps.ensureCloudflareSecrets).not.toHaveBeenCalled();
 	});
 
@@ -313,8 +343,13 @@ describe('runDeployButton', () => {
 
 		await runDeployButton(deps);
 
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(3);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(4);
 		expect(consoleLogSpy).toHaveBeenCalledWith(
 			expect.stringContaining(
 				'BETTER_AUTH_SECRET was created safely; performing final Worker deploy...'
@@ -329,8 +364,12 @@ describe('runDeployButton', () => {
 
 		await runDeployButton(deps);
 
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 		expect(consoleLogSpy).toHaveBeenCalledWith(
 			expect.stringContaining('BETTER_AUTH_SECRET already exists; skipping final redeploy.')
 		);
@@ -344,8 +383,12 @@ describe('runDeployButton', () => {
 		await expect(runDeployButton(deps)).rejects.toThrow(
 			/Could not ensure BETTER_AUTH_SECRET: wrangler secret list failed[\s\S]*Do not run terminal commands/
 		);
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(2);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(3);
 	});
 
 	test('throws when final deploy fails after creating secret', async () => {
@@ -358,7 +401,12 @@ describe('runDeployButton', () => {
 		});
 
 		await expect(runDeployButton(deps)).rejects.toThrow(/Worker deploy failed/);
-		expect(calls.map((c) => commandName(c.args))).toEqual(['migrations', 'deploy', 'deploy']);
-		expect(deps.run).toHaveBeenCalledTimes(3);
+		expect(calls.map((c) => commandName(c.args))).toEqual([
+			'migrations',
+			'deploy-realtime',
+			'deploy',
+			'deploy'
+		]);
+		expect(deps.run).toHaveBeenCalledTimes(4);
 	});
 });

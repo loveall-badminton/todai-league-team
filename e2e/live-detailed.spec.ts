@@ -235,6 +235,47 @@ test.describe.serial('live page with real data', () => {
 		await expect(chartScore).not.toHaveText(before, { timeout: 10000 });
 	});
 
+	test('referee points reach an open live page over the WebSocket', async ({ page, context }) => {
+		const tieId = new URL(tieUrl).pathname.split('/').pop()!;
+		await page.goto(`/live/ties/${tieId}`);
+		// /parties/live-board/* につながると、RealtimeSync の表示が「ライブ更新」になる
+		await expect(page.getByText('ライブ更新').first()).toBeVisible({ timeout: 15000 });
+
+		const playingRow = page.locator('button[class*="bg-emerald-50/50"]').first();
+		await playingRow.click();
+		await expect(page.locator('svg[role="img"]')).toBeVisible({ timeout: 10000 });
+		const chartScore = page
+			.locator('p.tabular-nums')
+			.filter({ has: page.locator('.text-pink-600') });
+		const rowBefore = await playingRow.innerText();
+		const chartBefore = await chartScore.innerText();
+
+		const referee = await context.newPage();
+		await referee.goto(refereeUrl);
+		await referee.getByText('+1').first().click();
+
+		// 開き直しも再読み込みもせずに、行とグラフが進むこと(リアルタイム用 Worker の LiveBoard 経由)
+		await expect(playingRow).not.toHaveText(rowBefore, { timeout: 10000 });
+		await expect(chartScore).not.toHaveText(chartBefore, { timeout: 10000 });
+		await referee.close();
+	});
+
+	test('the live WebSocket refuses visitors without a session', async ({ browser }) => {
+		const anon = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+		const handshake = {
+			upgrade: 'websocket',
+			connection: 'Upgrade',
+			'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
+			'sec-websocket-version': '13'
+		};
+		const res = await anon.request.get('/parties/live-board/live-board', {
+			headers: handshake,
+			maxRedirects: 0
+		});
+		expect(res.status()).toBe(401);
+		await anon.close();
+	});
+
 	test('live page loads without console errors with real data', async ({ page }) => {
 		const errors: string[] = [];
 		page.on('console', (msg) => {
