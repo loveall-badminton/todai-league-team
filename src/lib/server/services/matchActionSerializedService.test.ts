@@ -8,7 +8,7 @@ type CoordinatorNamespace = {
 };
 
 const mockState = vi.hoisted(() => ({
-	env: {} as { MatchActionCoordinator?: CoordinatorNamespace },
+	env: {} as { MATCH_ACTION_COORDINATOR?: CoordinatorNamespace },
 	db: {} as object
 }));
 
@@ -69,7 +69,7 @@ function createMatchState(overrides: Partial<MatchState> = {}): MatchState {
 describe('applySerializedMatchAction', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		delete mockState.env.MatchActionCoordinator;
+		delete mockState.env.MATCH_ACTION_COORDINATOR;
 		mockState.db = { tag: 'db' };
 	});
 
@@ -114,7 +114,7 @@ describe('applySerializedMatchAction', () => {
 				input
 			})
 		);
-		mockState.env.MatchActionCoordinator = {
+		mockState.env.MATCH_ACTION_COORDINATOR = {
 			getByName: () => ({ fetch })
 		};
 
@@ -173,7 +173,7 @@ describe('applySerializedMatchAction', () => {
 			.fn()
 			.mockRejectedValueOnce(new Error('network blip'))
 			.mockResolvedValueOnce(Response.json({ ok: true, afterState, input }));
-		mockState.env.MatchActionCoordinator = {
+		mockState.env.MATCH_ACTION_COORDINATOR = {
 			getByName: () => ({ fetch })
 		};
 
@@ -197,7 +197,7 @@ describe('applySerializedMatchAction', () => {
 			idempotencyKey: 'idem-down'
 		};
 		const fetch = vi.fn().mockRejectedValue(new Error('do down'));
-		mockState.env.MatchActionCoordinator = {
+		mockState.env.MATCH_ACTION_COORDINATOR = {
 			getByName: () => ({ fetch })
 		};
 		applyMatchActionWithDb.mockResolvedValue({ afterState, input });
@@ -234,7 +234,7 @@ describe('applySerializedMatchAction', () => {
 			name: 'TimeoutError'
 		});
 		const fetch = vi.fn().mockRejectedValue(timeoutError);
-		mockState.env.MatchActionCoordinator = {
+		mockState.env.MATCH_ACTION_COORDINATOR = {
 			getByName: () => ({ fetch })
 		};
 		const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -261,7 +261,7 @@ describe('applySerializedMatchAction', () => {
 			observedSeqNo: 0,
 			idempotencyKey: 'idem-3'
 		};
-		mockState.env.MatchActionCoordinator = {
+		mockState.env.MATCH_ACTION_COORDINATOR = {
 			getByName: () => ({
 				fetch: async () => Response.json({ ok: false, error: 'conflict' }, { status: 409 })
 			})

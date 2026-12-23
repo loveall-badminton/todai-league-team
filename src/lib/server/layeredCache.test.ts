@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import * as v from 'valibot';
 
 const mockGetRequestEvent = vi.hoisted(() => vi.fn());
-const mockEnv = vi.hoisted(() => ({}) as { LiveBoard?: unknown });
+const mockEnv = vi.hoisted(() => ({}) as { LIVE_BOARD?: unknown });
 const mockWaitUntil = vi.hoisted(() => ({
 	current: ((promise: Promise<unknown>) => void promise) as (promise: Promise<unknown>) => void
 }));
@@ -21,8 +21,8 @@ function setupRequest(params: { liveBoard?: unknown; waitUntil?: ReturnType<type
 		url: new URL('https://example.com/'),
 		request: new Request('https://example.com/')
 	});
-	if (params.liveBoard) mockEnv.LiveBoard = params.liveBoard;
-	else delete mockEnv.LiveBoard;
+	if (params.liveBoard) mockEnv.LIVE_BOARD = params.liveBoard;
+	else delete mockEnv.LIVE_BOARD;
 	mockWaitUntil.current = (params.waitUntil ?? vi.fn()) as (promise: Promise<unknown>) => void;
 	vi.stubGlobal('caches', undefined);
 }

@@ -21,7 +21,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
 1. バッジをクリックし、Cloudflareアカウントでログインします。あとは画面の指示に従ってください。
 2. プロジェクト名などを確認して決めます。
-3. Cloudflareがリポジトリを読み込みます。続けてD1データベース（`todai-league`）とDurable Objects（`LiveBoard`、`MatchActionCoordinator`）を新しく作成し、Workerをデプロイします。
+3. Cloudflareがリポジトリを読み込みます。続けてD1データベース（`todai-league`）を新しく作成し、Durable Objectsを置くリアルタイム用のWorker（`todai-league-realtime`）と、アプリのWorkerをデプロイします。
 
 この手順で作られるのは、Deploy Button専用の独立した環境です。既存の`pnpm run deploy`環境や手元のD1データベースには接続せず、ボタンが新しく作成したD1データベースを使います。
 

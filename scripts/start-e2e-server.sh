@@ -18,4 +18,4 @@ echo "[e2e-server] Applying Drizzle migrations to local D1..."
 CI=true npx wrangler d1 migrations apply todai-league --local --persist-to "$E2E_DIR"
 
 echo "[e2e-server] Starting server on port 4173..."
-exec npx wrangler dev --port 4173 --persist-to "$E2E_DIR"
+exec npx wrangler dev -c wrangler.jsonc -c workers/realtime/wrangler.jsonc --port 4173 --persist-to "$E2E_DIR"

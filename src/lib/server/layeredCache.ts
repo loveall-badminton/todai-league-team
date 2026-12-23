@@ -59,7 +59,7 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 
 	function getLiveBoardStub() {
 		try {
-			const namespace = env.LiveBoard;
+			const namespace = env.LIVE_BOARD;
 			return namespace ? namespace.getByName(LIVE_BOARD_CHANNEL) : null;
 		} catch {
 			return null;

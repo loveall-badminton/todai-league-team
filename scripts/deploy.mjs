@@ -9,7 +9,8 @@ const HELP = `Usage: node scripts/deploy.mjs [--target prod|staging] [--help]
 
 Deploys the Worker to the requested environment with safe ordering:
 
-  preflight -> build -> ensure D1 binding -> apply migrations -> deploy Worker
+  preflight -> build -> ensure D1 binding -> apply migrations -> deploy realtime Worker
+  -> deploy Worker
   -> ensure secrets -> final deploy only if a new secret was created.
 
 First deployment:
@@ -27,10 +28,12 @@ Existing deployment:
 export const TARGETS = {
 	prod: {
 		config: 'wrangler.jsonc',
+		realtimeConfig: 'workers/realtime/wrangler.jsonc',
 		databaseName: 'todai-league'
 	},
 	staging: {
 		config: 'wrangler.staging.jsonc',
+		realtimeConfig: 'workers/realtime/wrangler.staging.jsonc',
 		databaseName: 'todai-league-staging'
 	}
 };
@@ -377,6 +380,11 @@ async function applyMigrations(databaseName, config) {
 	]);
 }
 
+async function deployRealtimeWorker(config) {
+	console.log('Deploying realtime Worker (Durable Objects)...');
+	return run('pnpm', ['exec', 'wrangler', 'deploy', '--config', config]);
+}
+
 async function deployWorker(config) {
 	console.log('Deploying Worker...');
 	return run('pnpm', ['exec', 'wrangler', 'deploy', '--config', config]);
@@ -500,6 +508,7 @@ const defaultDeployDeps = {
 	runBuild: () => runBuild(),
 	provisionD1: (target) => provisionD1(target),
 	applyMigrations,
+	deployRealtimeWorker,
 	deployWorker,
 	ensureSecrets,
 	secretWasCreated
@@ -521,6 +530,14 @@ export async function runDeploy(target, deps = defaultDeployDeps) {
 		throw new Error('Migration failed');
 	}
 	logOutput(migration);
+
+	// アプリの Worker は script_name でリアルタイム用 Worker の Durable Object を参照するので、先に出す
+	const realtimeDeploy = await deps.deployRealtimeWorker(TARGETS[target].realtimeConfig);
+	if (!realtimeDeploy.ok) {
+		logOutput(realtimeDeploy);
+		throw new Error('Realtime Worker deploy failed');
+	}
+	logOutput(realtimeDeploy);
 
 	const deploy = await deps.deployWorker(config);
 	if (!deploy.ok) {

@@ -240,6 +240,10 @@ function buildDeployDeps(overrides?: {
 		: overrides?.deployResult
 			? [overrides.deployResult]
 			: [];
+	const deployRealtimeWorker = vi.fn(async (config: string) => {
+		calls.push({ name: 'deployRealtimeWorker', args: [config] });
+		return { ok: true, stdout: '', stderr: '', code: 0 };
+	});
 	let deployIndex = 0;
 	const deployWorker = vi.fn(async (config: string) => {
 		calls.push({ name: 'deployWorker', args: [config] });
@@ -268,6 +272,7 @@ function buildDeployDeps(overrides?: {
 			runBuild,
 			provisionD1: provisionD1Fn,
 			applyMigrations,
+			deployRealtimeWorker,
 			deployWorker,
 			ensureSecrets,
 			secretWasCreated
@@ -277,6 +282,7 @@ function buildDeployDeps(overrides?: {
 			runBuild,
 			provisionD1: provisionD1Fn,
 			applyMigrations,
+			deployRealtimeWorker,
 			deployWorker,
 			ensureSecrets,
 			secretWasCreated
@@ -302,6 +308,7 @@ describe('runDeploy ordering', () => {
 			'runBuild',
 			'provisionD1',
 			'applyMigrations',
+			'deployRealtimeWorker',
 			'deployWorker',
 			'ensureSecrets'
 		]);
@@ -314,6 +321,7 @@ describe('runDeploy ordering', () => {
 			TARGETS.staging.databaseName,
 			TARGETS.staging.config
 		);
+		expect(spies.deployRealtimeWorker).toHaveBeenCalledWith(TARGETS.staging.realtimeConfig);
 		expect(spies.deployWorker).toHaveBeenCalledTimes(1);
 		expect(spies.deployWorker).toHaveBeenCalledWith(TARGETS.staging.config);
 		expect(spies.ensureSecrets).toHaveBeenCalledWith(TARGETS.staging.config);
@@ -363,6 +371,7 @@ describe('runDeploy failure handling and final redeploy', () => {
 			'runBuild',
 			'provisionD1',
 			'applyMigrations',
+			'deployRealtimeWorker',
 			'deployWorker',
 			'ensureSecrets',
 			'deployWorker'
@@ -399,7 +408,14 @@ describe('runDeploy failure handling and final redeploy', () => {
 			name: 'initial deploy failure rejects and never ensures secrets or final deploys',
 			overrides: { deployResult: failureResult },
 			expectedError: /Worker deploy failed/,
-			expectedCalls: ['runPreflight', 'runBuild', 'provisionD1', 'applyMigrations', 'deployWorker'],
+			expectedCalls: [
+				'runPreflight',
+				'runBuild',
+				'provisionD1',
+				'applyMigrations',
+				'deployRealtimeWorker',
+				'deployWorker'
+			],
 			expectedDeployCalls: 1,
 			expectedEnsureSecretsCalls: 0
 		},
@@ -412,6 +428,7 @@ describe('runDeploy failure handling and final redeploy', () => {
 				'runBuild',
 				'provisionD1',
 				'applyMigrations',
+				'deployRealtimeWorker',
 				'deployWorker',
 				'ensureSecrets'
 			],
@@ -436,6 +453,7 @@ describe('runDeploy failure handling and final redeploy', () => {
 				'runBuild',
 				'provisionD1',
 				'applyMigrations',
+				'deployRealtimeWorker',
 				'deployWorker',
 				'ensureSecrets',
 				'deployWorker'

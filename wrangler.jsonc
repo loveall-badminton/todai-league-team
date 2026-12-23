@@ -3,14 +3,9 @@
 	"name": "todai-league",
 	"compatibility_date": "2026-06-03",
 	"compatibility_flags": ["nodejs_als", "nodejs_compat"],
-	// カスタムエントリ（src/worker.ts）が PartyServer の routePartykitRequest で
-	// DO へのルーティングを横取りし、それ以外を SvelteKit ワーカーへフォールバックする。
-	// adapter が生成する SvelteKit ワーカーは alias 経由で読み込む（ビルドの書き出し先は
-	// wrangler.adapter.jsonc 側で指定）。
-	"main": "src/worker.ts",
-	"alias": {
-		"sveltekit-worker": "./.svelte-kit/cloudflare/_worker.js"
-	},
+	// adapter-cloudflare が書き出す SvelteKit の Worker をそのまま使う。Durable Object は
+	// リアルタイム用の Worker(workers/realtime)にあり、下の script_name で呼ぶ。
+	"main": ".svelte-kit/cloudflare/_worker.js",
 	"assets": {
 		"binding": "ASSETS",
 		"directory": ".svelte-kit/cloudflare"
@@ -46,12 +41,14 @@
 	"durable_objects": {
 		"bindings": [
 			{
-				"name": "LiveBoard",
-				"class_name": "LiveBoard"
+				"name": "LIVE_BOARD",
+				"class_name": "RealtimeLiveBoard",
+				"script_name": "todai-league-realtime"
 			},
 			{
-				"name": "MatchActionCoordinator",
-				"class_name": "MatchActionCoordinator"
+				"name": "MATCH_ACTION_COORDINATOR",
+				"class_name": "RealtimeMatchActionCoordinator",
+				"script_name": "todai-league-realtime"
 			}
 		]
 	},
@@ -72,6 +69,12 @@
 		{
 			"tag": "v3",
 			"new_sqlite_classes": ["MatchActionCoordinator"]
+		},
+		// v4: Durable Object をリアルタイム用の Worker に移した。中身はキャッシュと
+		// 直近のブロードキャストだけなので、移さずに消す
+		{
+			"tag": "v4",
+			"deleted_classes": ["LiveBoard", "MatchActionCoordinator"]
 		}
 	]
 }

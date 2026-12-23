@@ -131,5 +131,5 @@ export async function applySerializedMatchAction(requested: ApplyMatchActionPara
 }
 
 async function getMatchActionCoordinatorNamespace() {
-	return env.MatchActionCoordinator ?? null;
+	return env.MATCH_ACTION_COORDINATOR ?? null;
 }
