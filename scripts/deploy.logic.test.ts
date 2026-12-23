@@ -178,7 +178,7 @@ describe('runDeploy', () => {
 		expect(deps.runBuild).toHaveBeenCalledWith('production');
 		expect(commands(calls)).toEqual([
 			'd1 list --name todai-league',
-			'd1 migrations apply existing-prod-id --remote --dir drizzle',
+			'd1 migrations apply existing-prod-id --dir drizzle',
 			'deploy --mode production',
 			'workers secrets list --worker todai-league',
 			'deploy --prebuilt'
@@ -203,7 +203,7 @@ describe('runDeploy', () => {
 		expect(commands(calls).slice(0, 3)).toEqual([
 			'd1 list --name todai-league',
 			'd1 create --name todai-league',
-			'd1 migrations apply new-id --remote --dir drizzle'
+			'd1 migrations apply new-id --dir drizzle'
 		]);
 		expect(deps.runBuild).not.toHaveBeenCalled();
 		expect(deps.runPreflight).not.toHaveBeenCalled();
@@ -284,7 +284,7 @@ describe('runDeploy', () => {
 		await runDeploy({ target: 'staging', flow: 'migrate' }, deps, {});
 		expect(commands(calls)).toEqual([
 			'd1 list --name todai-league-staging',
-			'd1 migrations apply staging-id --remote --dir drizzle'
+			'd1 migrations apply staging-id --dir drizzle'
 		]);
 		expect(deps.runBuild).not.toHaveBeenCalled();
 	});
