@@ -1,6 +1,7 @@
 import { env, waitUntil } from 'cloudflare:workers';
 import * as v from 'valibot';
 import { LIVE_BOARD_CHANNEL, type LiveTopic } from '#lib/realtime/channels.ts';
+import { partyRoomHeader } from '#lib/server/realtime/partyRoom.ts';
 import {
 	createJsonCache,
 	type CacheKeyPart,
@@ -82,7 +83,9 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 		const stub = getLiveBoardStub();
 		if (!stub) return { hit: false, version: null };
 		try {
-			const res = await stub.fetch(`${DO_ENTRY_URL}?key=${encodeURIComponent(key)}`);
+			const res = await stub.fetch(`${DO_ENTRY_URL}?key=${encodeURIComponent(key)}`, {
+				headers: partyRoomHeader(LIVE_BOARD_CHANNEL)
+			});
 			const raw = await res.json();
 			if (!res.ok) {
 				const miss = v.safeParse(DoEntryMissSchema, raw);
@@ -116,7 +119,7 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 			const task = stub
 				.fetch(DO_ENTRY_URL, {
 					method: 'PUT',
-					headers: { 'content-type': 'application/json' },
+					headers: { 'content-type': 'application/json', ...partyRoomHeader(LIVE_BOARD_CHANNEL) },
 					body: JSON.stringify({
 						key,
 						data: value,

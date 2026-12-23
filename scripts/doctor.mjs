@@ -1,27 +1,27 @@
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
-import { TARGETS, parseJsonc, validateD1Entry } from './deploy.mjs';
+import { TARGETS } from './deploy.mjs';
 
 const HELP = `Usage: node scripts/doctor.mjs [--target prod|staging] [--help]
 
 Environment health check for local development and deploy readiness.
 Non-mutating. Prints [OK], [WARN], or [BLOCKER] and exits 1 on blockers.
 
---target prod|staging   Check the wrangler config for the requested environment (default: prod).`;
+--target prod|staging   Check the Cloudflare account for the requested environment (default: prod).`;
 
 function buildChecks(target) {
 	return [
-		{ name: 'Node.js >= 22', type: 'blocker', run: checkNodeVersion },
+		{ name: 'Node.js >= 22.19', type: 'blocker', run: checkNodeVersion },
 		{ name: 'pnpm available', type: 'blocker', run: checkPnpm },
 		{ name: 'node_modules installed', type: 'blocker', run: checkNodeModules },
-		{ name: 'Wrangler CLI available', type: 'blocker', run: checkWrangler },
+		{ name: 'cf CLI available', type: 'blocker', run: checkCf },
+		{ name: 'Cloudflare config files present', type: 'blocker', run: checkConfigFiles },
 		{
-			name: `${target} wrangler config exists and has valid D1 entry`,
+			name: `Cloudflare authentication (${target})`,
 			type: 'blocker',
-			run: () => checkWranglerConfig(target)
+			run: checkCloudflareAuth
 		},
-		{ name: 'Cloudflare authentication', type: 'blocker', run: checkCloudflareAuth },
 		{ name: 'Local Better Auth secret present', type: 'warn', run: checkLocalAuthSecret }
 	];
 }
@@ -53,9 +53,10 @@ function run(command, args) {
 }
 
 async function checkNodeVersion() {
-	const major = Number(process.versions.node.split('.')[0]);
-	if (Number.isNaN(major) || major < 22) {
-		return { ok: false, detail: `found Node ${process.version}, require >= 22` };
+	// cf と wrangler の engines
+	const [major, minor] = process.versions.node.split('.').map(Number);
+	if (Number.isNaN(major) || major < 22 || (major === 22 && minor < 19)) {
+		return { ok: false, detail: `found Node ${process.version}, require >= 22.19` };
 	}
 	return { ok: true, detail: `Node ${process.version}` };
 }
@@ -77,40 +78,39 @@ async function checkNodeModules() {
 	return { ok: true, detail: 'node_modules/ exists' };
 }
 
-async function checkWrangler() {
-	const result = await run('pnpm', ['exec', 'wrangler', '--version']);
+const ROOT = path.resolve(import.meta.dirname, '..');
+const CF_BIN = path.join(ROOT, 'node_modules/.bin/cf');
+
+async function checkCf() {
+	const result = await run(CF_BIN, ['--version']);
 	if (!result.ok) {
-		return { ok: false, detail: 'wrangler CLI not available' };
+		return { ok: false, detail: 'cf CLI not available (run pnpm install)' };
 	}
-	return { ok: true, detail: `wrangler ${result.stdout.trim()}` };
+	return { ok: true, detail: `cf ${result.stdout.trim()}` };
 }
 
-async function checkWranglerConfig(target) {
-	const { config, databaseName } = TARGETS[target];
-	const configPath = path.resolve(import.meta.dirname, '..', config);
-	if (!existsSync(configPath)) {
-		return { ok: false, detail: `${config} not found` };
+async function checkConfigFiles() {
+	const files = ['cloudflare.config.ts', 'workers/realtime/cloudflare.config.ts'];
+	const missing = files.filter((file) => !existsSync(path.join(ROOT, file)));
+	if (missing.length > 0) {
+		return { ok: false, detail: `missing ${missing.join(', ')}` };
 	}
-	try {
-		const text = readFileSync(configPath, 'utf8');
-		const parsed = parseJsonc(text);
-		validateD1Entry(parsed, databaseName, { allowMissingId: true });
-	} catch (error) {
-		return { ok: false, detail: `${config} D1 entry invalid: ${error.message}` };
-	}
-	return {
-		ok: true,
-		detail: `${config} found with valid D1 entry (database_name: ${databaseName})`
-	};
+	return { ok: true, detail: files.join(', ') };
 }
 
 async function checkCloudflareAuth() {
-	const result = await run('pnpm', ['exec', 'wrangler', 'whoami']);
-	if (!result.ok) {
-		return { ok: false, detail: 'not authenticated (run wrangler login)' };
+	const result = await run(CF_BIN, ['auth', 'whoami']);
+	let status;
+	try {
+		status = JSON.parse(result.stdout);
+	} catch {
+		status = undefined;
 	}
-	const firstLine = result.stdout.split('\n')[0]?.trim();
-	return { ok: true, detail: firstLine || 'authenticated' };
+	if (!result.ok || !status?.authenticated || status.tokenValid === false) {
+		return { ok: false, detail: 'not authenticated (run pnpm exec cf auth login)' };
+	}
+	const accounts = Array.isArray(status.accounts) ? status.accounts.length : 0;
+	return { ok: true, detail: `authenticated (${accounts} account(s))` };
 }
 
 async function checkLocalAuthSecret() {
@@ -134,7 +134,7 @@ async function checkLocalAuthSecret() {
 	return {
 		ok: false,
 		detail:
-			'BETTER_AUTH_SECRET missing in .dev.vars — `pnpm preview` (wrangler dev) will not work until it is set. `pnpm dev` (Vite only) does not need it.'
+			'BETTER_AUTH_SECRET missing in .dev.vars — `pnpm dev` and `pnpm preview` cannot sign anyone in until it is set.'
 	};
 }
 
@@ -174,7 +174,7 @@ function parseArgs(argv) {
 		process.exit(1);
 	}
 
-	if (!TARGETS[target]) {
+	if (!Object.hasOwn(TARGETS, target)) {
 		console.error(`Unknown target: ${target}\n\n${HELP}`);
 		process.exit(1);
 	}

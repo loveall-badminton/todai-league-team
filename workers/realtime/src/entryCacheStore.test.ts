@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { LiveUpdatedMessage } from '#lib/realtime/channels.ts';
-import type { MatchState } from '#lib/domain/types.ts';
+import type { LiveUpdatedMessage } from '../../../src/lib/realtime/channels.ts';
+import type { MatchState } from '../../../src/lib/domain/types.ts';
 import {
 	ENTRY_KEY_PREFIX,
 	EntryCacheStore,

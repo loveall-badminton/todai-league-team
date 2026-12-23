@@ -1,14 +1,14 @@
 import { DurableObject } from 'cloudflare:workers';
-import { getDb } from '#lib/server/db/index.ts';
-import { applyMatchActionWithDb } from '#lib/server/services/matchActionCore.ts';
+import { getDb } from '../../../src/lib/server/db/index.ts';
+import { applyMatchActionWithDb } from '../../../src/lib/server/services/matchActionCore.ts';
 import {
 	MATCH_ACTION_COORDINATOR_URL,
 	MatchActionCoordinatorRequestSchema,
 	type MatchActionCoordinatorResponse,
 	type MatchActionCoordinatorSuccess
-} from '#lib/server/services/matchActionProtocol.ts';
+} from '../../../src/lib/server/services/matchActionProtocol.ts';
 import { resolvePlayersCache } from './matchActionCache';
-import type { MatchPlayer, ScoreEventInput } from '#lib/domain/types.ts';
+import type { MatchPlayer, ScoreEventInput } from '../../../src/lib/domain/types.ts';
 import * as v from 'valibot';
 
 export class MatchActionCoordinator extends DurableObject<Env> {

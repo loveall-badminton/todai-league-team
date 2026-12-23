@@ -21,11 +21,14 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
 1. バッジをクリックし、Cloudflareアカウントでログインします。あとは画面の指示に従ってください。
 2. プロジェクト名などを確認して決めます。
-3. Cloudflareがリポジトリを読み込みます。続けてD1データベース（`todai-league`）を新しく作成し、Durable Objectsを置くリアルタイム用のWorker（`todai-league-realtime`）と、アプリのWorkerをデプロイします。
+3. **ビルドとデプロイのコマンドを書き換えます。** 設定画面に最初から入っているコマンドのままでは、リアルタイム用のWorkerやD1のmigrationが用意されません。次のように変えてください。
+   - Build command: `pnpm build`
+   - Deploy command: `pnpm run deploy:button`
+4. デプロイを始めると、`deploy:button`がD1データベース（`todai-league`）を作成してmigrationを適用し、Durable Objectsを置くリアルタイム用のWorker（`todai-league-realtime`）と、アプリのWorkerをデプロイします。
 
-この手順で作られるのは、Deploy Button専用の独立した環境です。既存の`pnpm run deploy`環境や手元のD1データベースには接続せず、ボタンが新しく作成したD1データベースを使います。
+この手順で作られるのは、Deploy Button専用の独立した環境です。既存の`pnpm run deploy`環境や手元のD1データベースには接続しません。
 
-`BETTER_AUTH_SECRET`は、Workers Buildsの実行権限が足りていれば`deploy:button`が自動で作成し、Workerを再デプロイして反映します。作成に失敗した場合は、Cloudflareダッシュボードの「Workers & Pages」で対象のWorkerを開き、Secretsに`BETTER_AUTH_SECRET`を手動で登録してください。値には、安全な方法で生成した強い乱数を使います。登録したら、ダッシュボードの「Retry deploy」で再デプロイしてください。
+`BETTER_AUTH_SECRET`は、`deploy:button`がアプリのWorkerを初めてデプロイするときに作成し、同時に登録します。作成に失敗した場合は、Cloudflareダッシュボードの「Workers & Pages」で対象のWorkerを開き、Secretsに`BETTER_AUTH_SECRET`を手動で登録してください。値には、安全な方法で生成した強い乱数を使います。登録したら、ダッシュボードの「Retry deploy」で再デプロイしてください。
 
 > [!IMPORTANT]
 > Deploy Button経由のデプロイでD1のmigrationやsecretの作成に失敗したときは、ターミナルのコマンドを使わず、Cloudflareダッシュボードから復旧してください。復旧手順は[docs/admin/deployment.md](./docs/admin/deployment.md)にあります。
@@ -35,17 +38,19 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
 ターミナルを使える開発者や、staging環境も含めて細かく制御したい場合は`pnpm run deploy`を使います。ブラウザだけで済ませたい場合は、前節のDeploy Buttonを使ってください。
 
-1. Cloudflareにログインします。ダッシュボードからでも、次のコマンドからでもかまいません。
-
-   ```bash
-   pnpm exec wrangler login
-   ```
-
-2. 依存パッケージをインストールします。
+1. 依存パッケージをインストールします。
 
    ```bash
    pnpm install
    ```
+
+2. Cloudflareにログインします。
+
+   ```bash
+   pnpm exec cf auth login
+   ```
+
+   ログインしたCloudflareアカウントが複数のアカウントにアクセスできる場合は、`.env`の`CLOUDFLARE_ACCOUNT_ID`にデプロイ先のアカウントIDを書いてください。デプロイ用のスクリプトがこの値を使います。
 
 3. 本番環境にデプロイします。
 
@@ -55,18 +60,13 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
    `pnpm run deploy`は次の順に処理を進めます。preflightも自動で実行されるので、事前に`pnpm preflight`を実行する必要はありません。`pnpm preflight`は、トラブルが起きたときに単独で環境を診断するためのコマンドです。
    1. `pnpm preflight`で環境をチェックする
-   2. `pnpm build`で型生成、svelte-check、Viteビルドを行う
-   3. D1のbindingを確認する。`database_id`が未設定なら、リモートに同名のDBがあるかを確かめ、なければ作成してIDをwrangler設定に書き戻す
-   4. `wrangler d1 migrations apply todai-league`でD1データベースにmigrationを適用する
-   5. `wrangler deploy`でWorkerをアップロードする
-   6. `scripts/ensure-cloudflare-secrets.mjs`を実行し、`BETTER_AUTH_SECRET`が未設定なら自動生成する
-   7. 新しいsecretを作成した場合に限り、`wrangler deploy`でWorkerを再デプロイする
+   2. Viteでビルドする
+   3. D1データベース（`todai-league`）を名前で探し、なければ作成する
+   4. D1データベースにmigrationを適用する
+   5. リアルタイム用のWorkerをデプロイする
+   6. アプリのWorkerをデプロイする。`BETTER_AUTH_SECRET`が未設定なら、ここで生成して一緒に登録する
 
-   CLIでデプロイすると`BETTER_AUTH_SECRET`は自動生成されます。Gitで管理したり、手動でコミットしたりする必要はありません。
-
-   初回デプロイ時のD1作成について補足します。リポジトリのwrangler設定では、初回デプロイまで`database_id`を書いていません。`pnpm run deploy`はこの状態を検出すると、リモートに同名のD1データベースがないことを確かめてから`wrangler d1 create`で作成します。作成後は、Cloudflareから受け取ったUUIDを`wrangler.jsonc`（本番）または`wrangler.staging.jsonc`（staging）の`d1_databases[0].database_id`に書き込みます。**書き換わった設定ファイルは必ずコミットしてください。** database_idは機密情報ではありません。
-
-   リモートに同名のデータベースがあるのに設定に`database_id`がない場合、`pnpm run deploy`はエラーを出して止まります。ダッシュボードか`pnpm exec wrangler d1 info todai-league --json`で既存データベースのIDを調べ、対象のwrangler設定に手で追記してから再実行してください。
+   `BETTER_AUTH_SECRET`は自動で生成されます。Gitで管理したり、手動でコミットしたりする必要はありません。設定ファイルにD1のIDを書き込む必要もありません。デプロイ済みのWorkerは、それまでと同じD1データベースを使い続けます。
 
 4. デプロイ後に表示されたWorkerのURLを開き、`/auth/bootstrap`で管理者アカウントを作成します。`/auth/bootstrap`を使えるのは初回だけです。2回目以降は`/auth/login`からログインしてください。
 
@@ -78,7 +78,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
 ## コードの更新をデプロイする（運営者向け、ターミナル不要）
 
-初回セットアップが終わっていれば、以降のコード更新はブラウザだけでデプロイできます。前提として、本番D1の`database_id`が`wrangler.jsonc`にコミットされ、`BETTER_AUTH_SECRET`がCloudflareダッシュボードのsecretとして登録されている必要があります。
+初回セットアップが終わっていれば、以降のコード更新はブラウザだけでデプロイできます。前提として、本番のD1データベースが作成済みで、`BETTER_AUTH_SECRET`がCloudflareダッシュボードのsecretとして登録されている必要があります。
 
 1. GitHubまたはGitLabのWeb画面で、変更をmainブランチにマージまたはプッシュします。
 2. Cloudflare側でWorkers Buildsがビルドとデプロイを自動で実行します。使うコマンドは次の2つです。
@@ -91,12 +91,11 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
 - [ ] リポジトリをGitHubまたはGitLabに置いている
 - [ ] 本番のWorkerとD1データベース（`todai-league`）を作成済み
-- [ ] 本番D1のUUIDを`wrangler.jsonc`の`d1_databases[0].database_id`に書き込み、コミット済み
 - [ ] `BETTER_AUTH_SECRET`をCloudflareダッシュボードのSecretsに登録済み
 - [ ] CloudflareダッシュボードでWorkers Buildsを有効にし、本番ブランチを`main`に設定済み
 - [ ] Build commandを`pnpm build`に設定済み
 - [ ] Deploy commandを`pnpm run deploy:workers-builds`に設定済み
-- [ ] Node.js 22とpnpmを、corepackまたは`packageManager`フィールドで使える状態にしている
+- [ ] Node.js 22.19以上とpnpmを、corepackまたは`packageManager`フィールドで使える状態にしている
 
 詳しくは[docs/admin/deployment.md](./docs/admin/deployment.md)と、次のCloudflare公式ドキュメントを参照してください。
 
@@ -106,7 +105,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 - [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 > [!IMPORTANT]
-> `deploy:workers-builds`は、作成済みのリソースに対してだけ動きます。D1の作成、database_idの書き込み、secretの生成は行わないので、これらは初回デプロイ時に`pnpm run deploy`かダッシュボードで済ませておいてください。
+> `deploy:workers-builds`は、作成済みのリソースに対してだけ動きます。D1の作成やsecretの生成は行わないので、これらは初回デプロイ時に`pnpm run deploy`かダッシュボードで済ませておいてください。
 
 ### ロールバック
 
@@ -124,7 +123,7 @@ pnpm run deploy
 
 ## ローカルで開発する（開発者向け）
 
-Git、Node.js 22以上、pnpmのインストール方法は[ゼロからの環境構築](./docs/admin/getting-started.md)にまとめています。
+Git、Node.js 22.19以上、pnpmのインストール方法は[ゼロからの環境構築](./docs/admin/getting-started.md)にまとめています。
 
 ```bash
 corepack enable
@@ -132,7 +131,7 @@ pnpm install
 cp .env.example .env
 ```
 
-`.env`には、drizzle-kitやViteのビルドで使う環境変数（`CLOUDFLARE_*`など）を書きます。`pnpm preview`のようにwrangler devで動かす場合は、wranglerが読み込む`.dev.vars`も作成し、`BETTER_AUTH_SECRET`を設定してください。値は次のコマンドで生成できます。
+`.env`には、drizzle-kitで使う環境変数（`CLOUDFLARE_*`など）を書きます。手元でログインまで試すには、`.dev.vars`も作成して`BETTER_AUTH_SECRET`を設定してください。値は次のコマンドで生成できます。
 
 ```bash
 pnpm dlx auth@latest secret
@@ -144,21 +143,19 @@ pnpm dlx auth@latest secret
 BETTER_AUTH_SECRET="<generated-secret>"
 ```
 
-UIだけを手早く確認するなら`pnpm dev`で十分です。
+ふだんの開発には`pnpm dev`を使います。アプリとリアルタイム用のWorkerを一緒に起動し、手元のD1にmigrationを適用します。D1と認証が使え、コードの変更はすぐ反映されます。ただし、WebSocketは使えないので、ライブ画面は定期的な読み込みで更新されます。
 
 ```bash
 pnpm dev
 ```
 
-D1、Durable Objects、認証、WebSocketまで含めて確認するなら`pnpm preview`を使います。`pnpm preview`はビルド結果を配信するので、先にビルドとローカルD1のテーブル作成を済ませてください。
+WebSocketまで含めて本番と同じように確認するなら`pnpm preview`を使います。ビルドしてから起動するので、コードを変更したときは起動し直してください。
 
 ```bash
-pnpm build
-pnpm db:reset:local
 pnpm preview
 ```
 
-起動したら`http://localhost:4173/auth/bootstrap`で管理者アカウントを作成します。コードを変更したときは、`pnpm build`をやり直してから再起動してください。
+起動したら`/auth/bootstrap`（`pnpm dev`は`http://localhost:5173`、`pnpm preview`は`http://localhost:4173`）で管理者アカウントを作成します。テスト用のデータを入れるなら、`pnpm preview`を起動したまま別のターミナルで`pnpm db:seed`を実行してください。`pnpm dev`で動かしているときは`pnpm db:seed --base-url=http://localhost:5173`です。
 
 ## よく使うコマンド
 
@@ -168,10 +165,10 @@ pnpm run deploy                 # 本番デプロイ（deploy:prodと同じ。CL
 pnpm run deploy:staging         # stagingデプロイ
 pnpm run deploy:workers-builds  # Workers BuildsのDeploy command用（既存環境のみ）
 pnpm run deploy:button          # Deploy to Cloudflareボタンの初回デプロイ用（独立環境）
-pnpm dev                        # Vite devサーバー（UIのみ）
-pnpm preview                    # wrangler dev（D1、DO、認証あり）
-pnpm build                      # 型生成、svelte-check、Viteビルド
-pnpm check                      # gen + svelte-check
+pnpm dev                        # Vite devサーバー + リアルタイム用Worker（D1、認証あり）
+pnpm preview                    # ビルドして本番と同じ構成で起動（WebSocketあり）
+pnpm build                      # Viteビルド
+pnpm check                      # 型生成 + svelte-check
 pnpm lint                       # Prettierのチェック + ESLint
 pnpm format                     # Prettierで整形
 pnpm test                       # vitest run
@@ -181,8 +178,8 @@ pnpm db:migrate:staging         # staging D1にmigrationを適用
 
 ## 注意事項
 
-- `BETTER_AUTH_URL`の設定は任意です。未設定のときはリクエストのoriginを使うため、`workers.dev`のURLでも動きます。カスタムドメインに固定したい場合だけ、`wrangler secret put BETTER_AUTH_URL`で設定してください。
-- バックアップ用のWorkerは必須ではありません。使う場合は`pnpm backup:deploy`で別にデプロイし、`BACKUP_WORKER_URL`と`BACKUP_DOWNLOAD_TOKEN`を`wrangler secret put`で設定してください。
+- `BETTER_AUTH_URL`の設定は任意です。未設定のときはリクエストのoriginを使うため、`workers.dev`のURLでも動きます。カスタムドメインに固定したい場合だけ、ダッシュボードのSecretsで設定してください。
+- バックアップ用のWorkerは必須ではありません。使う場合は`pnpm backup:deploy`で別にデプロイし、アプリのWorkerに`BACKUP_WORKER_URL`と`BACKUP_DOWNLOAD_TOKEN`をダッシュボードのSecretsで設定してください。
 - 大会当日に安定して運用するため、Cloudflare Workersの有料プランをおすすめします。利用料金は各主管団体が契約内容を確認し、自らの責任で負担してください。
 
 ## 開発とクレジット

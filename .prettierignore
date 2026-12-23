@@ -9,7 +9,5 @@ bun.lockb
 /static/
 /drizzle/
 
-worker-configuration.d.ts
-
 .claude/
 .agents/

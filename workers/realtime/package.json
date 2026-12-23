@@ -1,0 +1,12 @@
+{
+	"name": "todai-league-realtime",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "cf dev"
+	},
+	"devDependencies": {
+		"cf": "^1.3.0",
+		"wrangler": "^4.176.1"
+	}
+}

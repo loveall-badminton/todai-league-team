@@ -1,42 +1,63 @@
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFile, writeFile, rename, unlink, stat, chmod } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ensureCloudflareSecrets } from './ensure-cloudflare-secrets.mjs';
+import { parseEnv } from 'node:util';
 
-const HELP = `Usage: node scripts/deploy.mjs [--target prod|staging] [--help]
+const HELP = `Usage:
+  node scripts/deploy.mjs [--target prod|staging]   Build and deploy from a developer machine
+  node scripts/deploy.mjs --workers-builds          Deploy command for Cloudflare Workers Builds
+  node scripts/deploy.mjs --button                  Deploy command for the Deploy to Cloudflare button
+  node scripts/deploy.mjs --migrate-only [--target prod|staging]
+                                                    Apply D1 migrations only (developer machine)
 
-Deploys the Worker to the requested environment with safe ordering:
+Steps (cf CLI; configs are cloudflare.config.ts and workers/realtime/cloudflare.config.ts):
 
-  preflight -> build -> ensure D1 binding -> apply migrations -> deploy realtime Worker
-  -> deploy Worker
-  -> ensure secrets -> final deploy only if a new secret was created.
+  [preflight -> build]           only from a developer machine
+  find the D1 database by name   create it when missing (developer machine, button)
+  apply D1 migrations
+  deploy the realtime Worker     the app binds to its Durable Objects, so it goes first
+  deploy the app Worker          creates BETTER_AUTH_SECRET when missing
+                                 (developer machine, button)
 
-First deployment:
-  If the target wrangler config omits database_id, the script checks whether the
-  remote D1 database (todai-league or todai-league-staging) already exists.
-  - If it does not exist, the database is created, its ID is fetched from
-    Cloudflare, and the ID is written back to the target wrangler config.
-    Commit the updated config file.
-  - If it already exists, deployment stops with an error: you must manually add
-    the existing database_id to the target wrangler config.
+--workers-builds deploys an environment that already exists: the D1 database and
+BETTER_AUTH_SECRET must be there. It never creates resources or secrets.
 
-Existing deployment:
-  If database_id is already set, no D1 provisioning is performed.`;
+Workers Builds runs the build command (pnpm build) before the deploy command.`;
 
+/**
+ * 環境ごとの名前。cloudflare.environments.ts と同じ値にする(scripts/deploy.logic.test.ts が確かめる)。
+ * Node がそのまま読めるよう、TypeScript のファイルは import しない。
+ */
 export const TARGETS = {
 	prod: {
-		config: 'wrangler.jsonc',
-		realtimeConfig: 'workers/realtime/wrangler.jsonc',
+		mode: 'production',
+		appWorker: 'todai-league',
+		realtimeWorker: 'todai-league-realtime',
 		databaseName: 'todai-league'
 	},
 	staging: {
-		config: 'wrangler.staging.jsonc',
-		realtimeConfig: 'workers/realtime/wrangler.staging.jsonc',
+		mode: 'staging',
+		appWorker: 'todai-league-staging',
+		realtimeWorker: 'todai-league-realtime-staging',
 		databaseName: 'todai-league-staging'
 	}
 };
+
+export const AUTH_SECRET = 'BETTER_AUTH_SECRET';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+const REALTIME_DIR = path.join(ROOT, 'workers/realtime');
+const CF_BIN = path.join(ROOT, 'node_modules/.bin/cf');
+
+/**
+ * Workers Builds がつないだ Worker を指すための変数。アプリのデプロイでは cf がこれで名前を
+ * 置き換える。リアルタイム用 Worker のデプロイに残すと、そちらまで同じ名前に置き換わる。
+ */
+export const CI_WORKER_OVERRIDES = ['WRANGLER_CI_OVERRIDE_NAME', 'WRANGLER_CI_MATCH_TAG'];
 
 /**
  * Spawn a command with argument-array only and capture output.
@@ -45,8 +66,9 @@ export const TARGETS = {
 function run(command, args, options = {}) {
 	return new Promise((resolve) => {
 		const child = spawn(command, args, {
-			stdio: options.input ? ['pipe', 'pipe', 'pipe'] : ['ignore', 'pipe', 'pipe'],
-			env: process.env
+			cwd: options.cwd ?? ROOT,
+			stdio: ['ignore', 'pipe', 'pipe'],
+			env: options.env ?? process.env
 		});
 
 		let stdout = '';
@@ -65,299 +87,68 @@ function run(command, args, options = {}) {
 		child.on('close', (code) => {
 			resolve({ ok: code === 0, code: code ?? -1, stdout, stderr });
 		});
-
-		if (options.input) {
-			child.stdin.end(options.input);
-		}
 	});
 }
 
-function parseArgs(argv) {
+export function parseArgs(argv) {
 	let target = 'prod';
+	let flow = 'cli';
 
 	for (let i = 0; i < argv.length; i += 1) {
 		const arg = argv[i];
-
-		if (arg === '--help' || arg === '-h') {
-			console.log(HELP);
-			process.exit(0);
+		if (arg === '--help' || arg === '-h') return { help: true };
+		if (arg === '--workers-builds') {
+			flow = 'workers-builds';
+			continue;
 		}
-
-		if (arg === '--target') {
-			const value = argv[i + 1];
-			if (!value || value.startsWith('-')) {
-				console.error('Missing value for --target');
-				console.error(`\n${HELP}`);
-				process.exit(1);
-			}
+		if (arg === '--button') {
+			flow = 'button';
+			continue;
+		}
+		if (arg === '--migrate-only') {
+			flow = 'migrate';
+			continue;
+		}
+		if (arg === '--target' || arg.startsWith('--target=')) {
+			const value = arg === '--target' ? argv[(i += 1)] : arg.slice('--target='.length);
+			if (!value || value.startsWith('-')) throw new Error('Missing value for --target');
 			target = value;
-			i += 1;
 			continue;
 		}
-
-		if (arg.startsWith('--target=')) {
-			target = arg.slice('--target='.length);
-			if (!target) {
-				console.error('Missing value for --target');
-				console.error(`\n${HELP}`);
-				process.exit(1);
-			}
-			continue;
-		}
-
-		console.error(`Unknown argument: ${arg}`);
-		console.error(`\n${HELP}`);
-		process.exit(1);
+		throw new Error(`Unknown argument: ${arg}`);
 	}
 
-	return { target };
+	if (!Object.hasOwn(TARGETS, target)) throw new Error(`Unknown target: ${target}`);
+	if ((flow === 'workers-builds' || flow === 'button') && target !== 'prod') {
+		throw new Error(`--${flow} deploys the production config only; drop --target`);
+	}
+	return { target, flow };
 }
 
-/**
- * Minimal JSONC comment stripper. Preserves string contents.
- */
-export function stripJsonComments(text) {
-	let result = '';
-	let inString = false;
-	let escape = false;
-	let inLineComment = false;
-	let inBlockComment = false;
-
-	for (let i = 0; i < text.length; i += 1) {
-		const c = text[i];
-		const next = text[i + 1];
-
-		if (inLineComment) {
-			if (c === '\n') {
-				inLineComment = false;
-				result += c;
-			}
-			continue;
-		}
-
-		if (inBlockComment) {
-			if (c === '*' && next === '/') {
-				inBlockComment = false;
-				i += 1;
-			}
-			continue;
-		}
-
-		if (inString) {
-			if (escape) {
-				escape = false;
-			} else if (c === '\\') {
-				escape = true;
-			} else if (c === '"') {
-				inString = false;
-			}
-			result += c;
-			continue;
-		}
-
-		if (c === '"') {
-			inString = true;
-			result += c;
-			continue;
-		}
-
-		if (c === '/' && next === '/') {
-			inLineComment = true;
-			i += 1;
-			continue;
-		}
-
-		if (c === '/' && next === '*') {
-			inBlockComment = true;
-			i += 1;
-			continue;
-		}
-
-		result += c;
-	}
-
-	return result;
-}
-
-export function parseJsonc(text) {
-	return JSON.parse(stripJsonComments(text));
-}
-
-export function validateD1Entry(parsed, databaseName, options = {}) {
-	if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-		throw new Error('Wrangler config is not a JSON object');
-	}
-
-	const databases = parsed.d1_databases;
-	if (!Array.isArray(databases)) {
-		throw new Error('Wrangler config is missing d1_databases array');
-	}
-	if (databases.length !== 1) {
-		throw new Error(`Expected exactly one d1_databases entry, found ${databases.length}`);
-	}
-
-	const entry = databases[0];
-	if (typeof entry !== 'object' || entry === null || Array.isArray(entry)) {
-		throw new Error('d1_databases[0] is not an object');
-	}
-	if (entry.binding !== 'DB') {
-		throw new Error(
-			`Expected d1_databases[0].binding to be "DB", got ${JSON.stringify(entry.binding)}`
-		);
-	}
-	if (entry.database_name !== databaseName) {
-		throw new Error(
-			`Expected d1_databases[0].database_name to be "${databaseName}", got ${JSON.stringify(entry.database_name)}`
-		);
-	}
-
-	if (options.expectedId !== undefined && entry.database_id !== options.expectedId) {
-		throw new Error(
-			`Expected d1_databases[0].database_id to be "${options.expectedId}", got ${JSON.stringify(entry.database_id)}`
-		);
-	}
-
-	if (!options.allowMissingId && entry.database_id === undefined) {
-		throw new Error('d1_databases[0].database_id is missing');
-	}
-
-	if (entry.database_id !== undefined && typeof entry.database_id !== 'string') {
-		throw new Error('d1_databases[0].database_id must be a string');
-	}
-}
-
-/**
- * Read the target D1 state from wrangler config text.
- */
-export function readD1ConfigState(configText, databaseName) {
-	const parsed = parseJsonc(configText);
-	validateD1Entry(parsed, databaseName, { allowMissingId: true });
-	const entry = parsed.d1_databases[0];
+/** 流れごとの違い */
+export function flowOptions(flow) {
 	return {
-		hasDatabaseId: typeof entry.database_id === 'string',
-		databaseId: entry.database_id
-	};
+		cli: { preflight: true, build: true, provision: true },
+		'workers-builds': { preflight: false, build: false, provision: false },
+		button: { preflight: false, build: false, provision: true },
+		migrate: { preflight: false, build: false, provision: false, migrateOnly: true }
+	}[flow];
 }
 
-function escapeRegex(string) {
-	return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/**
- * Insert database_id into the first d1_databases entry using a narrowly scoped
- * JSONC text replacement. Preserves surrounding formatting and comments.
- */
-export function setD1DatabaseId(configText, databaseName, databaseId) {
-	const parsed = parseJsonc(configText);
-	validateD1Entry(parsed, databaseName, { allowMissingId: true });
-
-	if (parsed.d1_databases[0].database_id === databaseId) {
-		return configText;
-	}
-
-	if (parsed.d1_databases[0].database_id !== undefined) {
-		throw new Error(
-			`d1_databases[0].database_id already exists with a different value: ${parsed.d1_databases[0].database_id}`
-		);
-	}
-
-	const escapedName = escapeRegex(databaseName);
-	const lineRegex = new RegExp(
-		`^(\\s*)("database_name"\\s*:\\s*"${escapedName}"\\s*,?\\s*(?://[^\\n]*)?)$`,
-		'm'
-	);
-	const match = configText.match(lineRegex);
-	if (!match) {
-		throw new Error(`Could not locate "database_name": "${databaseName}" line for editing`);
-	}
-
-	const indent = match[1];
-	const updated = configText.replace(lineRegex, `$1$2\n${indent}"database_id": "${databaseId}",`);
-
-	const reparsed = parseJsonc(updated);
-	validateD1Entry(reparsed, databaseName, { expectedId: databaseId });
-
-	return updated;
-}
-
-/**
- * Write a config file atomically: write to a unique temp file in the same
- * directory, preserve the original file mode, then rename into place.
- * Cleans up the temp file on any failure.
- */
-export async function writeConfigAtomically(filePath, content) {
-	const dir = path.dirname(filePath);
-	const tmpName = `.${path.basename(filePath)}.tmp-${randomBytes(8).toString('hex')}`;
-	const tmpPath = path.join(dir, tmpName);
-	let originalMode;
-	try {
-		originalMode = (await stat(filePath)).mode;
-	} catch {
-		// original file may not exist; proceed without preserving mode
-	}
-	try {
-		await writeFile(tmpPath, content, 'utf8');
-		if (originalMode !== undefined) {
-			await chmod(tmpPath, originalMode);
-		}
-		await rename(tmpPath, filePath);
-	} catch (error) {
+/** cf の JSON 出力を読む。エラーも JSON で stdout か stderr に出る */
+export function parseCfJson(result) {
+	for (const text of [result.stdout, result.stderr]) {
+		const trimmed = text?.trim();
+		if (!trimmed) continue;
+		const start = trimmed.search(/[[{]/);
+		if (start === -1) continue;
 		try {
-			await unlink(tmpPath);
+			return JSON.parse(trimmed.slice(start));
 		} catch {
-			// ignore cleanup errors
+			// 次を試す
 		}
-		throw error;
 	}
-}
-
-/**
- * Parse `wrangler d1 list --json` output and return the uuid for databaseName,
- * or null if absent.
- */
-export function parseDatabaseListForId(stdout, databaseName) {
-	const trimmed = stdout.trim();
-	if (!trimmed) return null;
-	let parsed;
-	try {
-		parsed = JSON.parse(trimmed);
-	} catch {
-		throw new Error('Could not parse wrangler d1 list --json output as JSON');
-	}
-	if (!Array.isArray(parsed)) {
-		throw new Error('wrangler d1 list --json did not return an array');
-	}
-	const match = parsed.find((db) => db && typeof db === 'object' && db.name === databaseName);
-	if (!match) return null;
-	if (typeof match.uuid !== 'string') {
-		throw new Error(`Database list entry for "${databaseName}" is missing uuid`);
-	}
-	return match.uuid;
-}
-
-/**
- * Parse `wrangler d1 info <name> --json` output and return the uuid.
- */
-export function parseDatabaseInfoUuid(stdout) {
-	const trimmed = stdout.trim();
-	if (!trimmed) return null;
-	let parsed;
-	try {
-		parsed = JSON.parse(trimmed);
-	} catch {
-		throw new Error('Could not parse wrangler d1 info --json output as JSON');
-	}
-	if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-		throw new Error('wrangler d1 info --json did not return an object');
-	}
-	if (typeof parsed.uuid !== 'string') {
-		throw new Error('wrangler d1 info --json output is missing uuid');
-	}
-	return parsed.uuid;
-}
-
-function secretWasCreated(result) {
-	return result.created instanceof Set && result.created.size > 0;
+	return undefined;
 }
 
 function logOutput(result) {
@@ -365,219 +156,212 @@ function logOutput(result) {
 	if (result.stderr) console.log(result.stderr.trim());
 }
 
-async function applyMigrations(databaseName, config) {
-	console.log(`Applying D1 migrations to ${databaseName}...`);
-	return run('pnpm', [
-		'exec',
-		'wrangler',
-		'd1',
-		'migrations',
-		'apply',
-		databaseName,
-		'--config',
-		config,
-		'--remote'
-	]);
+function fail(result, message) {
+	logOutput(result);
+	throw new Error(message);
 }
 
-async function deployRealtimeWorker(config) {
-	console.log('Deploying realtime Worker (Durable Objects)...');
-	return run('pnpm', ['exec', 'wrangler', 'deploy', '--config', config]);
+/** `cf d1 list --name <name>` の出力から、名前が一致する D1 の ID を返す */
+export function findDatabaseId(listOutput, databaseName) {
+	const databases = Array.isArray(listOutput) ? listOutput : listOutput?.result;
+	if (!Array.isArray(databases)) return undefined;
+	return databases.find((db) => db?.name === databaseName)?.uuid;
 }
 
-async function deployWorker(config) {
-	console.log('Deploying Worker...');
-	return run('pnpm', ['exec', 'wrangler', 'deploy', '--config', config]);
+export async function ensureDatabase(deps, databaseName, { provision }) {
+	console.log(`Looking up D1 database "${databaseName}"...`);
+	const list = await deps.cf(['d1', 'list', '--name', databaseName]);
+	if (!list.ok) fail(list, 'Failed to list D1 databases');
+	const existingId = findDatabaseId(parseCfJson(list), databaseName);
+	if (existingId) return existingId;
+
+	if (!provision) {
+		throw new Error(
+			`D1 database "${databaseName}" was not found. This deploy command only updates an ` +
+				'environment that already exists. Run the first deploy with "pnpm run deploy" ' +
+				'(developer machine) or "pnpm run deploy:button" (Deploy to Cloudflare button).'
+		);
+	}
+
+	console.log(`Creating D1 database "${databaseName}"...`);
+	const created = await deps.cf(['d1', 'create', '--name', databaseName]);
+	if (!created.ok) fail(created, `Failed to create D1 database "${databaseName}"`);
+	const output = parseCfJson(created);
+	const id = output?.uuid ?? output?.result?.uuid;
+	if (!id) fail(created, `Could not read the ID of the new D1 database "${databaseName}"`);
+	return id;
 }
 
-async function ensureSecrets(config) {
-	console.log('Ensuring Worker secrets...');
-	const { created } = await ensureCloudflareSecrets(config);
+export async function applyMigrations(deps, databaseId) {
+	console.log('Applying D1 migrations...');
+	const result = await deps.cf(
+		['d1', 'migrations', 'apply', databaseId, '--remote', '--dir', 'drizzle'],
+		// 確認のプロンプトを出さない
+		{ env: { CI: 'true' } }
+	);
+	if (!result.ok) fail(result, 'D1 migration failed');
+	logOutput(result);
+}
+
+export async function deployRealtimeWorker(deps, mode) {
+	console.log('Deploying the realtime Worker (Durable Objects)...');
+	const result = await deps.cf(['deploy', '--mode', mode], {
+		cwd: REALTIME_DIR,
+		unset: CI_WORKER_OVERRIDES
+	});
+	if (!result.ok) fail(result, 'Realtime Worker deploy failed');
+	logOutput(result);
+}
+
+/** アプリの Worker のシークレット名。Worker がまだなければ空 */
+export async function listAppSecretNames(deps, workerName) {
+	const result = await deps.cf(['workers', 'secrets', 'list', '--worker', workerName]);
+	const output = parseCfJson(result);
+	if (!result.ok) {
+		const missingWorker =
+			output?.error?.status === 404 ||
+			(Array.isArray(output?.error?.errors) &&
+				output.error.errors.some((error) => error?.code === 10007));
+		if (missingWorker) return new Set();
+		fail(result, `Failed to list the secrets of Worker "${workerName}"`);
+	}
+	const secrets = Array.isArray(output) ? output : output?.result;
+	return new Set((secrets ?? []).map((secret) => secret?.name).filter(Boolean));
+}
+
+export function generateAuthSecret() {
+	return randomBytes(32).toString('base64url');
+}
+
+export async function deployAppWorker(deps, { createAuthSecret }) {
+	if (!createAuthSecret) {
+		console.log('Deploying the app Worker...');
+		const result = await deps.cf(['deploy', '--prebuilt']);
+		if (!result.ok) fail(result, 'Worker deploy failed');
+		logOutput(result);
+		return;
+	}
+
+	// 値は表示もコミットもしない。デプロイと同時に入れるので、シークレットのない版は出ない
+	console.log(`Deploying the app Worker with a new ${AUTH_SECRET}...`);
+	await deps.withSecretsFile({ [AUTH_SECRET]: deps.generateAuthSecret() }, async (file) => {
+		const result = await deps.cf(['deploy', '--prebuilt', '--secrets-file', file]);
+		if (!result.ok) fail(result, 'Worker deploy failed');
+		logOutput(result);
+	});
+	console.warn(
+		`[BOOTSTRAP] Created ${AUTH_SECRET}. Do not rotate it unless you mean to sign everyone out.`
+	);
+}
+
+async function withSecretsFile(secrets, fn) {
+	const dir = await mkdtemp(path.join(tmpdir(), 'todai-league-secrets-'));
+	const file = path.join(dir, 'secrets.json');
+	try {
+		await writeFile(file, JSON.stringify(secrets), { mode: 0o600 });
+		return await fn(file);
+	} finally {
+		await rm(dir, { recursive: true, force: true });
+	}
+}
+
+/**
+ * cf は .env を読まない。手元からのデプロイでは、drizzle-kit 用に .env に書いてある
+ * CLOUDFLARE_ACCOUNT_ID を使う(アカウントが複数あると cf が選べないため)。
+ */
+export function cliEnv() {
+	const env = { ...process.env };
+	const dotEnv = path.join(ROOT, '.env');
+	if (!env.CLOUDFLARE_ACCOUNT_ID && existsSync(dotEnv)) {
+		const accountId = parseEnv(readFileSync(dotEnv, 'utf8')).CLOUDFLARE_ACCOUNT_ID;
+		if (accountId) env.CLOUDFLARE_ACCOUNT_ID = accountId;
+	}
+	return env;
+}
+
+function defaultDeps(baseEnv) {
 	return {
-		ok: true,
-		code: 0,
-		stdout: Array.from(created)
-			.map((name) => `${name} created`)
-			.join('\n'),
-		stderr: '',
-		created
+		cf: (args, options = {}) => {
+			const env = { ...baseEnv, ...options.env };
+			for (const name of options.unset ?? []) delete env[name];
+			return run(CF_BIN, args, { cwd: options.cwd, env });
+		},
+		runPreflight: async (target) => {
+			console.log('Running preflight checks...');
+			const result = await run('node', ['scripts/doctor.mjs', '--target', target], {
+				env: baseEnv
+			});
+			if (!result.ok) fail(result, 'Preflight checks failed');
+			logOutput(result);
+		},
+		runBuild: async (mode) => {
+			console.log(`Building (mode ${mode})...`);
+			const result = await run('pnpm', ['exec', 'vite', 'build', '--mode', mode], {
+				env: baseEnv
+			});
+			if (!result.ok) fail(result, 'Build failed');
+		},
+		withSecretsFile,
+		generateAuthSecret
 	};
 }
 
-async function runPreflight(target) {
-	console.log('Running preflight checks...');
-	const result = await run('pnpm', ['run', 'preflight', '--target', target]);
-	if (!result.ok) {
-		logOutput(result);
-		throw new Error('Preflight checks failed');
-	}
-	logOutput(result);
+/**
+ * Workers Builds は、つないだ Worker の名前を WRANGLER_CI_OVERRIDE_NAME で渡す
+ * (Deploy Button では利用者が名前を決める)。アプリの Worker はその名前でデプロイされる。
+ */
+export function appWorkerName(target, flow, env = process.env) {
+	const ci = flow === 'workers-builds' || flow === 'button';
+	return (ci && env.WRANGLER_CI_OVERRIDE_NAME) || TARGETS[target].appWorker;
 }
 
-async function runBuild() {
-	console.log('Building...');
-	const result = await run('pnpm', ['run', 'build']);
-	if (!result.ok) {
-		logOutput(result);
-		throw new Error('Build failed');
+export async function runDeploy({ target, flow }, deps, env = process.env) {
+	const options = flowOptions(flow);
+	const { mode, databaseName } = TARGETS[target];
+	console.log(`Deploying ${target} (${flow})`);
+
+	if (options.preflight) await deps.runPreflight(target);
+	if (options.build) await deps.runBuild(mode);
+
+	const databaseId = await ensureDatabase(deps, databaseName, options);
+	await applyMigrations(deps, databaseId);
+	if (options.migrateOnly) {
+		console.log(`Migrations applied to ${target}.`);
+		return;
 	}
-	logOutput(result);
-}
+	await deployRealtimeWorker(deps, mode);
 
-function existingDatabaseRecoveryError(databaseName, config, existingId) {
-	return new Error(
-		`D1 database "${databaseName}" already exists (uuid: ${existingId}) but database_id is missing from ${config}.\n\n` +
-			`Record the database ID in ${config} before deploying. Recovery options:\n` +
-			`  1. Cloudflare dashboard: https://dash.cloudflare.com/ → Workers & Pages → D1 → ${databaseName} → copy the database ID\n` +
-			`  2. CLI: pnpm exec wrangler d1 info ${databaseName} --json\n\n` +
-			`Then add this field inside d1_databases[0] in ${config}:\n` +
-			`  "database_id": "${existingId}"\n\n` +
-			`Commit the updated config file.`
-	);
-}
-
-const defaultProvisionDeps = {
-	readFile: (file, encoding) => readFile(file, encoding),
-	run,
-	writeConfigAtomically
-};
-
-export async function provisionD1(target, deps = defaultProvisionDeps) {
-	const { config, databaseName } = TARGETS[target];
-	const configText = await deps.readFile(config, 'utf8');
-	const state = readD1ConfigState(configText, databaseName);
-
-	if (state.hasDatabaseId) {
-		console.log(`D1 database_id already configured (${state.databaseId}); skipping provisioning.`);
-		return { created: false, databaseId: state.databaseId };
+	const workerName = appWorkerName(target, flow, env);
+	const secrets = await listAppSecretNames(deps, workerName);
+	const createAuthSecret = !secrets.has(AUTH_SECRET);
+	if (createAuthSecret && !options.provision) {
+		throw new Error(
+			`${AUTH_SECRET} is not set on Worker "${workerName}". Add it once in the Cloudflare ` +
+				'dashboard (Workers & Pages → the Worker → Settings → Variables and Secrets) with a ' +
+				'strong random value, then run the deploy again. Never regenerate it per deploy.'
+		);
 	}
-
-	console.log(`Config lacks database_id. Checking remote D1 database "${databaseName}"...`);
-	const listResult = await deps.run('pnpm', ['exec', 'wrangler', 'd1', 'list', '--json']);
-	if (!listResult.ok) {
-		logOutput(listResult);
-		throw new Error('Failed to list D1 databases');
-	}
-
-	const existingId = parseDatabaseListForId(listResult.stdout, databaseName);
-	if (existingId) {
-		throw existingDatabaseRecoveryError(databaseName, config, existingId);
-	}
-
-	console.log(`Remote D1 database "${databaseName}" not found. Creating...`);
-	const createResult = await deps.run('pnpm', ['exec', 'wrangler', 'd1', 'create', databaseName]);
-	if (!createResult.ok) {
-		logOutput(createResult);
-		throw new Error(`Failed to create D1 database "${databaseName}"`);
-	}
-	logOutput(createResult);
-
-	console.log(`Fetching database ID for "${databaseName}"...`);
-	const infoResult = await deps.run('pnpm', [
-		'exec',
-		'wrangler',
-		'd1',
-		'info',
-		databaseName,
-		'--json'
-	]);
-	if (!infoResult.ok) {
-		logOutput(infoResult);
-		throw new Error(`Failed to fetch info for D1 database "${databaseName}"`);
-	}
-
-	const databaseId = parseDatabaseInfoUuid(infoResult.stdout);
-	if (!databaseId) {
-		logOutput(infoResult);
-		throw new Error('Could not parse database ID from wrangler d1 info --json output');
-	}
-
-	console.log(`Recording database_id ${databaseId} in ${config}...`);
-	const updatedConfigText = setD1DatabaseId(configText, databaseName, databaseId);
-	await deps.writeConfigAtomically(config, updatedConfigText);
-
-	console.warn(
-		`[BOOTSTRAP] Created D1 database "${databaseName}" and recorded its ID in ${config}. Commit this change.`
-	);
-
-	return { created: true, databaseId };
-}
-
-const defaultDeployDeps = {
-	runPreflight: (target) => runPreflight(target),
-	runBuild: () => runBuild(),
-	provisionD1: (target) => provisionD1(target),
-	applyMigrations,
-	deployRealtimeWorker,
-	deployWorker,
-	ensureSecrets,
-	secretWasCreated
-};
-
-export async function runDeploy(target, deps = defaultDeployDeps) {
-	console.log(`Deployment target: ${target}`);
-
-	await deps.runPreflight(target);
-	await deps.runBuild();
-
-	await deps.provisionD1(target);
-
-	const { config, databaseName } = TARGETS[target];
-
-	const migration = await deps.applyMigrations(databaseName, config);
-	if (!migration.ok) {
-		logOutput(migration);
-		throw new Error('Migration failed');
-	}
-	logOutput(migration);
-
-	// アプリの Worker は script_name でリアルタイム用 Worker の Durable Object を参照するので、先に出す
-	const realtimeDeploy = await deps.deployRealtimeWorker(TARGETS[target].realtimeConfig);
-	if (!realtimeDeploy.ok) {
-		logOutput(realtimeDeploy);
-		throw new Error('Realtime Worker deploy failed');
-	}
-	logOutput(realtimeDeploy);
-
-	const deploy = await deps.deployWorker(config);
-	if (!deploy.ok) {
-		logOutput(deploy);
-		throw new Error('Worker deploy failed');
-	}
-	logOutput(deploy);
-
-	const secrets = await deps.ensureSecrets(config);
-	if (!secrets.ok) {
-		logOutput(secrets);
-		throw new Error('Secret provisioning failed');
-	}
-	logOutput(secrets);
-
-	if (deps.secretWasCreated(secrets)) {
-		console.log('A new secret was created; performing final Worker deploy...');
-		const finalDeploy = await deps.deployWorker(config);
-		if (!finalDeploy.ok) {
-			logOutput(finalDeploy);
-			throw new Error('Final Worker deploy failed');
-		}
-		logOutput(finalDeploy);
-	} else {
-		console.log('No new secrets created; skipping final redeploy.');
-	}
+	await deployAppWorker(deps, { createAuthSecret });
 
 	console.log(`Deployment to ${target} complete.`);
 }
 
 async function main() {
-	const { target } = parseArgs(process.argv.slice(2));
-
-	if (!TARGETS[target]) {
-		console.error(`Unknown target: ${target}`);
+	let parsed;
+	try {
+		parsed = parseArgs(process.argv.slice(2));
+	} catch (error) {
+		console.error(error.message);
 		console.error(`\n${HELP}`);
 		process.exit(1);
 	}
-
-	await runDeploy(target);
+	if (parsed.help) {
+		console.log(HELP);
+		return;
+	}
+	const ci = parsed.flow === 'workers-builds' || parsed.flow === 'button';
+	const env = ci ? process.env : cliEnv();
+	await runDeploy(parsed, defaultDeps(env), env);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -15,7 +15,7 @@ order: 6
 1. GitHubとCloudflareのアカウントを用意する
 2. ターミナルを使える状態にする
 3. Gitをインストールする
-4. Node.js 22以上をインストールする
+4. Node.js 22.19以上をインストールする
 5. pnpmを使える状態にする
 6. リポジトリをクローンする
 7. 依存パッケージをインストールし、環境をチェックする
@@ -78,9 +78,9 @@ git config --global user.name "あなたの名前"
 git config --global user.email "you@example.com"
 ```
 
-## 4. Node.js 22以上をインストールする
+## 4. Node.js 22.19以上をインストールする
 
-本システムはNode.js 22以上を前提にしています。CIはNode.js 22で動いており、Node.js 24でも動作を確認しています。
+本システムはNode.js 22.19以上を前提にしています。デプロイに使うCloudflareのコマンド（cf）がこのバージョンを必要とします。CIはNode.js 22で動いており、Node.js 24でも動作を確認しています。
 
 すでに入っているかを確認します。
 
@@ -88,7 +88,7 @@ git config --global user.email "you@example.com"
 node -v
 ```
 
-`v22.x.x`以上が表示されれば、この章は飛ばしてかまいません。表示されない場合や、21以下のバージョンが表示された場合はインストールしてください。
+`v22.19.0`以上が表示されれば、この章は飛ばしてかまいません。表示されない場合や、それより古いバージョンが表示された場合はインストールしてください。
 
 いちばん手軽なのは、[Node.js公式サイト](https://nodejs.org/ja/download)からLTS版のインストーラーをダウンロードする方法です。macOSなら、pkgファイルを実行するだけで完了です。
 
@@ -98,7 +98,7 @@ node -v
 mise use --global node@22
 ```
 
-インストール後は、新しいターミナルを開いて`node -v`を再実行し、22以上が表示されることを確かめてください。
+インストール後は、新しいターミナルを開いて`node -v`を再実行し、22.19以上が表示されることを確かめてください。
 
 ## 5. pnpmを使える状態にする
 
@@ -174,21 +174,7 @@ pnpm preflight
 
 ## 8. ローカルで起動する
 
-ローカルでの起動方法は2つあります。画面の見た目だけを確認するなら`pnpm dev`、データベースやログインまで含めて動かすなら`pnpm preview`を使います。
-
-### 画面だけを確認する
-
-```bash
-pnpm dev
-```
-
-ブラウザで`http://localhost:5173`を開いてください。この方法ではD1データベース、Durable Objects、認証が動かないため、ログインやスコア入力は試せません。終了するにはターミナルで`Ctrl + C`を押します。
-
-### データベースやログインも含めて動かす
-
-`pnpm preview`は、本番に近い構成でアプリを起動します。初回は次の手順で準備してください。
-
-まず、環境変数ファイル`.env`を作成します。値は空のままでかまいません。リモートのD1をdrizzle-kitで操作するときにだけ値が必要になります。
+まず、環境変数ファイル`.env`を作成します。値は空のままでかまいません。リモートのD1をdrizzle-kitで操作するときや、Cloudflareのアカウントを指定するときにだけ値が必要になります。
 
 ```bash
 cp .env.example .env
@@ -206,22 +192,25 @@ pnpm dlx auth@latest secret
 BETTER_AUTH_SECRET="<生成された値>"
 ```
 
-続けて、アプリをビルドし、ローカルのD1データベースにテーブルを作成します。
+ローカルでの起動方法は2つあります。どちらも、アプリとリアルタイム用のWorkerを一緒に起動し、手元のD1データベースにテーブルを作成してから立ち上がります。
+
+### ふだんの開発（`pnpm dev`）
 
 ```bash
-pnpm build
-pnpm db:reset:local
+pnpm dev
 ```
 
-`pnpm preview`はビルド結果を配信するため、ビルドしないまま起動すると`The directory specified by the "assets.directory" field ... does not exist`というエラーで止まります。
+ブラウザで`http://localhost:5173/auth/bootstrap`を開き、管理者アカウントを作成してください。以降は`http://localhost:5173/auth/login`からログインできます。ソースコードを変えると、画面にすぐ反映されます。
 
-準備ができたら起動してください。
+ただし、`pnpm dev`ではWebSocketが使えません。ライブ画面は、数秒おきの読み込みで更新されます。終了するにはターミナルで`Ctrl + C`を押します。
+
+### 本番と同じ構成で動かす（`pnpm preview`）
 
 ```bash
 pnpm preview
 ```
 
-ブラウザで`http://localhost:4173/auth/bootstrap`を開き、管理者アカウントを作成してください。以降は`http://localhost:4173/auth/login`からログインできます。
+アプリをビルドしてから、本番に近い構成で起動します。WebSocketによるライブ更新も動きます。ブラウザで`http://localhost:4173`を開いてください。`pnpm dev`と同じデータベースを使うので、作成した管理者アカウントでそのままログインできます。
 
 ### サンプルデータを入れる
 
@@ -244,7 +233,7 @@ pnpm db:seed
 
 ### コードを変更したとき
 
-`pnpm preview`はビルド結果を配信しているので、ソースコードを変えても自動では反映されません。`pnpm preview`を`Ctrl + C`で止め、`pnpm build`を実行してから再び起動してください。画面の調整だけなら、変更が即座に反映される`pnpm dev`のほうが手早く確認できます。
+`pnpm preview`はビルド結果を配信しているので、ソースコードを変えても自動では反映されません。`pnpm preview`を`Ctrl + C`で止め、再び起動してください。起動のたびにビルドし直します。画面の調整だけなら、変更が即座に反映される`pnpm dev`のほうが手早く確認できます。
 
 ローカルのデータをすべて消して最初からやり直すときは、`pnpm db:reset:local`を実行してください。
 
@@ -253,8 +242,10 @@ pnpm db:seed
 ターミナルからCloudflareにログインします。ブラウザが開いて許可を求められるので、承認してください。
 
 ```bash
-pnpm exec wrangler login
+pnpm exec cf auth login
 ```
+
+ログインしたユーザーが複数のCloudflareアカウントにアクセスできる場合は、`.env`の`CLOUDFLARE_ACCOUNT_ID`にデプロイ先のアカウントIDを書いてください。
 
 `pnpm preflight`を再実行し、`[BLOCKER]`がなくなったことを確かめます。
 
@@ -269,14 +260,6 @@ pnpm run deploy
 ```
 
 初回は、D1データベースの作成、テーブルの作成、Workerのアップロード、`BETTER_AUTH_SECRET`の生成までがすべて自動です。処理の詳しい順番は[デプロイと運用](./deployment.md)を参照してください。
-
-初回デプロイでは、作成したD1データベースのIDが`wrangler.jsonc`に書き込まれます。この変更は必ずコミットしてプッシュしてください。
-
-```bash
-git add wrangler.jsonc
-git commit -m "Add production D1 database_id"
-git push
-```
 
 デプロイが終わると、ターミナルにWorkerのURLが表示されます。そのURLの`/auth/bootstrap`を開き、本番環境の管理者アカウントを作成してください。
 
@@ -303,8 +286,10 @@ pnpm build
 更新でデータベースの構造が変わっていることがあります。ローカルのデータを残したままテーブルの変更だけを反映するには、次のコマンドを実行します。
 
 ```bash
-pnpm exec wrangler d1 migrations apply todai-league --local
+CI=true pnpm exec cf d1 migrations apply 00000000-0000-4000-8000-00000000d1d1 --local --dir drizzle --mode development
 ```
+
+`pnpm dev`や`pnpm preview`も、起動のたびにこの変更を反映します。
 
 ## 開発者向け: テストを実行する
 
@@ -335,17 +320,13 @@ pnpm check     # 型チェック
 
 WindowsのPowerShellやコマンドプロンプトで実行しています。2章の手順でWSL2のUbuntuを用意し、Ubuntuのターミナルで作業してください。
 
-### `pnpm preview`で`assets.directory`のエラーが出る
+### `pnpm dev`や`pnpm preview`で`BETTER_AUTH_SECRET is not configured`と表示される
 
-ビルド結果がありません。`pnpm build`を実行してから`pnpm preview`を起動してください。
-
-### `pnpm preview`で`BETTER_AUTH_SECRET is not configured`と表示される
-
-`.dev.vars`がないか、`BETTER_AUTH_SECRET`の行が書かれていません。8章の手順で作成してください。`.env`に書いても`pnpm preview`には反映されません。
+`.dev.vars`がないか、`BETTER_AUTH_SECRET`の行が書かれていません。8章の手順で作成してください。`.env`に書いてもアプリには反映されません。
 
 ### `/auth/bootstrap`を開くと500エラーになる
 
-ローカルのD1データベースにテーブルがない可能性があります。`pnpm preview`のターミナルに`Failed query`というエラーが出ていれば、これが原因です。`pnpm preview`を止めて`pnpm db:reset:local`を実行し、再び起動してください。
+ローカルのD1データベースが壊れている可能性があります。ターミナルに`Failed query`というエラーが出ていれば、これが原因です。`pnpm dev`や`pnpm preview`を止めて`pnpm db:reset:local`を実行し、再び起動してください。
 
 ### `Address already in use`と表示される
 

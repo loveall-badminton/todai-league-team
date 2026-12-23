@@ -5,13 +5,13 @@ Canonical guidance for AI coding agents working in this repository. `CLAUDE.md` 
 ## Commands
 
 ```bash
-pnpm dev              # Vite dev server (no D1/DO — UI only, no auth redirect)
-pnpm preview          # wrangler dev with D1 + Durable Objects (port 4173, full auth)
-pnpm build                        # gen:check + vite build (production)
-pnpm run deploy                       # build + wrangler deploy (CLI/bootstrap route)
-pnpm run deploy:workers-builds        # Deploy-command-only path for Cloudflare Workers Builds (existing env only)
-pnpm run deploy:button                # Cloudflare Deploy Button initial deploy (isolated environment, browser-only)
-pnpm run deploy:staging               # build + migrate + deploy the staging Worker (wrangler.staging.jsonc)
+pnpm dev              # vite dev + realtime Worker (port 5173; D1, auth; no WebSockets)
+pnpm preview          # production build + vite preview + realtime Worker (port 4173; everything incl. WebSockets)
+pnpm build                        # vite build (production) → Build Output in .cloudflare/output
+pnpm run deploy                       # build + migrate + deploy both Workers to production (developer machine)
+pnpm run deploy:staging               # the same for staging (--mode staging)
+pnpm run deploy:workers-builds        # Deploy command for Cloudflare Workers Builds (existing env only)
+pnpm run deploy:button                # Deploy command for the Deploy to Cloudflare button (may create D1 + secret)
 
 pnpm check            # svelte-check (runs gen first)
 pnpm lint             # prettier --check + eslint (run format first to fix)
@@ -23,9 +23,10 @@ pnpm test:coverage    # vitest coverage (90% line / 80% branch thresholds)
 pnpm test:e2e         # playwright (chromium project; auto-starts server via webServer)
 pnpm test:e2e:full    # playwright full-simulation project (excluded from normal runs)
 
-pnpm gen              # wrangler types → worker-configuration.d.ts (needed before check/build)
+pnpm gen              # cf workers types → .cloudflare/types (check runs it; vite dev/build regenerate it)
 pnpm db:push          # push schema to D1
 pnpm db:studio        # drizzle-kit studio
+pnpm db:reset:local   # recreate the local D1 (.cloudflare/state) and apply migrations
 pnpm db:migrate:staging  # apply pending migrations to staging D1 (remote)
 pnpm db:migrate:prod     # apply pending migrations to production D1 (remote)
 
@@ -34,11 +35,11 @@ pnpm backup:check     # typecheck backup worker
 pnpm backup:deploy    # deploy backup worker
 ```
 
-**`pnpm dev` vs `pnpm preview`**: `dev` runs Vite only — no D1, no DOs, no auth redirect. Use for rapid UI iteration. `preview` runs full wrangler with all bindings and auth. If D1/DO/real data is needed, use `preview`.
+**`pnpm dev` vs `pnpm preview`**: both start the app and the realtime Worker together (`scripts/local.mjs`) on the same local D1 (`.cloudflare/state`). `dev` runs SvelteKit in Node with HMR; bindings come from the adapter's platform proxy, which reads secrets from the process environment, so `scripts/local.mjs` loads `.dev.vars` for it. The Node dev server does not hand WebSocket upgrades to the app, so live pages fall back to polling under `dev`. `preview` serves a production build in workerd and supports everything, including WebSockets. Both need `BETTER_AUTH_SECRET` in `.dev.vars`.
 
-`pnpm check` must be run with wrangler types already generated. `pnpm gen` handles that automatically; CI uses `pnpm gen:check` (no side effects).
+The cf CLI does not read `.env`. With several Cloudflare accounts, run cf through `node scripts/cf.mjs …`, which takes `CLOUDFLARE_ACCOUNT_ID` from `.env` (the deploy and seed scripts do this themselves).
 
-**Pre-commit** (lefthook) runs prettier/eslint on staged files plus svelte-check and unit tests in parallel. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, check:ci, unit tests, build, and the backup worker typecheck.
+**Pre-commit** (lefthook) runs prettier/eslint on staged files plus svelte-check and unit tests in parallel. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, build, check, unit tests, and the backup worker typecheck.
 
 ## Architecture
 
@@ -65,6 +66,7 @@ src/lib/types/          # Shared TypeScript types (entities, forms, ui)
 src/lib/live/           # Client-side live state: LiveCollection (server rows + versioned realtime patches), LiveValue (one value + versioned patch), LiveEventLog (snapshot + seqNo events)
 workers/realtime/       # Realtime Worker (todai-league-realtime): the Durable Objects LiveBoard and MatchActionCoordinator
 workers/backup/         # Independent BCP backup worker (Hono)
+scripts/                # deploy.mjs (all deploy flows), local.mjs (dev/preview/e2e servers), d1.ts (seed D1 access)
 ```
 
 ## Route conventions
@@ -104,21 +106,28 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 
 ## Realtime (WebSocket live scores)
 
-The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-league-realtime`). It has no public URL (`workers_dev: false`); the app reaches it only through Durable Object bindings with `script_name`.
+The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-league-realtime`). It has no public URL (`workersDev: false`); the app reaches it only through Durable Object bindings that name its Worker (`bindings.durableObject({ worker, exportName })`).
 
 - `workers/realtime/src/LiveBoard.ts` — partyserver `Server`. One instance per named channel. Receives internal POSTs from `broadcast.ts` and fans them out to connected WebSocket clients; also hosts the L2 entry cache used by `layeredCache.ts`.
 - `workers/realtime/src/MatchActionCoordinator.ts` — serializes score-event writes per match (one instance per matchId). Writes to the same D1 as the app.
-- `workers/realtime/src/index.ts` exports them as `RealtimeLiveBoard` / `RealtimeMatchActionCoordinator`. The app binds them as `LIVE_BOARD` / `MATCH_ACTION_COORDINATOR`. Do not name a binding `LiveBoard` or `MatchActionCoordinator`: the app's v4 migration deleted its old classes with those names, and Cloudflare rejects that migration (on fresh deploys too) while a binding with the same name exists, even with `script_name`.
+- `workers/realtime/src/index.ts` exports them as `RealtimeLiveBoard` / `RealtimeMatchActionCoordinator`. The app binds them as `LIVE_BOARD` / `MATCH_ACTION_COORDINATOR`. Do not name a binding `LiveBoard` or `MatchActionCoordinator`: the app once deleted its own Durable Object classes with those names, and Cloudflare rejects a binding with the same name as a deleted class.
+- partyserver reads the room name from `ctx.id.name`, which does not cross processes locally (dev registry). Every request to `LiveBoard` therefore also carries the `x-partykit-room` header (`partyRoomHeader` in `src/lib/server/realtime/partyRoom.ts`); keep it on new callers.
 - `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard(topics)` / `notifyMatch(matchId)` / `notifyScoreChange(matchId, topics)` called from server actions after mutations; reaches the DO via `env.LIVE_BOARD.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
 - WebSocket routing: browsers connect to `/parties/live-board/<channel>` on the app's own origin. `hooks.server.ts` checks the session like any other route (401 without one), then `forwardLiveSocket` (`src/lib/server/realtime/liveSocket.ts`) hands WebSocket upgrades to the `LiveBoard` DO with partyserver's `routePartykitRequest`. Only `LiveBoard` and only WebSocket upgrades are exposed.
-- Deploy order: the realtime Worker first, then the app (`pnpm run deploy` / `deploy:staging` do this). Locally, `pnpm preview` runs both Workers in one `wrangler dev` (`-c wrangler.jsonc -c workers/realtime/wrangler.jsonc`). `pnpm dev` has no DOs, so WebSockets work only under `pnpm preview` / deploy.
+- Deploy order: the realtime Worker first, then the app (`scripts/deploy.mjs` does this in every flow). Locally the realtime Worker runs in its own `cf dev` process and the app finds it through the dev registry; `scripts/local.mjs` gives both the same registry and the same local state.
 
-## Wrangler configs
+## Cloudflare configs (cf CLI)
 
-The app has one config per environment: `wrangler.jsonc` (production) and `wrangler.staging.jsonc`. Its `main` is the adapter output (`.svelte-kit/cloudflare/_worker.js`), and adapter-cloudflare reads the same file. The realtime Worker has `workers/realtime/wrangler.jsonc` and `workers/realtime/wrangler.staging.jsonc`. `pnpm gen` passes both production configs to `wrangler types` so the DO bindings are typed.
+Each Worker has one `cloudflare.config.ts` (cf CLI): the app at the root (read by adapter-cloudflare 10, which sets its entrypoint), `workers/realtime/cloudflare.config.ts` and `workers/backup/cloudflare.config.ts`. There are no Wrangler config files; do not add one (the Deploy to Cloudflare button treats a repo with one as a Wrangler repo).
+
+- Environments are cf modes. `cloudflare.environments.ts` holds what differs per mode (Worker names, D1, rate-limit namespace) for the app and the realtime Worker: `production` (default for builds and deploys), `staging`, and any other mode (`development`, `test`), which uses the production names with a fixed local D1 ID (`LOCAL_D1_ID`).
+- The production D1 binding has no ID: cf deploy keeps the deployed Worker's binding, otherwise binds the D1 with the same name (or creates it). `scripts/deploy.mjs` looks the ID up by name for migrations. Its `TARGETS` must match `cloudflare.environments.ts` (a unit test checks).
+- Durable Object classes are declared with `exports` (not migrations). Secrets that the code reads but the config does not declare (`ALLOW_PUBLIC_SIGNUP`, `BACKUP_*`) survive deploys.
+- The workspace packages `workers/realtime` and `workers/backup` exist because cf needs a `package.json` with wrangler next to each config. The realtime Worker imports app code by relative path.
+- `.cloudflare/` (gitignored) holds types, Build Output and local state.
 
 ## Emergency backup (BCP)
 
@@ -150,20 +159,20 @@ Run a single test file: `pnpm test:unit -- path/to/file.test.ts`
 
 Run tests related to changed source files: `pnpm test:related src/lib/realtime/updates.ts`. This uses Vitest's `related` mode to discover tests that import the given source file(s). It is intended only as a fast local feedback shortcut; it is not a substitute for `pnpm test` or CI.
 
-E2E tests run with `workers: 1` and `fullyParallel: false` in `playwright.config.ts` because they share a persisted local D1 database (`--persist-to .wrangler/e2e-state`) and global authentication state.
+E2E tests run with `workers: 1` and `fullyParallel: false` in `playwright.config.ts` because they share a persisted local D1 database and global authentication state. The web server is `node scripts/local.mjs e2e`, which wipes `.cloudflare/e2e-state` and uses its own dev registry, so it does not collide with a running `pnpm dev`.
 
 Coverage thresholds: 90% statements, 80% branches, 90% functions, 90% lines. Schema files are excluded.
 
 ## Environment
 
-`.env` (see `.env.example`) provides `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_DATABASE_ID` / `CLOUDFLARE_D1_TOKEN` for `drizzle-kit` operations (push, generate, migrate, studio). `BETTER_AUTH_SECRET` is generated automatically on first CLI deploy (`pnpm run deploy` or `pnpm run deploy:button` when Workers Builds has permission); for local development put it in `.dev.vars`. For routine Workers Builds deployments, set `BETTER_AUTH_SECRET` once via the Cloudflare dashboard and never commit or regenerate it per build.
+`.env` (see `.env.example`) provides `CLOUDFLARE_ACCOUNT_ID` / `CLOUDFLARE_DATABASE_ID` / `CLOUDFLARE_D1_TOKEN` for `drizzle-kit` operations (push, generate, migrate, studio). `CLOUDFLARE_ACCOUNT_ID` is also what `scripts/cf.mjs`, `scripts/deploy.mjs` and the seeds pass to cf. `BETTER_AUTH_SECRET` is created on the first deploy when the Worker lacks it (`pnpm run deploy` or `pnpm run deploy:button`, uploaded with the deploy via `--secrets-file`); `deploy:workers-builds` refuses to create it. For local development put it in `.dev.vars`. Never commit or regenerate it per deploy.
 
 ## Staging
 
-`todai-league-staging` (https://todai-league-staging.qwg2pfmvzk.workers.dev, D1 `todai-league-staging`) is the development environment. The production Worker holds a finished tournament, so try changes on staging first. `wrangler.staging.jsonc` must stay identical to `wrangler.jsonc` except for the Worker name, the D1 database and the rate-limit `namespace_id`.
+`todai-league-staging` (https://todai-league-staging.qwg2pfmvzk.workers.dev, D1 `todai-league-staging`) is the development environment. The production Worker holds a finished tournament, so try changes on staging first. Staging differs from production only by the values in `cloudflare.environments.ts` (Worker names, D1, rate-limit namespace).
 
 - Deploy: `pnpm run deploy:staging`.
-- Seed (wipes and re-creates tournament data): the seed signs accounts up through the public sign-up API, so open it only for the run. `wrangler secret put ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc` (value `true`), then `set -a; . ./.staging-secrets.local; set +a; pnpm db:seed:staging`, then `echo y | wrangler secret delete ALLOW_PUBLIC_SIGNUP -c wrangler.staging.jsonc`.
+- Seed (wipes and re-creates tournament data): the seed signs accounts up through the public sign-up API, so open it only for the run. `echo true | node scripts/cf.mjs workers secrets update ALLOW_PUBLIC_SIGNUP --worker todai-league-staging --type secret_text`, then `set -a; . ./.staging-secrets.local; set +a; pnpm db:seed:staging`, then `node scripts/cf.mjs workers secrets delete ALLOW_PUBLIC_SIGNUP --worker todai-league-staging --force`.
 - Remote seeds require `SEED_ADMIN_PASSWORD` / `SEED_TEAM_PASSWORD` / `SEED_PARTICIPANT_PASSWORD`, because the URL is public. The staging values are in `.staging-secrets.local` (gitignored). Never print or commit them.
 
 ## Tailwind v4

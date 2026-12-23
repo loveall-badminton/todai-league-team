@@ -234,7 +234,7 @@ async function getSessionWithCache(auth: Auth, request: Request): Promise<Sessio
 }
 
 export const handle: Handle = async ({ event, resolve }) => {
-	if (!workerEnv.DB) throw new Error('No D1 binding - are you running with wrangler?');
+	if (!workerEnv.DB) throw new Error('No D1 binding: start the app with pnpm dev / pnpm preview');
 	const db = workerEnv.DB;
 	const authRateLimiter = workerEnv.AUTH_RATE_LIMITER;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { computeResyncReplies, resolveResyncReplies } from './resync';
-import type { LiveUpdatedMessage } from '#lib/realtime/channels.ts';
+import type { LiveUpdatedMessage } from '../../../src/lib/realtime/channels.ts';
 
 function updated(seqNo: number): LiveUpdatedMessage {
 	return { type: 'updated', topics: ['score'], at: '2026-07-14T00:00:00.000Z', seqNo };

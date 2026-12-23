@@ -4,7 +4,7 @@ import {
 	parseLiveMessage,
 	type LiveMessage,
 	type LiveUpdatedMessage
-} from '#lib/realtime/channels.ts';
+} from '../../../src/lib/realtime/channels.ts';
 import { computeHeartbeatReply } from './heartbeat';
 import { computeResyncReplies } from './resync';
 import {

@@ -1,5 +1,6 @@
 import { env } from 'cloudflare:workers';
 import { routePartykitRequest } from 'partyserver';
+import { partyRoomHeader } from '#lib/server/realtime/partyRoom.ts';
 
 const PARTY_PATH_PREFIX = '/parties/';
 
@@ -23,6 +24,13 @@ export async function forwardLiveSocket(request: Request): Promise<Response> {
 		return new Response('Not found', { status: 404 });
 	}
 	liveBoardOnlyEnv ??= { LiveBoard: env.LIVE_BOARD } as unknown as Cloudflare.Env;
-	const response = await routePartykitRequest(request, liveBoardOnlyEnv);
+	const response = await routePartykitRequest(request, liveBoardOnlyEnv, {
+		onBeforeConnect(forwarded, lobby) {
+			for (const [name, value] of Object.entries(partyRoomHeader(lobby.name))) {
+				forwarded.headers.set(name, value);
+			}
+			return forwarded;
+		}
+	});
 	return response ?? new Response('Not found', { status: 404 });
 }
