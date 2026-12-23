@@ -94,6 +94,7 @@ export default defineConfig({
 				extends: './vite.config.ts',
 				plugins: [
 					cloudflareTest({
+						main: './src/lib/vitest-cf-main.ts',
 						wrangler: { configPath: './wrangler.jsonc' },
 						miniflare: {
 							// wrangler.jsonc の BACKUP_WORKER は外部 Worker (todai-league-backup) への
