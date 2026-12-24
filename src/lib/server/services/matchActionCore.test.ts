@@ -70,8 +70,13 @@ function buildDb(overrides?: {
 	const updateChain = { set: vi.fn(() => ({ where: vi.fn(() => ({})) })) };
 	return {
 		batch: vi.fn(async () => [{}, {}, {}]),
+		// 試合は select … limit 1 で読む
+		select: vi.fn(() => ({
+			from: () => ({
+				where: () => ({ limit: async () => (overrides?.match ? [overrides.match] : []) })
+			})
+		})),
 		query: {
-			matches: { findFirst: vi.fn(async () => overrides?.match ?? null) },
 			rubbers: { findFirst: vi.fn(async () => overrides?.rubber ?? null) }
 		},
 		insert: vi.fn(() => insertChain),

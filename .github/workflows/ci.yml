@@ -49,3 +49,39 @@ jobs:
 
       - name: Typecheck backup worker
         run: pnpm backup:check
+
+  # e2e(chromium)。ci ジョブと並べて走らせる。手元の pre-push と同じスイートで、
+  # アプリとリアルタイム用 Worker を空の D1 で起動する(scripts/local.mjs e2e)
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # vite preview は .dev.vars からシークレットを読む。CI では使い捨ての値を作る
+      - name: Create .dev.vars
+        run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" > .dev.vars
+
+      - name: E2E tests (chromium)
+        run: pnpm test:e2e
+
+      - name: Upload Playwright traces
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7

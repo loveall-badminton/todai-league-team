@@ -129,7 +129,7 @@ function crossesTieRecalcBoundary(beforeState: MatchState, afterState: MatchStat
 type ActionContext = {
 	beforeState: MatchState;
 	players: MatchPlayer[];
-	match: Awaited<ReturnType<RequestDb['query']['matches']['findFirst']>>;
+	match: typeof matches.$inferSelect | undefined;
 };
 
 // db.batch() で複数クエリを1つの D1 HTTP リクエストに統合するため、
@@ -142,19 +142,23 @@ async function loadActionContext(
 	const needsState = !params.beforeState;
 	const needsPlayers = !params.players;
 
-	const matchQuery = db.query.matches.findFirst({ where: eq(matches.id, matchId) });
+	// db.batch の中では relational query(findFirst)を使わない。行がないと drizzle が
+	// 結果の変換で落ちる(Cannot read properties of undefined)ため、select … limit 1 にする
+	const matchQuery = db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
 
 	if (!needsState && !needsPlayers) {
 		return {
 			beforeState: params.beforeState!,
 			players: params.players!,
-			match: await matchQuery
+			match: (await matchQuery)[0]
 		};
 	}
 
-	const snapshotQuery = db.query.matchSnapshots.findFirst({
-		where: eq(matchSnapshots.matchId, matchId)
-	});
+	const snapshotQuery = db
+		.select({ stateJson: matchSnapshots.stateJson })
+		.from(matchSnapshots)
+		.where(eq(matchSnapshots.matchId, matchId))
+		.limit(1);
 	const playersQuery = db
 		.select()
 		.from(matchSidePlayers)
@@ -163,14 +167,22 @@ async function loadActionContext(
 
 	if (needsState && needsPlayers) {
 		const [snapshot, rows, match] = await db.batch([snapshotQuery, playersQuery, matchQuery]);
-		return { beforeState: parseSnapshotState(snapshot), players: rows.map(toMatchPlayer), match };
+		return {
+			beforeState: parseSnapshotState(snapshot[0]),
+			players: rows.map(toMatchPlayer),
+			match: match[0]
+		};
 	}
 	if (needsState) {
 		const [snapshot, match] = await db.batch([snapshotQuery, matchQuery]);
-		return { beforeState: parseSnapshotState(snapshot), players: params.players!, match };
+		return {
+			beforeState: parseSnapshotState(snapshot[0]),
+			players: params.players!,
+			match: match[0]
+		};
 	}
 	const [rows, match] = await db.batch([playersQuery, matchQuery]);
-	return { beforeState: params.beforeState!, players: rows.map(toMatchPlayer), match };
+	return { beforeState: params.beforeState!, players: rows.map(toMatchPlayer), match: match[0] };
 }
 
 function parseSnapshotState(snapshot: { stateJson: string } | undefined): MatchState {

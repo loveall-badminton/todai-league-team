@@ -107,10 +107,11 @@ export async function createMatchFromRubber(rubberId: string, now = nowIso()): P
 	if (!rubber) throw new Error('種目が見つかりません');
 	if (rubber.matchId) return rubber.matchId;
 
-	const [tie, submissions, scoringRule] = await db.batch([
-		db.query.ties.findFirst({ where: eq(ties.id, rubber.tieId) }),
+	// db.batch の中の findFirst は、行がないと drizzle が落ちるので select … limit 1 にする
+	const [[tie], submissions, [scoringRule]] = await db.batch([
+		db.select().from(ties).where(eq(ties.id, rubber.tieId)).limit(1),
 		db.select().from(lineupSubmissions).where(eq(lineupSubmissions.tieId, rubber.tieId)),
-		db.query.scoringRules.findFirst({ where: eq(scoringRules.id, rubber.scoringRuleId) })
+		db.select().from(scoringRules).where(eq(scoringRules.id, rubber.scoringRuleId)).limit(1)
 	]);
 
 	if (!tie) throw new Error('Tie not found');
