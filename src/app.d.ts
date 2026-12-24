@@ -18,6 +18,11 @@ declare global {
 		// interface PageData {}
 		// interface PageState {}
 	}
+
+	interface Window {
+		/** src/app.html が記録する、hydration 前に入力された値(preHydrationInput.ts) */
+		__preHydrationInput?: import('#lib/utils/preHydrationInput.ts').PreHydrationInput;
+	}
 }
 
 export {};

@@ -24,10 +24,11 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import Logout from './logout.svelte';
 	import { Toaster } from 'svelte-sonner';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { createPersistentLiveConnectionManager } from '#lib/realtime/persistentLiveConnectionManager.svelte.ts';
 	import { setRealtimeConnectionManager } from '#lib/realtime/realtimeConnectionContext.ts';
 	import { cn } from '#lib/utils/cn.ts';
+	import { restorePreHydrationInput } from '#lib/utils/preHydrationInput.ts';
 
 	let { data, children }: LayoutProps = $props();
 	let drawerOpen = $state(false);
@@ -35,9 +36,12 @@
 	setRealtimeConnectionManager(realtimeConnectionManager);
 	onDestroy(() => realtimeConnectionManager.closeAll());
 
-	// hydration が終わった目印。hydration 前に入力した値は初期値に戻されるので、
-	// e2e は入力の前にこれを待つ(e2e/hydration.ts)。ルートの onMount はページの部品より後に呼ばれる
-	onMount(() => {
+	// ルートの onMount はページの部品が hydrate された後に呼ばれる。フォームの状態の初期化で
+	// 入力欄の値がもう一度入れ直されるので、保留中の更新を反映し終えて(tick)から、
+	// hydration 前に入力された値を戻し、hydration が終わった目印を付ける(e2e/hydration.ts が待つ)
+	onMount(async () => {
+		await tick();
+		restorePreHydrationInput();
 		document.documentElement.dataset.hydrated = '';
 	});
 
