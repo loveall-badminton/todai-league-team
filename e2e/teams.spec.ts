@@ -1,89 +1,62 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
+import { teamLink } from './support/league';
+import { expectToast } from './support/ui';
 
 test.describe.serial('team management', () => {
-	const TEAM_NAME = `E2E-Team-${Date.now()}`;
-	const PLAYER_NAME = `E2E-Player-${Date.now()}`;
+	const TS = Date.now();
+	const TEAM_NAME = `E2E-Team-${TS}`;
+	const PLAYER_NAME = `E2E-Player-${TS}`;
 	let teamUrl: string;
 
-	test('creates a team and redirects to team detail page', async ({ page }) => {
+	test('creates a team and opens its page', async ({ page }) => {
 		await page.goto('/teams');
-		await expect(page).toHaveURL(/\/teams/);
 		await page.getByRole('button', { name: '+ 追加' }).click();
-		await page.locator('input[name^="name/"]').fill(TEAM_NAME);
+		await page.getByRole('textbox', { name: 'チーム名' }).fill(TEAM_NAME);
 		await page.getByRole('button', { name: '追加', exact: true }).click();
 		await expect(page).toHaveURL(/\/teams\/[a-zA-Z0-9-]+$/);
-		await expect(page.locator('h1')).toContainText(TEAM_NAME);
+		await expect(page.getByRole('heading', { level: 1 })).toContainText(TEAM_NAME);
 		teamUrl = page.url();
 	});
 
-	test('adds a player to a team', async ({ page }) => {
+	test('adds a player to the team', async ({ page }) => {
 		await page.goto(teamUrl);
-		await expect(page.locator('h1')).toContainText(TEAM_NAME);
-		await page.waitForTimeout(300);
+		const form = page.locator('form').filter({ hasText: '氏名' });
+		await form.getByRole('textbox', { name: '氏名' }).fill(PLAYER_NAME);
+		await form.getByRole('button', { name: '追加', exact: true }).click();
+		await expectToast(page, '選手を追加しました');
+		await expect(page.getByText(PLAYER_NAME)).toBeVisible();
 
-		const playerForm = page.locator('form').filter({ hasText: '氏名' });
-		await playerForm.evaluate((form: HTMLFormElement, name) => {
-			const input = form.querySelector('input[name^="name/"]') as HTMLInputElement;
-			const setter = Object.getOwnPropertyDescriptor(
-				window.HTMLInputElement.prototype,
-				'value'
-			)!.set!;
-			setter.call(input, name);
-			input.dispatchEvent(new Event('input', { bubbles: true }));
-			form.requestSubmit();
-		}, PLAYER_NAME);
-		await page.waitForTimeout(2000);
-		await page.goto(teamUrl);
-		await expect(page.getByText(PLAYER_NAME)).toBeVisible({ timeout: 10000 });
+		await page.reload();
+		await expect(page.getByText(PLAYER_NAME)).toBeVisible();
 	});
 
-	test('bulk creates players on a team', async ({ page }) => {
-		const names = [`E2E-Bulk1-${Date.now()}`, `E2E-Bulk2-${Date.now()}`];
+	test('bulk creates players on the team', async ({ page }) => {
+		const names = [`E2E-Bulk1-${TS}`, `E2E-Bulk2-${TS}`];
 		await page.goto(teamUrl);
-		await page.waitForTimeout(500);
-		await expect(page.locator('h1')).toContainText(TEAM_NAME);
-
-		const bulkTab = page.getByRole('tab', { name: '一括登録' });
-		await bulkTab.click();
-		await page.waitForTimeout(300);
-
-		const namesTextarea = page.locator('textarea[name^="namesText/"]');
-		await expect(namesTextarea).toBeVisible();
-		await namesTextarea.fill(names.join('\n'));
+		await page.getByRole('tab', { name: '一括登録' }).click();
+		await page.getByRole('textbox', { name: '選手名（1行に1人）' }).fill(names.join('\n'));
 		await page.getByRole('button', { name: '一括登録' }).click();
-		for (const name of names) {
-			await expect(page.getByText(name)).toBeVisible();
-		}
+		await expectToast(page, '2名の選手を追加しました');
+		for (const name of names) await expect(page.getByText(name)).toBeVisible();
 	});
 
-	test('updates team name', async ({ page }) => {
+	test('updates the team name', async ({ page }) => {
 		const updatedName = `${TEAM_NAME}-改`;
 		await page.goto(teamUrl);
-		await page.waitForTimeout(500);
-		await expect(page.locator('h1')).toContainText(TEAM_NAME);
+		const form = page.locator('form').filter({ hasText: 'チーム名' });
+		await form.getByRole('textbox', { name: 'チーム名' }).fill(updatedName);
+		await form.getByRole('button', { name: '保存' }).click();
+		await expectToast(page, 'チームを更新しました');
 
-		const teamForm = page.locator('form').filter({ hasText: 'チーム名' });
-		await teamForm.evaluate((form: HTMLFormElement, value) => {
-			const input = form.querySelector('input[name^="name/"]') as HTMLInputElement;
-			const setter = Object.getOwnPropertyDescriptor(
-				window.HTMLInputElement.prototype,
-				'value'
-			)!.set!;
-			setter.call(input, value);
-			input.dispatchEvent(new Event('input', { bubbles: true }));
-			form.requestSubmit();
-		}, updatedName);
-		await page.waitForTimeout(2000);
-		await page.goto(teamUrl);
-		await expect(page.locator('h1')).toContainText(updatedName, { timeout: 10000 });
+		await page.reload();
+		await expect(page.getByRole('heading', { level: 1 })).toContainText(updatedName);
 	});
 
-	test('deletes a team', async ({ page }) => {
+	test('deletes the team', async ({ page }) => {
 		await page.goto(teamUrl);
-		await page.waitForTimeout(500);
 		await page.getByRole('button', { name: 'チームを削除' }).click();
 		await page.getByRole('button', { name: '削除する' }).click();
 		await expect(page).toHaveURL(/\/teams$/);
-		await expect(page.getByText(TEAM_NAME)).not.toBeVisible();
+		await expect(teamLink(page, TEAM_NAME)).toHaveCount(0);
 	});
 });

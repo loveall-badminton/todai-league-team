@@ -161,6 +161,13 @@ Run tests related to changed source files: `pnpm test:related src/lib/realtime/u
 
 E2E tests run with `workers: 1` and `fullyParallel: false` in `playwright.config.ts` because they share a persisted local D1 database and global authentication state. The web server is `node scripts/local.mjs e2e`, which wipes `.cloudflare/e2e-state` and uses its own dev registry, so it does not collide with a running `pnpm dev`.
 
+Writing e2e tests (`e2e/`):
+
+- Import `test` and `expect` from `./support/fixtures`, not from `@playwright/test` (eslint enforces it). Its `page.goto` and `page.reload` wait until the page has hydrated (`<html data-hydrated>`, set by the root layout's `onMount`); before that, clicks do nothing. A page opened with `context.newPage()` needs `waitForHydrationOnLoad(page)`.
+- Never wait a fixed time (`page.waitForTimeout` is an eslint error). Wait for the result instead: the save toast (`expectToast`), the URL, an element appearing, a count changing (`toHaveCount`), or a button becoming enabled again.
+- Use the shared steps in `e2e/support/`: `ui.ts` (`choose` for AppSelect, `expectToast`), `league.ts` (CSV team import, tie creation, lineups, starting a tie), `referee.ts` (starting a game, scoring until the game ends, confirming the result), `accounts.ts` (creating accounts, logging in). Set data up with these, and test the screen under test through its own UI.
+- Find elements by role and label (`getByRole('button', { name: 'A側チーム' })` finds an AppSelect inside its label). Use `fill()`; do not set values from page scripts. Do not branch on `isVisible()`: a test should know the state it expects.
+
 Coverage thresholds: 90% statements, 80% branches, 90% functions, 90% lines. Schema files are excluded.
 
 ## Environment

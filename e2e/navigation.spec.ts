@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 
 test.describe('page navigation', () => {
 	const PAGES = ['/', '/ties', '/settings', '/docs'];
@@ -8,60 +8,58 @@ test.describe('page navigation', () => {
 			const errors: string[] = [];
 			page.on('pageerror', (err) => errors.push(err.message));
 
-			await page.goto(path, { waitUntil: 'networkidle' });
+			await page.goto(path);
 			await expect(page).toHaveURL(path);
 
 			expect(errors).toEqual([]);
 		});
 	}
 
-	test('navigates between pages without console errors', async ({ page }) => {
+	test('navigates between pages from the menu without console errors', async ({ page }) => {
 		const errors: string[] = [];
 		page.on('pageerror', (err) => errors.push(err.message));
 		page.on('console', (msg) => {
 			if (msg.type() === 'error') errors.push(msg.text());
 		});
 
-		await page.goto('/ties');
-		await page.waitForTimeout(500);
-
-		await page.goto('/settings');
-		await page.waitForTimeout(500);
-
 		await page.goto('/');
-		await page.waitForTimeout(500);
+		for (const [name, path] of [
+			['対戦管理', '/ties'],
+			['設定', '/settings'],
+			['ホーム', '/']
+		] as const) {
+			// メニューは画面幅でサイドバーとドロワーに分かれるので、見えている方を押す
+			await page
+				.getByRole('navigation')
+				.filter({ visible: true })
+				.getByRole('link', { name, exact: true })
+				.click();
+			await expect(page).toHaveURL(path);
+		}
 
 		expect(errors).toEqual([]);
 	});
 });
 
 test.describe('docs page', () => {
-	test('renders sidebar with sections and main content', async ({ page }) => {
+	test('renders the sidebar sections and the main content', async ({ page }) => {
 		const errors: string[] = [];
 		page.on('pageerror', (err) => errors.push(err.message));
 
-		await page.goto('/docs', { waitUntil: 'networkidle' });
-		await expect(page).toHaveURL('/docs');
-
+		await page.goto('/docs');
 		const sidebar = page.locator('main').getByRole('complementary').first();
-		await expect(sidebar.getByRole('paragraph').filter({ hasText: '使い方ガイド' })).toBeVisible();
-		await expect(sidebar.getByRole('paragraph').filter({ hasText: 'はじめに' })).toBeVisible();
-		await expect(
-			sidebar.getByRole('paragraph').filter({ hasText: '管理者マニュアル' })
-		).toBeVisible();
+		for (const section of ['使い方ガイド', 'はじめに', '管理者マニュアル']) {
+			await expect(sidebar.getByRole('paragraph').filter({ hasText: section })).toBeVisible();
+		}
 		await expect(page.getByRole('heading', { level: 1, name: '使い方ガイド' })).toBeVisible();
 
 		expect(errors).toEqual([]);
 	});
 
-	test('navigates to an admin doc page', async ({ page }) => {
-		await page.goto('/docs/admin/setup', { waitUntil: 'networkidle' });
-		await expect(page).toHaveURL('/docs/admin/setup');
-
+	test('opens an admin doc page', async ({ page }) => {
+		await page.goto('/docs/admin/setup');
 		await expect(page.getByRole('heading', { level: 1, name: 'セットアップ' })).toBeVisible();
 		await expect(page.getByRole('heading', { level: 2, name: 'アカウント作成' })).toBeVisible();
-
-		const sidebarLink = page.locator('aside a', { hasText: 'セットアップ' });
-		await expect(sidebarLink).toBeVisible();
+		await expect(page.locator('aside a', { hasText: 'セットアップ' })).toBeVisible();
 	});
 });

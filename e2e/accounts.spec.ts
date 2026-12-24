@@ -1,53 +1,42 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
+import { accountRow, createAccount } from './support/accounts';
+import { expectToast } from './support/ui';
 
 test.describe.serial('account management', () => {
-	const ACCOUNT_ID = `e2e-test-${Date.now()}`;
-	const ACCOUNT_NAME = `E2E-User-${Date.now()}`;
+	const TS = Date.now();
+	const ACCOUNT_ID = `e2e-test-${TS}`;
+	const ACCOUNT_NAME = `E2E-User-${TS}`;
 	const UPDATED_NAME = `${ACCOUNT_NAME}-改`;
-	const PASSWORD = 'TestPass123';
 
 	test('creates a participant account', async ({ page }) => {
-		await page.goto('/settings/accounts');
-		await expect(page).toHaveURL(/\/settings\/accounts/);
-
-		await page.locator('input[name^="accountId/"]').fill(ACCOUNT_ID);
-		await page.locator('input[name^="name/"]').fill(ACCOUNT_NAME);
-		await page.locator('input[name^="password/"]').fill(PASSWORD);
-		await page.getByRole('button', { name: '発行' }).click();
-		await page.waitForTimeout(800);
-
-		await expect(page.getByRole('table').getByText(ACCOUNT_ID)).toBeVisible();
-		await expect(page.getByRole('table').getByText(ACCOUNT_NAME)).toBeVisible();
+		await createAccount(page, {
+			accountId: ACCOUNT_ID,
+			name: ACCOUNT_NAME,
+			password: 'TestPass123'
+		});
+		await expect(accountRow(page, ACCOUNT_ID)).toContainText(ACCOUNT_NAME);
 	});
 
-	test('edits account name', async ({ page }) => {
+	test('edits the account name', async ({ page }) => {
 		await page.goto('/settings/accounts');
-		await page.waitForTimeout(500);
-
-		const row = page.getByRole('table').locator('tr').filter({ hasText: ACCOUNT_ID });
-		await row.getByRole('button', { name: '編集' }).click();
-		await expect(page.locator('[role="dialog"]')).toBeVisible();
-
-		await page.locator('[role="dialog"] input[name^="name/"]').clear();
-		await page.locator('[role="dialog"] input[name^="name/"]').fill(UPDATED_NAME);
-		await page.locator('[role="dialog"]').getByRole('button', { name: '保存' }).click();
-		await page.waitForTimeout(500);
-
+		await accountRow(page, ACCOUNT_ID).getByRole('button', { name: '編集' }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.locator('input[name^="name/"]').fill(UPDATED_NAME);
+		await dialog.getByRole('button', { name: '保存' }).click();
+		await expectToast(page, 'アカウントを更新しました。');
 		await page.keyboard.press('Escape');
-		await page.waitForTimeout(500);
+		await expect(dialog).toBeHidden();
 
-		await expect(page.getByRole('table').getByText(UPDATED_NAME)).toBeVisible();
+		await expect(accountRow(page, ACCOUNT_ID)).toContainText(UPDATED_NAME);
+		await page.reload();
+		await expect(accountRow(page, ACCOUNT_ID)).toContainText(UPDATED_NAME);
 	});
 
-	test('deletes an account', async ({ page }) => {
+	test('deletes the account', async ({ page }) => {
 		await page.goto('/settings/accounts');
-		await page.waitForTimeout(500);
-
-		const row = page.getByRole('table').locator('tr').filter({ hasText: ACCOUNT_ID });
-		await row.getByRole('button', { name: '削除' }).click();
+		await accountRow(page, ACCOUNT_ID).getByRole('button', { name: '削除' }).click();
 		await page.getByRole('button', { name: '削除する' }).click();
-		await page.waitForTimeout(800);
-
-		await expect(page.getByRole('table').getByText(ACCOUNT_ID)).not.toBeVisible();
+		await expectToast(page, 'アカウントを削除しました');
+		await expect(accountRow(page, ACCOUNT_ID)).toHaveCount(0);
 	});
 });

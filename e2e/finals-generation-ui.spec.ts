@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 
 test('finals generation controls are split by stage', async ({ page }) => {
 	await page.goto('/finals');

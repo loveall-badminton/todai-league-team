@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 
 test.describe('teams CSV export', () => {
 	test('downloads CSV with correct headers', async ({ page }) => {
