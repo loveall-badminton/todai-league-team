@@ -9,6 +9,7 @@ import { checkRateLimit, type RateLimiter } from '#lib/server/ratelimit.ts';
 import { isPublicSignUpBlocked } from '#lib/server/auth/signupGuard.ts';
 import { forwardLiveSocket, isPartyPath } from '#lib/server/realtime/liveSocket.ts';
 import * as v from 'valibot';
+import { withSecurityHeaders } from '#lib/server/securityHeaders.ts';
 
 const PUBLIC_PATHS = ['/auth/login', '/auth/bootstrap'];
 const PROFILE_PATHS = ['/admin', '/ties', '/scores', '/referee', '/live'];
@@ -233,7 +234,11 @@ async function getSessionWithCache(auth: Auth, request: Request): Promise<Sessio
 	return session;
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+// すべての応答にセキュリティ用のヘッダーを付ける(静的アセットや 401 / 303 も)
+export const handle: Handle = async (input) =>
+	withSecurityHeaders(await handleRequest(input), input.event.url);
+
+const handleRequest: Handle = async ({ event, resolve }) => {
 	if (!workerEnv.DB) throw new Error('No D1 binding: start the app with pnpm dev / pnpm preview');
 	const db = workerEnv.DB;
 	const authRateLimiter = workerEnv.AUTH_RATE_LIMITER;
