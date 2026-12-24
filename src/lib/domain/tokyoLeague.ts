@@ -18,31 +18,37 @@ export const RUBBER_DEFINITIONS = [
 		code: 'WD1',
 		discipline: 'WD',
 		displayOrder: 1,
-		label: '女子ダブルス'
+		label: '女子ダブルス',
+		/** スマートフォンの狭い列に入る短い表記 */
+		shortLabel: 'WD'
 	},
 	{
 		code: 'XD1',
 		discipline: 'XD',
 		displayOrder: 2,
-		label: 'ミックスダブルス'
+		label: 'ミックスダブルス',
+		shortLabel: 'XD'
 	},
 	{
 		code: 'MD3',
 		discipline: 'MD',
 		displayOrder: 3,
-		label: '男子ダブルス3'
+		label: '男子ダブルス3',
+		shortLabel: 'MD3'
 	},
 	{
 		code: 'MD2',
 		discipline: 'MD',
 		displayOrder: 4,
-		label: '男子ダブルス2'
+		label: '男子ダブルス2',
+		shortLabel: 'MD2'
 	},
 	{
 		code: 'MD1',
 		discipline: 'MD',
 		displayOrder: 5,
-		label: '男子ダブルス1'
+		label: '男子ダブルス1',
+		shortLabel: 'MD1'
 	}
 ] as const;
 

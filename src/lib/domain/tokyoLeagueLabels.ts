@@ -136,6 +136,10 @@ export const courtBlockLabel = (code: string | null | undefined) => {
 export const rubberLabel = (code: string) =>
 	RUBBER_DEFINITIONS.find((rubber) => rubber.code === code)?.label ?? code;
 
+/** 狭い画面向けの種目名(WD、XD、MD3、MD2、MD1) */
+export const rubberShortLabel = (code: string) =>
+	RUBBER_DEFINITIONS.find((rubber) => rubber.code === code)?.shortLabel ?? code;
+
 export const genderLabel = (gender: string) => {
 	const labels: Record<string, string> = {
 		male: '男性',
