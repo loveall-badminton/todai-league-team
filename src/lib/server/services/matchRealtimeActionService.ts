@@ -38,12 +38,7 @@ export async function applyMatchActionWithRealtime(params: {
 		beforeState,
 		afterState,
 		players,
-		scorePayload: buildRealtimeScorePayload(
-			input,
-			beforeState,
-			afterState,
-			params.actorName ?? null
-		)
+		scorePayload: buildRealtimeScorePayload(input, beforeState, afterState)
 	};
 }
 
