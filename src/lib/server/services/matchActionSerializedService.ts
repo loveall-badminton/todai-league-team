@@ -48,6 +48,7 @@ export async function applySerializedMatchAction(requested: ApplyMatchActionPara
 		matchId: params.matchId,
 		input: params.input,
 		actorName: params.actorName ?? null,
+		actorUserId: params.actorUserId ?? null,
 		now: params.now,
 		players: params.players ?? null
 	});

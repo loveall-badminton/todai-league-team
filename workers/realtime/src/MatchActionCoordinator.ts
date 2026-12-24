@@ -52,6 +52,7 @@ export class MatchActionCoordinator extends DurableObject<Env> {
 					matchId,
 					input,
 					actorName: parsed.output.actorName ?? null,
+					actorUserId: parsed.output.actorUserId ?? null,
 					now: parsed.output.now,
 					// 呼び出し元の beforeState は排他区間の外で読まれた値なので使わず、ここで
 					// スナップショットを読み直す(旧バージョンの Worker が送ってきても無視する)。

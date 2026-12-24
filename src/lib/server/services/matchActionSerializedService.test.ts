@@ -122,6 +122,7 @@ describe('applySerializedMatchAction', () => {
 			matchId: 'match-1',
 			input,
 			actorName: 'ref',
+			actorUserId: 'user-ref',
 			now: '2026-06-26T00:00:01.000Z',
 			beforeState: createMatchState({ lastSeqNo: 0 })
 		});
@@ -134,6 +135,7 @@ describe('applySerializedMatchAction', () => {
 			matchId: 'match-1',
 			input,
 			actorName: 'ref',
+			actorUserId: 'user-ref',
 			now: '2026-06-26T00:00:01.000Z',
 			players: null
 		});

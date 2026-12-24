@@ -19,7 +19,8 @@ export function resolveRealtimeInput(
 export function buildRealtimeScoreEvent(
 	input: ScoreEventInput,
 	beforeState: MatchState,
-	afterState: MatchState
+	afterState: MatchState,
+	actorName: string | null = null
 ): LiveTopicPayloadMap['score']['event'] {
 	const seqNo = afterState.lastSeqNo;
 	// DB の score_events 行と同じ規則(game_started は開始するゲームの番号)
@@ -40,6 +41,7 @@ export function buildRealtimeScoreEvent(
 		receiverPlayerIdBefore: beforeState.service?.receiverPlayerId ?? null,
 		serverPlayerIdAfter: afterState.service?.serverPlayerId ?? null,
 		receiverPlayerIdAfter: afterState.service?.receiverPlayerId ?? null,
+		actorName,
 		...(targetSeqNo !== undefined ? { targetSeqNo } : {})
 	};
 }
@@ -47,10 +49,11 @@ export function buildRealtimeScoreEvent(
 export function buildRealtimeScorePayload(
 	input: ScoreEventInput,
 	beforeState: MatchState,
-	afterState: MatchState
+	afterState: MatchState,
+	actorName: string | null = null
 ): LiveTopicPayloadMap['score'] {
 	return {
 		state: afterState,
-		event: buildRealtimeScoreEvent(input, beforeState, afterState)
+		event: buildRealtimeScoreEvent(input, beforeState, afterState, actorName)
 	};
 }

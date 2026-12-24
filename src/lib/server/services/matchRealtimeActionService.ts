@@ -16,6 +16,7 @@ export async function applyMatchActionWithRealtime(params: {
 	matchId: string;
 	input: ScoreEventInput;
 	actorName?: string | null;
+	actorUserId?: string | null;
 	now: string;
 	beforeState?: MatchState;
 	players?: MatchPlayer[];
@@ -26,6 +27,7 @@ export async function applyMatchActionWithRealtime(params: {
 		matchId: params.matchId,
 		input: params.input,
 		actorName: params.actorName,
+		actorUserId: params.actorUserId,
 		now: params.now,
 		beforeState,
 		players
@@ -36,7 +38,12 @@ export async function applyMatchActionWithRealtime(params: {
 		beforeState,
 		afterState,
 		players,
-		scorePayload: buildRealtimeScorePayload(input, beforeState, afterState)
+		scorePayload: buildRealtimeScorePayload(
+			input,
+			beforeState,
+			afterState,
+			params.actorName ?? null
+		)
 	};
 }
 
@@ -45,6 +52,7 @@ export async function autoConfirmMatchIfComplete(params: {
 	state: MatchState;
 	players: MatchPlayer[];
 	actorName?: string | null;
+	actorUserId?: string | null;
 	now: string;
 }): Promise<MatchActionRealtimeResult | null> {
 	if (!isConfirmableMatchStatus(params.state.status)) return null;
@@ -59,6 +67,7 @@ export async function autoConfirmMatchIfComplete(params: {
 		matchId: params.matchId,
 		input,
 		actorName: params.actorName,
+		actorUserId: params.actorUserId,
 		now: params.now,
 		beforeState: params.state,
 		players: params.players

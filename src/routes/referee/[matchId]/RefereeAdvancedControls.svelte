@@ -7,20 +7,23 @@
 	import CollapsibleSection from '#lib/components/ui/CollapsibleSection.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import { cutoffCommand, letCalledCommand, forfeitCommand, retireCommand } from './referee.remote';
+	import type { ActionMeta } from './scoreSender.svelte';
 
-	type ScoreActionResult = {
-		error?: string;
-		scorePayload?: LiveTopicPayloadMap['score'];
-	};
+	type ScoreActionResult =
+		| { error: string; conflict?: boolean; retryable?: boolean }
+		| { scorePayload: LiveTopicPayloadMap['score'] };
 
 	let {
 		sideAName,
 		sideBName,
-		applyScoreAction
+		sendScoreAction
 	}: {
 		sideAName: string;
 		sideBName: string;
-		applyScoreAction: (run: () => Promise<ScoreActionResult>) => Promise<void>;
+		sendScoreAction: (
+			label: string,
+			request: (meta: ActionMeta) => Promise<ScoreActionResult>
+		) => Promise<void>;
 	} = $props();
 
 	let letReason: LetCalledInput['reason'] = $state('receiver_not_ready');
@@ -48,8 +51,8 @@
 				<AppInput bind:value={letNote} placeholder="メモ" aria-label="レットのメモ" />
 				<ConfirmDialog
 					onConfirm={() =>
-						applyScoreAction(() =>
-							letCalledCommand({ reason: letReason, note: letNote || undefined })
+						sendScoreAction('レット', (meta) =>
+							letCalledCommand({ reason: letReason, note: letNote || undefined, ...meta })
 						)}
 					triggerLabel="記録する"
 					triggerVariant="primary"
@@ -65,7 +68,8 @@
 		<CollapsibleSection title="棄権">
 			<div class="grid grid-cols-2 gap-2">
 				<ConfirmDialog
-					onConfirm={() => applyScoreAction(() => forfeitCommand({ side: 'A' }))}
+					onConfirm={() =>
+						sendScoreAction(`${sideAName} 棄権`, (meta) => forfeitCommand({ side: 'A', ...meta }))}
 					triggerLabel="{sideAName} 棄権"
 					triggerVariant="danger"
 					title="{sideAName}を棄権にしますか？"
@@ -74,7 +78,8 @@
 					confirmVariant="danger"
 				/>
 				<ConfirmDialog
-					onConfirm={() => applyScoreAction(() => forfeitCommand({ side: 'B' }))}
+					onConfirm={() =>
+						sendScoreAction(`${sideBName} 棄権`, (meta) => forfeitCommand({ side: 'B', ...meta }))}
 					triggerLabel="{sideBName} 棄権"
 					triggerVariant="danger"
 					title="{sideBName}を棄権にしますか？"
@@ -88,7 +93,10 @@
 		<CollapsibleSection title="リタイア">
 			<div class="grid grid-cols-2 gap-2">
 				<ConfirmDialog
-					onConfirm={() => applyScoreAction(() => retireCommand({ side: 'A' }))}
+					onConfirm={() =>
+						sendScoreAction(`${sideAName} リタイア`, (meta) =>
+							retireCommand({ side: 'A', ...meta })
+						)}
 					triggerLabel="{sideAName} リタイア"
 					triggerVariant="danger"
 					title="{sideAName}をリタイアにしますか？"
@@ -97,7 +105,10 @@
 					confirmVariant="danger"
 				/>
 				<ConfirmDialog
-					onConfirm={() => applyScoreAction(() => retireCommand({ side: 'B' }))}
+					onConfirm={() =>
+						sendScoreAction(`${sideBName} リタイア`, (meta) =>
+							retireCommand({ side: 'B', ...meta })
+						)}
 					triggerLabel="{sideBName} リタイア"
 					triggerVariant="danger"
 					title="{sideBName}をリタイアにしますか？"
@@ -110,7 +121,7 @@
 
 		<CollapsibleSection title="打ち切り">
 			<ConfirmDialog
-				onConfirm={() => applyScoreAction(() => cutoffCommand())}
+				onConfirm={() => sendScoreAction('打ち切り', () => cutoffCommand())}
 				triggerLabel="打ち切りにする"
 				triggerVariant="danger"
 				triggerFullWidth

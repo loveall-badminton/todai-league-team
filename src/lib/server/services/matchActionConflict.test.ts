@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isMatchActionConflictError } from './matchActionConflict';
+import { isMatchActionConflictError, isMatchActionRetryableError } from './matchActionConflict';
 
 describe('isMatchActionConflictError', () => {
 	it('detects stale observedSeqNo errors, including DO/matchAction prefixes', () => {
@@ -22,5 +22,23 @@ describe('isMatchActionConflictError', () => {
 		expect(isMatchActionConflictError('承認済みの試合は変更できません。')).toBe(false);
 		expect(isMatchActionConflictError('UNIQUE constraint failed: ties.tie_code')).toBe(false);
 		expect(isMatchActionConflictError('timed out — 処理が混み合っています')).toBe(false);
+	});
+});
+
+describe('isMatchActionRetryableError', () => {
+	it('detects failures where the write may or may not have happened', () => {
+		expect(
+			isMatchActionRetryableError(
+				'[DO:m1/rally_won] timed out — 処理が混み合っています。しばらくしてから再試行してください'
+			)
+		).toBe(true);
+		expect(isMatchActionRetryableError('Network connection lost.')).toBe(true);
+		expect(isMatchActionRetryableError('D1_ERROR: SQLITE_BUSY: database is locked')).toBe(true);
+	});
+
+	it('ignores rejections that a resend would not change', () => {
+		expect(isMatchActionRetryableError('承認済みの試合は変更できません。')).toBe(false);
+		expect(isMatchActionRetryableError('Observed seqNo 4 does not match 5')).toBe(false);
+		expect(isMatchActionRetryableError('Rally can be recorded only while playing')).toBe(false);
 	});
 });

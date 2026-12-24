@@ -18,3 +18,23 @@ export const MATCH_ACTION_CONFLICT_MESSAGE =
 export function isMatchActionConflictError(message: string): boolean {
 	return CONFLICT_PATTERNS.some((pattern) => pattern.test(message));
 }
+
+/**
+ * 記録されたかどうかが分からない失敗(タイムアウト・D1 や通信の一時的な障害)かどうか。
+ * 端末は同じ冪等キーで送り直してよい(記録済みなら記録済みの結果が返り、二重には入らない)。
+ */
+const RETRYABLE_PATTERNS = [
+	/timed out/i,
+	/Network connection lost/i,
+	/D1_ERROR/,
+	/SQLITE_BUSY/,
+	/storage operation exceeded/i,
+	/internal error/i
+];
+
+export const MATCH_ACTION_RETRYABLE_MESSAGE =
+	'通信が混み合っていて、記録されたか確認できませんでした。もう一度送ります。';
+
+export function isMatchActionRetryableError(message: string): boolean {
+	return RETRYABLE_PATTERNS.some((pattern) => pattern.test(message));
+}
