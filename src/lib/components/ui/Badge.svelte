@@ -19,7 +19,10 @@
 				success: '',
 				warning: '',
 				danger: '',
-				accent: ''
+				accent: '',
+				/** コートの左右(A側・B側) */
+				courtA: '',
+				courtB: ''
 			},
 			size: {
 				sm: 'px-2 py-0.5 text-xs',
@@ -33,6 +36,8 @@
 			{ variant: 'subtle', tone: 'warning', class: 'bg-warning-soft text-warning' },
 			{ variant: 'subtle', tone: 'danger', class: 'bg-danger-soft text-danger' },
 			{ variant: 'subtle', tone: 'accent', class: 'bg-accent-soft text-accent' },
+			{ variant: 'subtle', tone: 'courtA', class: 'bg-court-a-soft text-court-a' },
+			{ variant: 'subtle', tone: 'courtB', class: 'bg-court-b-soft text-court-b' },
 			{ variant: 'outline', tone: 'neutral', class: 'border-zinc-300 text-muted-foreground' },
 			{ variant: 'outline', tone: 'info', class: 'border-info-border text-info' },
 			{ variant: 'outline', tone: 'success', class: 'border-success-border text-success' },

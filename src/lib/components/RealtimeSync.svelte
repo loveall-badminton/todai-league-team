@@ -80,8 +80,8 @@
 	const statusToneClasses: Record<StatusTone, string> = {
 		off: 'border-border bg-white text-muted hover:bg-zinc-50',
 		connecting: 'border-border bg-white text-muted-emphasis',
-		live: 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100',
-		polling: 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100'
+		live: 'border-success-border bg-success-bg text-success hover:bg-success-soft',
+		polling: 'border-warning-border bg-warning-bg text-warning hover:bg-warning-soft'
 	};
 
 	function setAutoUpdateEnabled(next: boolean) {
@@ -218,7 +218,7 @@
 		<span
 			class={cn(
 				'size-2 shrink-0 rounded-full',
-				statusTone === 'live' ? 'bg-emerald-500' : 'bg-zinc-300'
+				statusTone === 'live' ? 'bg-success-solid' : 'bg-zinc-300'
 			)}
 			aria-hidden="true"
 		></span>

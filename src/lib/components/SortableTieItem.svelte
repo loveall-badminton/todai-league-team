@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import { resolve } from '$app/paths';
 	import { ArrowRight, Award, ChevronDown, GripVertical } from '@lucide/svelte';
 	import { createSortable } from '@dnd-kit/svelte/sortable';
@@ -67,9 +68,7 @@
 						<span class="font-semibold text-zinc-950">{tie.tieCode}</span>
 						<StatusBadge status={tie.status} />
 						{#if tie.scheduleChanged}
-							<span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800"
-								>変更</span
-							>
+							<Badge tone="warning">変更</Badge>
 						{/if}
 					</div>
 					<p class="truncate text-sm text-zinc-600">
@@ -91,7 +90,7 @@
 							<span
 								class={cn(
 									'text-sm font-bold tabular-nums',
-									tie.status === 'playing' ? 'text-emerald-700' : 'text-zinc-700'
+									tie.status === 'playing' ? 'text-success' : 'text-zinc-700'
 								)}
 							>
 								{tie.teamScoreA}–{tie.teamScoreB}
@@ -102,7 +101,7 @@
 									label="勝者"
 									value={(tie.winnerTeamId === tie.teamAId ? tie.teamAName : tie.teamBName) ??
 										'未定'}
-									class="text-2xs font-medium text-emerald-700"
+									class="text-2xs font-medium text-success"
 									iconClass="size-3 shrink-0"
 								/>
 							{/if}

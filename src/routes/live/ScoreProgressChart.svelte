@@ -111,15 +111,15 @@
 {#if series}
 	<div>
 		<div class="mb-2 flex items-center gap-3">
-			<span class="flex items-center gap-1 text-2xs text-pink-700">
+			<span class="flex items-center gap-1 text-2xs text-court-a">
 				<svg width="16" height="8"
-					><line x1="0" y1="4" x2="16" y2="4" class="stroke-pink-600" stroke-width="2" /></svg
+					><line x1="0" y1="4" x2="16" y2="4" class="stroke-court-a-solid" stroke-width="2" /></svg
 				>
 				{nameA}
 			</span>
-			<span class="flex items-center gap-1 text-2xs text-cyan-700">
+			<span class="flex items-center gap-1 text-2xs text-court-b">
 				<svg width="16" height="8"
-					><line x1="0" y1="4" x2="16" y2="4" class="stroke-cyan-600" stroke-width="2" /></svg
+					><line x1="0" y1="4" x2="16" y2="4" class="stroke-court-b-solid" stroke-width="2" /></svg
 				>
 				{nameB}
 			</span>
@@ -162,14 +162,14 @@
 						<path
 							d={pathA}
 							fill="none"
-							class="stroke-pink-600"
+							class="stroke-court-a-solid"
 							stroke-width="2"
 							stroke-linejoin="round"
 						/>
 						<path
 							d={pathB}
 							fill="none"
-							class="stroke-cyan-600"
+							class="stroke-court-b-solid"
 							stroke-width="2"
 							stroke-linejoin="round"
 						/>
@@ -180,7 +180,7 @@
 								cx={xScale(p.x)}
 								cy={yScale(p.y)}
 								r="2.5"
-								class="fill-white stroke-pink-600"
+								class="fill-white stroke-court-a-solid"
 								stroke-width="1.5"
 								pointer-events="none"
 							/>
@@ -191,7 +191,7 @@
 								cx={xScale(p.x)}
 								cy={yScale(p.y)}
 								r="2.5"
-								class="fill-white stroke-cyan-600"
+								class="fill-white stroke-court-b-solid"
 								stroke-width="1.5"
 								pointer-events="none"
 							/>
@@ -209,10 +209,10 @@
 								stroke-dasharray="3 2"
 							/>
 							{#if tooltipA != null}
-								<circle cx={tooltipX} cy={yScale(tooltipA)} r="3" class="fill-pink-600" />
+								<circle cx={tooltipX} cy={yScale(tooltipA)} r="3" class="fill-court-a-solid" />
 							{/if}
 							{#if tooltipB != null}
-								<circle cx={tooltipX} cy={yScale(tooltipB)} r="3" class="fill-cyan-600" />
+								<circle cx={tooltipX} cy={yScale(tooltipB)} r="3" class="fill-court-b-solid" />
 							{/if}
 						{/if}
 					</g>
@@ -230,9 +230,9 @@
 						/>
 
 						<text x={tooltipLabelX + 8} y={tooltipLabelY + 16} font-size="11" font-weight="600">
-							<tspan class="fill-pink-600">{tooltipA}</tspan>
+							<tspan class="fill-court-a-solid">{tooltipA}</tspan>
 							<tspan class="fill-zinc-400" font-weight="400"> – </tspan>
-							<tspan class="fill-cyan-600">{tooltipB}</tspan>
+							<tspan class="fill-court-b-solid">{tooltipB}</tspan>
 						</text>
 					{/if}
 				</svg>

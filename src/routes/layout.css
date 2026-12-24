@@ -46,10 +46,12 @@
 	/* コートの左右(A側・B側)。審判画面・ライブのグラフ・コート図で同じ色にする */
 	--color-court-a: var(--color-pink-600);
 	--color-court-a-bg: var(--color-pink-50);
+	--color-court-a-soft: var(--color-pink-100);
 	--color-court-a-border: var(--color-pink-300);
 	--color-court-a-solid: var(--color-pink-600);
 	--color-court-b: var(--color-cyan-700);
 	--color-court-b-bg: var(--color-cyan-50);
+	--color-court-b-soft: var(--color-cyan-100);
 	--color-court-b-border: var(--color-cyan-300);
 	--color-court-b-solid: var(--color-cyan-600);
 

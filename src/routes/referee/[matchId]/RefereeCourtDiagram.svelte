@@ -42,15 +42,21 @@
 		class={cn(
 			'flex min-h-18 flex-col items-center justify-center gap-0.5 p-3 text-center',
 			hasBorderBottom && 'border-b border-border-subtle',
-			isServer ? (accent === 'pink' ? 'bg-pink-50' : 'bg-cyan-50') : isReceiver ? 'bg-zinc-50' : ''
+			isServer
+				? accent === 'pink'
+					? 'bg-court-a-bg'
+					: 'bg-court-b-bg'
+				: isReceiver
+					? 'bg-zinc-50'
+					: ''
 		)}
 	>
 		{#if isServer}
-			<span class={cn('text-xs font-bold', accent === 'pink' ? 'text-pink-600' : 'text-cyan-600')}
+			<span class={cn('text-xs font-bold', accent === 'pink' ? 'text-court-a' : 'text-court-b')}
 				>サーバー</span
 			>
 		{:else if isReceiver}
-			<span class={cn('text-xs font-bold', accent === 'pink' ? 'text-pink-600' : 'text-cyan-600')}
+			<span class={cn('text-xs font-bold', accent === 'pink' ? 'text-court-a' : 'text-court-b')}
 				>レシーバー</span
 			>
 		{:else}
@@ -64,7 +70,7 @@
 	<Card>
 		<div class="mb-1 grid grid-cols-[1fr_2rem_1fr]">
 			<p class="text-center text-xs">
-				<span class={cn('font-semibold', leftAccent === 'pink' ? 'text-pink-600' : 'text-cyan-600')}
+				<span class={cn('font-semibold', leftAccent === 'pink' ? 'text-court-a' : 'text-court-b')}
 					>左</span
 				>
 				{#if leftSidePlayers[0]?.teamName}
@@ -75,8 +81,7 @@
 			</p>
 			<div></div>
 			<p class="text-center text-xs">
-				<span
-					class={cn('font-semibold', rightAccent === 'pink' ? 'text-pink-600' : 'text-cyan-600')}
+				<span class={cn('font-semibold', rightAccent === 'pink' ? 'text-court-a' : 'text-court-b')}
 					>右</span
 				>
 				{#if rightSidePlayers[0]?.teamName}

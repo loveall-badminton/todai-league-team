@@ -31,7 +31,7 @@
 		<span class="text-sm font-medium text-zinc-700">大会名</span>
 		<AppInput {...updateSettings.fields.eventName.as('text', settings.eventName ?? '')} required />
 		{#each updateSettings.fields.eventName.issues() ?? [] as issue, index (`${issue.message}-${index}`)}
-			<span class="text-xs text-red-600">{issue.message}</span>
+			<span class="text-xs text-danger">{issue.message}</span>
 		{/each}
 	</div>
 
@@ -46,7 +46,7 @@
 			をこの日の時刻として扱います。未設定の場合は当日として扱われます。
 		</p>
 		{#each updateSettings.fields.tournamentDate.issues() ?? [] as issue, index (`${issue.message}-${index}`)}
-			<span class="text-xs text-red-600">{issue.message}</span>
+			<span class="text-xs text-danger">{issue.message}</span>
 		{/each}
 	</div>
 

@@ -65,7 +65,7 @@
 		aria-invalid={ariaInvalid}
 		class={cn(
 			'flex w-full items-center justify-between rounded-element border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 disabled:opacity-50',
-			invalid ? 'border-red-400 focus:ring-red-500' : 'border-border focus:ring-zinc-950',
+			invalid ? 'border-danger-solid focus:ring-danger-solid' : 'border-border focus:ring-zinc-950',
 			className
 		)}
 	>

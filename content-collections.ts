@@ -38,11 +38,11 @@ function rehypeCallouts() {
 			}
 
 			const titleClassNamesByType: Record<CalloutType, string> = {
-				note: 'text-blue-600',
-				tip: 'text-green-600',
-				warning: 'text-yellow-600',
-				important: 'text-red-600',
-				caution: 'text-pink-600'
+				note: 'text-info',
+				tip: 'text-success',
+				warning: 'text-warning',
+				important: 'text-danger',
+				caution: 'text-court-a'
 			};
 			const titleNode: ElementContent = {
 				type: 'element',
@@ -53,11 +53,11 @@ function rehypeCallouts() {
 
 			node.tagName = 'div';
 			const classNamesByType: Record<CalloutType, string> = {
-				note: 'bg-blue-50 border-blue-600',
-				tip: 'bg-green-50 border-green-600',
-				warning: 'bg-yellow-50 border-yellow-600',
-				important: 'bg-red-50 border-red-600',
-				caution: 'bg-pink-50 border-pink-600'
+				note: 'bg-info-bg border-info-solid',
+				tip: 'bg-success-bg border-success-solid',
+				warning: 'bg-warning-bg border-warning-solid',
+				important: 'bg-danger-bg border-danger-solid',
+				caution: 'bg-court-a-bg border-court-a-solid'
 			};
 			node.properties = {
 				className: [`border border-l-6 px-4`, classNamesByType[type]]

@@ -26,7 +26,10 @@
 
 <Card
 	class={cn(
-		serviceActive && ['border-2', accent === 'pink' ? 'border-pink-500' : 'border-cyan-500']
+		serviceActive && [
+			'border-2',
+			accent === 'pink' ? 'border-court-a-solid' : 'border-court-b-solid'
+		]
 	)}
 	innerClass="flex flex-col h-full"
 >
@@ -40,7 +43,9 @@
 			type="button"
 			class={cn(
 				'h-20 w-full rounded-container text-2xl font-bold text-white active:scale-95 disabled:bg-zinc-200 disabled:text-muted',
-				accent === 'pink' ? 'bg-pink-600 hover:bg-pink-700' : 'bg-cyan-600 hover:bg-cyan-700'
+				accent === 'pink'
+					? 'bg-court-a-solid hover:brightness-95'
+					: 'bg-court-b-solid hover:brightness-95'
 			)}
 			{disabled}
 			onclick={onscore}

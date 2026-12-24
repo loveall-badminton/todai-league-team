@@ -4,6 +4,7 @@
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
+	import LinkCard from '#lib/components/ui/LinkCard.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { ArrowRight, CircleAlert, Settings } from '@lucide/svelte';
@@ -38,9 +39,9 @@
 
 <!-- 運営が対応しないと進まない対戦。対戦管理の「要対応」と同じもの -->
 {#if needsAction.length > 0}
-	<Card class="border-amber-200 bg-amber-50/60">
+	<Card class="border-warning-border bg-warning-bg/60">
 		<div class="mb-3 flex items-center justify-between">
-			<h2 class="flex items-center gap-1.5 text-base font-semibold text-amber-900">
+			<h2 class="flex items-center gap-1.5 text-base font-semibold text-warning">
 				<CircleAlert class="size-4" aria-hidden="true" />
 				要対応
 			</h2>
@@ -48,22 +49,18 @@
 		</div>
 		<div class="grid gap-2 lg:grid-cols-2">
 			{#each needsAction as tie (tie.id)}
-				<a
-					href={resolve('/ties/[tieId]', { tieId: tie.id })}
-					data-sveltekit-preload-data="tap"
-					class="flex items-center justify-between gap-3 rounded-element border border-amber-200 bg-white p-3 transition-colors hover:border-amber-400"
-				>
+				<LinkCard tone="warning" class="p-3" href={resolve('/ties/[tieId]', { tieId: tie.id })}>
 					<div class="min-w-0">
 						<p class="text-sm font-semibold text-default">{tie.tieCode}</p>
 						<p class="truncate text-xs text-muted-foreground">
 							{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 						</p>
 					</div>
-					<span class="flex shrink-0 items-center gap-1 text-xs font-medium text-amber-800">
+					<span class="flex shrink-0 items-center gap-1 text-xs font-medium text-warning">
 						{actionReason(tie.status)}
 						<ArrowRight class="size-3.5" aria-hidden="true" />
 					</span>
-				</a>
+				</LinkCard>
 			{/each}
 		</div>
 	</Card>
@@ -77,11 +74,7 @@
 	</div>
 	<div class="grid gap-2 lg:grid-cols-2">
 		{#each playing as tie (tie.id)}
-			<a
-				href={resolve('/ties/[tieId]', { tieId: tie.id })}
-				data-sveltekit-preload-data="tap"
-				class="flex items-center justify-between rounded-element border border-border p-3 transition-colors hover:border-zinc-400 hover:bg-zinc-50"
-			>
+			<LinkCard class="p-3" href={resolve('/ties/[tieId]', { tieId: tie.id })}>
 				<div class="min-w-0">
 					<p class="text-sm font-semibold text-default">{tie.tieCode}</p>
 					<p class="truncate text-xs text-muted-foreground">
@@ -89,7 +82,7 @@
 					</p>
 				</div>
 				<StatusBadge status={tie.status} />
-			</a>
+			</LinkCard>
 		{:else}
 			<div class="rounded-element border border-dashed border-border p-6 text-center lg:col-span-2">
 				<p class="text-sm text-muted">進行中の対戦はありません</p>

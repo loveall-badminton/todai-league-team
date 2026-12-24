@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { GripVertical, Pencil } from '@lucide/svelte';
 	import { createSortable } from '@dnd-kit/svelte/sortable';
@@ -76,9 +77,9 @@
 					class={cn(
 						'h-2 w-2 shrink-0 rounded-full',
 						player.gender === 'male'
-							? 'bg-sky-400'
+							? 'bg-info-border'
 							: player.gender === 'female'
-								? 'bg-rose-400'
+								? 'bg-danger-border'
 								: 'bg-zinc-300'
 					)}
 					title={genderLabel(player.gender)}
@@ -88,15 +89,9 @@
 				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					{#if player.status === 'inactive'}
-						<span
-							class="inline-flex items-center rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-muted-foreground"
-							>不可</span
-						>
+						<Badge>不可</Badge>
 					{:else}
-						<span
-							class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700"
-							>出場可</span
-						>
+						<Badge tone="success">出場可</Badge>
 					{/if}
 					<Pencil class="h-4 w-4 text-zinc-300" />
 				</div>

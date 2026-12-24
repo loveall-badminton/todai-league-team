@@ -32,13 +32,15 @@
 			<div
 				class={cn(
 					'flex min-w-0 flex-col gap-0.5 rounded-element border px-3 py-2',
-					accentLeft === 'pink' ? 'border-pink-200 bg-pink-50' : 'border-cyan-200 bg-cyan-50'
+					accentLeft === 'pink'
+						? 'border-court-a-border bg-court-a-bg'
+						: 'border-court-b-border bg-court-b-bg'
 				)}
 			>
 				<p
 					class={cn(
 						'text-2xs font-semibold tracking-wide',
-						accentLeft === 'pink' ? 'text-pink-700' : 'text-cyan-700'
+						accentLeft === 'pink' ? 'text-court-a' : 'text-court-b'
 					)}
 				>
 					<ArrowLeft class="inline size-3" /> 左コート
@@ -56,13 +58,15 @@
 			<div
 				class={cn(
 					'flex min-w-0 flex-col items-end gap-0.5 rounded-element border px-3 py-2 text-right',
-					accentRight === 'cyan' ? 'border-cyan-200 bg-cyan-50' : 'border-pink-200 bg-pink-50'
+					accentRight === 'cyan'
+						? 'border-court-b-border bg-court-b-bg'
+						: 'border-court-a-border bg-court-a-bg'
 				)}
 			>
 				<p
 					class={cn(
 						'text-2xs font-semibold tracking-wide',
-						accentRight === 'cyan' ? 'text-cyan-700' : 'text-pink-700'
+						accentRight === 'cyan' ? 'text-court-b' : 'text-court-a'
 					)}
 				>
 					右コート <ArrowRight class="inline size-3" />

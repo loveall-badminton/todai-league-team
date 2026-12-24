@@ -70,12 +70,12 @@
 								data-sveltekit-preload-data="tap"
 								class={cn(
 									'relative flex min-h-14 items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50 active:bg-zinc-100',
-									myTie && 'bg-blue-50/60'
+									myTie && 'bg-info-bg/60'
 								)}
 								style="view-transition-name: tie-card-{tie.id}"
 							>
 								{#if myTie}
-									<span class="absolute inset-y-0 left-0 w-0.5 rounded-full bg-blue-400"></span>
+									<span class="absolute inset-y-0 left-0 w-0.5 rounded-full bg-info-border"></span>
 								{/if}
 								<span
 									class={cn(
@@ -90,7 +90,7 @@
 										<span
 											class={cn(
 												'shrink-0 font-semibold whitespace-nowrap',
-												myTie ? 'text-blue-600' : 'text-zinc-500'
+												myTie ? 'text-info' : 'text-zinc-500'
 											)}
 										>
 											{tie.tieCode}
@@ -100,7 +100,7 @@
 											<span
 												class={cn(
 													'inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap tabular-nums',
-													myTie ? 'text-blue-500' : 'text-zinc-400'
+													myTie ? 'text-info' : 'text-zinc-400'
 												)}
 											>
 												<Clock class="size-3 shrink-0" />
@@ -122,7 +122,7 @@
 											<p
 												class={cn(
 													'inline-flex items-center gap-1 text-2xs font-medium',
-													lineupSubmitted ? 'text-emerald-600' : 'text-amber-600'
+													lineupSubmitted ? 'text-success' : 'text-warning'
 												)}
 											>
 												{#if lineupSubmitted}
@@ -145,7 +145,7 @@
 															})
 														);
 													}}
-													class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-semibold text-amber-800 hover:bg-amber-200"
+													class="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-2xs font-semibold text-warning hover:brightness-95"
 												>
 													<ArrowRight class="size-3 shrink-0" /> 提出する
 												</button>
@@ -159,7 +159,7 @@
 										<span
 											class={cn(
 												'text-base leading-tight font-bold tabular-nums',
-												tie.status === 'playing' ? 'text-emerald-700' : 'text-muted-emphasis'
+												tie.status === 'playing' ? 'text-success' : 'text-muted-emphasis'
 											)}
 										>
 											{tie.teamScoreA}–{tie.teamScoreB}

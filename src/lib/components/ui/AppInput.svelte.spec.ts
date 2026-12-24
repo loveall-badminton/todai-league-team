@@ -26,6 +26,6 @@ describe('AppInput.svelte', () => {
 
 		const input = document.body.querySelector<HTMLInputElement>('input[aria-invalid="true"]');
 		expect(input).not.toBeNull();
-		expect(input?.className).toContain('border-red-400');
+		expect(input?.className).toContain('border-danger-solid');
 	});
 });

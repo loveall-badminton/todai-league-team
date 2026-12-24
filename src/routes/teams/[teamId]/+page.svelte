@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import { resolve } from '$app/paths';
 	import { goto, refreshAll } from '$app/navigation';
 	import { DragDropProvider } from '@dnd-kit/svelte';
@@ -46,11 +47,7 @@
 	<div class="flex items-center gap-3">
 		<GroupBadge groupCode={data.team.groupCode} />
 		{#if data.team.status === 'withdrawn'}
-			<span
-				class="inline-flex items-center rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-medium text-red-700"
-			>
-				棄権
-			</span>
+			<Badge tone="danger">棄権</Badge>
 		{/if}
 	</div>
 {/snippet}

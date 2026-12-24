@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/Badge.svelte';
 	import { resolve } from '$app/paths';
 	import { ArrowRight, GripVertical } from '@lucide/svelte';
 	import { createSortable } from '@dnd-kit/svelte/sortable';
@@ -59,15 +60,9 @@
 		<!-- Status -->
 		<div class="flex w-16 justify-center">
 			{#if team.status === 'withdrawn'}
-				<span
-					class="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700"
-					>棄権</span
-				>
+				<Badge tone="danger">棄権</Badge>
 			{:else}
-				<span
-					class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-700"
-					>出場</span
-				>
+				<Badge tone="success">出場</Badge>
 			{/if}
 		</div>
 

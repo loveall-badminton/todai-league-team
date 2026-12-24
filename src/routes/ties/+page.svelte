@@ -143,13 +143,13 @@
 
 {#if actionItems.length > 0}
 	<div
-		class="flex flex-wrap items-center gap-2 rounded-element border border-amber-200 bg-amber-50/70 px-4 py-2.5"
+		class="flex flex-wrap items-center gap-2 rounded-element border border-warning-border bg-warning-bg/70 px-4 py-2.5"
 	>
-		<span class="text-xs font-semibold text-amber-800">要対応</span>
+		<span class="text-xs font-semibold text-warning">要対応</span>
 		{#each actionItems as item (item.id)}
 			<button
 				type="button"
-				class="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-white px-2.5 py-0.5 text-xs font-medium text-amber-800 transition-colors hover:bg-amber-100"
+				class="inline-flex items-center gap-1 rounded-full border border-warning-border bg-white px-2.5 py-0.5 text-xs font-medium text-warning transition-colors hover:bg-warning-soft"
 				onclick={() => setFilter(item.id)}
 			>
 				{item.label}

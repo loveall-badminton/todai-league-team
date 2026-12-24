@@ -12,18 +12,18 @@ export const buttonStyles = tv({
 			secondary:
 				'rounded-element border border-border bg-white font-medium text-zinc-700 hover:bg-zinc-100',
 			ghost: 'font-medium text-zinc-700 hover:text-default',
-			danger: 'rounded-element bg-red-600 font-bold text-white shadow-sm hover:bg-red-700',
-			success: 'rounded-element bg-emerald-700 font-medium text-white hover:bg-emerald-800',
-			warning: 'rounded-element bg-amber-100 font-medium text-amber-800 hover:bg-amber-200',
+			danger: 'rounded-element bg-danger-solid font-bold text-white shadow-sm hover:brightness-95',
+			success: 'rounded-element bg-success-solid font-medium text-white hover:brightness-95',
+			warning: 'rounded-element bg-warning-soft font-medium text-warning hover:brightness-95',
 			violet:
-				'rounded-element border border-violet-200 bg-violet-50 font-medium text-violet-700 hover:bg-violet-100',
+				'rounded-element border border-accent-border bg-accent-bg font-medium text-accent hover:bg-accent-soft',
 			/** 表の中の「承認」など、色つきの控えめなボタン */
 			successSoft:
-				'rounded-element border border-emerald-200 bg-emerald-50 font-medium text-emerald-700 hover:bg-emerald-100',
+				'rounded-element border border-success-border bg-success-bg font-medium text-success hover:bg-success-soft',
 			warningSoft:
-				'rounded-element border border-amber-200 bg-amber-50 font-medium text-amber-700 hover:bg-amber-100',
+				'rounded-element border border-warning-border bg-warning-bg font-medium text-warning hover:bg-warning-soft',
 			/** 「削除」など、文字だけの取り返しのつかない操作(押しやすさのため余白は残す) */
-			dangerLink: 'font-medium text-red-500 hover:text-red-700 hover:underline'
+			dangerLink: 'font-medium text-danger hover:underline'
 		},
 		size: {
 			/** 表の行の中に置く小さなボタン */

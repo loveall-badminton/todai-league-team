@@ -184,7 +184,7 @@
 						Icon={Award}
 						label="勝者"
 						value={winnerName(tie.winnerTeamId)!}
-						class="mt-1 text-2xs font-medium text-emerald-700"
+						class="mt-1 text-2xs font-medium text-success"
 						iconClass="size-3 shrink-0"
 					/>
 				{/if}
@@ -342,7 +342,7 @@
 		confirmVariant="danger"
 		confirmLabel="削除する"
 	>
-		<div class="mt-4 rounded-element border border-red-200 bg-red-50/60 p-3">
+		<div class="mt-4 rounded-element border border-danger-border bg-danger-bg/60 p-3">
 			<AppCheckbox bind:checked={forceDelete} label="強制削除する" variant="danger" />
 		</div>
 	</ConfirmDialog>

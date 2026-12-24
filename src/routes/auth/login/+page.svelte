@@ -14,7 +14,7 @@
 </svelte:head>
 
 <div class="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-10">
-	<section class="w-full max-w-sm rounded-control border border-border bg-white p-6">
+	<section class="w-full max-w-sm rounded-container border border-border bg-white p-6">
 		<PageHeader title="ログイン" />
 
 		<SignInForm redirectTo={signIn.result?.redirectTo ?? data.redirectTo} />

@@ -42,7 +42,7 @@
 		<SectionLabel>決勝トーナメント</SectionLabel>
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each finalsTies as tie (tie.id)}
-				<Card class={cn(tie.status === 'playing' ? 'border-emerald-200' : '')} flush>
+				<Card class={cn(tie.status === 'playing' ? 'border-success-border' : '')} flush>
 					<div class="p-4">
 						<div class="flex items-center gap-1.5">
 							<p class="text-xs font-semibold text-muted">{tie.tieCode}</p>
@@ -57,7 +57,7 @@
 								<span
 									class={cn(
 										'shrink-0 text-lg font-bold tabular-nums',
-										tie.status === 'playing' && 'text-emerald-700'
+										tie.status === 'playing' && 'text-success'
 									)}
 								>
 									{tie.teamScoreA}–{tie.teamScoreB}

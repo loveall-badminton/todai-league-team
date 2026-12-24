@@ -7,14 +7,14 @@ const TEAM_A = makeTeam(`Live-A-${TS}`, `Live-A-${TS}`);
 const TEAM_B = makeTeam(`Live-B-${TS}`, `Live-B-${TS}`);
 const TIE_CODE = `L-${TS}`;
 
-/** 進行中の種目の行(緑の背景)。押すとスコア推移グラフが開く */
+/** 進行中の種目(最初の種目、女子ダブルス)の行。押すとスコア推移グラフが開く */
 function playingRow(page: Page) {
-	return page.locator('button[class*="bg-emerald-50/50"]').first();
+	return page.getByRole('button', { name: /女子ダブルス/ });
 }
 
 /** グラフ上部のスコア(得点推移から作る) */
 function chartScore(page: Page) {
-	return page.locator('p.tabular-nums').filter({ has: page.locator('.text-pink-600') });
+	return page.getByLabel('スコア推移の得点');
 }
 
 function chart(page: Page) {
