@@ -44,7 +44,7 @@
 	let matchEvents = $derived(scoreView.value.events);
 
 	function applyRealtimeUpdate(update: RealtimeUpdate<'score'>): 'applied' | 'refresh' | 'ignore' {
-		if (update.source === 'poll' || !hasScoreUpdate(update.data)) return 'refresh';
+		if (!hasScoreUpdate(update.data)) return 'refresh';
 		return scoreView.apply(update.data.score);
 	}
 

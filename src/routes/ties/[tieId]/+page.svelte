@@ -33,13 +33,14 @@
 	import TieRubberList from '#lib/components/TieRubberList.svelte';
 	import TieNotifyPanel from '#lib/components/TieNotifyPanel.svelte';
 	import { LiveCollection } from '#lib/live/index.ts';
-	import { createRealtimeQueryFlow } from '#lib/realtime/queryFlow.ts';
+	import type { RealtimeApplyResult } from '#lib/realtime/queryFlow.ts';
 	import { hasScoreUpdate } from '#lib/realtime/channels.ts';
 	import { buildRubberScorePatch } from '#lib/realtime/scorePatch.ts';
 	import {
 		shouldRefreshTieHeaderData,
 		shouldRefreshTieLiveRubbers,
-		shouldRefreshTieLineups
+		shouldRefreshTieLineups,
+		type RealtimeUpdate
 	} from '#lib/realtime/updates.ts';
 
 	const tieId = page.params.tieId!;
@@ -136,21 +137,18 @@
 		}
 	}
 
-	const handleAdminUpdate = createRealtimeQueryFlow({
-		refresh: refreshAdminPage,
-		applyUpdate: (update) => {
-			if (update.topics.includes('score') && hasScoreUpdate(update.data)) {
-				const state = update.data.score.state;
-				return liveRubbers.apply(state.matchId, buildRubberScorePatch(state));
-			}
-			const matchIds = rubbers.map((rubber) => rubber.matchId).filter((id): id is string => !!id);
-			return shouldRefreshTieHeaderData(update, tie.id) ||
-				shouldRefreshTieLineups(update, tie.id) ||
-				shouldRefreshTieLiveRubbers(update, tie.id, matchIds)
-				? 'refresh'
-				: 'ignore';
+	function applyAdminUpdate(update: RealtimeUpdate): RealtimeApplyResult {
+		if (update.topics.includes('score') && hasScoreUpdate(update.data)) {
+			const state = update.data.score.state;
+			return liveRubbers.apply(state.matchId, buildRubberScorePatch(state));
 		}
-	});
+		const matchIds = rubbers.map((rubber) => rubber.matchId).filter((id): id is string => !!id);
+		return shouldRefreshTieHeaderData(update, tie.id) ||
+			shouldRefreshTieLineups(update, tie.id) ||
+			shouldRefreshTieLiveRubbers(update, tie.id, matchIds)
+			? 'refresh'
+			: 'ignore';
+	}
 </script>
 
 <svelte:head>
@@ -168,7 +166,8 @@
 			</div>
 			<RealtimeSync
 				topics={realtimeTopics}
-				onUpdate={(u) => void handleAdminUpdate(u)}
+				refresh={refreshAdminPage}
+				applyUpdate={applyAdminUpdate}
 				pollInterval={10000}
 			/>
 		</div>

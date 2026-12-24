@@ -34,7 +34,6 @@
 	function applyScheduleUpdate(
 		update: RealtimeUpdate<'schedule'>
 	): 'applied' | 'refresh' | 'ignore' {
-		if (update.source === 'poll') return 'refresh';
 		if (!update.topics.includes('schedule')) return 'ignore';
 		const ties = update.data?.schedule?.ties;
 		if (!ties?.length) return 'refresh';
