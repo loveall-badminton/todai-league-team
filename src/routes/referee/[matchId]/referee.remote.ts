@@ -1,8 +1,7 @@
 import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
 import { command, form, getRequestEvent } from '$app/server';
-import { otherSide } from '#lib/domain/scoring.ts';
 import { LetReasonSchema, SideSchema } from '#lib/domain/schemas.ts';
-import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
+import type { MatchPlayer, ScoreEventInput } from '#lib/domain/types.ts';
 import { requireRefereeMatchAccess } from '#lib/server/auth/access.ts';
 import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import {
@@ -24,6 +23,11 @@ import {
 } from '#lib/server/services/matchActionConflict.ts';
 import * as v from 'valibot';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
+import {
+	validateInitialServiceSelection,
+	validateNextGameServiceSelection,
+	type SideNames
+} from './serviceSelection';
 
 const sideSchema = SideSchema;
 
@@ -287,67 +291,10 @@ export const unconfirmWinner = form(async () => {
 	});
 });
 
-// ── helpers ──────────────────────────────────────────────────────────────────
-
-function validateInitialServiceSelection(
-	state: MatchState,
-	players: MatchPlayer[],
-	serverPlayerId: string,
-	receiverPlayerId: string
-): void {
-	const server = findPlayer(players, serverPlayerId);
-	const receiver = findPlayer(players, receiverPlayerId);
-	if (server.side === receiver.side) {
-		throw new Error('サーバーとレシーバーが同じチームになっています');
-	}
-
-	const aCount = players.filter((player) => player.side === 'A').length;
-	const bCount = players.filter((player) => player.side === 'B').length;
-	if (state.discipline === 'MS' || state.discipline === 'WS') {
-		if (aCount !== 1 || bCount !== 1) throw new Error('シングルスは各サイド1名が必要です');
-		return;
-	}
-	if (aCount !== 2 || bCount !== 2) throw new Error('ダブルスは各サイド2名が必要です');
-}
-
-function validateNextGameServiceSelection(
-	state: MatchState,
-	players: MatchPlayer[],
-	serverPlayerId: string,
-	receiverPlayerId: string,
-	sides: SideNames
-): void {
-	const previousGame = state.games.find((game) => game.gameNo === state.currentGameNo - 1);
-	if (!previousGame?.winnerSide) return;
-
-	const server = findPlayer(players, serverPlayerId);
-	const receiver = findPlayer(players, receiverPlayerId);
-	const winner = sides[previousGame.winnerSide];
-	const loser = sides[otherSide(previousGame.winnerSide)];
-	if (server.side !== previousGame.winnerSide) {
-		throw new Error(
-			`前のゲームは「${winner}」が勝ちました。サーバーは「${winner}」の選手を選んでください（「${server.name}」は「${loser}」です）`
-		);
-	}
-	if (receiver.side !== otherSide(previousGame.winnerSide)) {
-		throw new Error(
-			`前のゲームは「${winner}」が勝ちました。レシーバーは「${loser}」の選手を選んでください（「${receiver.name}」は「${winner}」です）`
-		);
-	}
-}
-
-type SideNames = Record<'A' | 'B', string>;
-
 async function getMatchSideNames(matchId: string): Promise<SideNames> {
 	const match = await getMatchWithPlayers(matchId);
 	if (!match) throw new Error('Match not found');
 	const a = match.match.sides.find((s) => s.side === 'A')?.displayName ?? 'A側';
 	const b = match.match.sides.find((s) => s.side === 'B')?.displayName ?? 'B側';
 	return { A: a, B: b };
-}
-
-function findPlayer(players: MatchPlayer[], playerId: string): MatchPlayer {
-	const player = players.find((item) => item.id === playerId);
-	if (!player) throw new Error('選手が見つかりません');
-	return player;
 }

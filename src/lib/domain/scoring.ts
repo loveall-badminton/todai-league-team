@@ -17,8 +17,7 @@ import {
 	applySinglesServiceAfterRally,
 	createInitialDoublesServiceState,
 	createInitialSinglesServiceState,
-	otherSide,
-	scoreOfSide
+	otherSide
 } from './service';
 import {
 	ACTIVE_MATCH_STATUSES,
@@ -26,11 +25,17 @@ import {
 	PAPER_RESULT_MATCH_STATUSES
 } from './matchStatus';
 
+import { isGameWon, isMatchWon } from './scoringRules';
+import { checkEnteredResult } from './enteredResult';
+
 export {
 	applyDoublesServiceAfterRally,
 	createInitialDoublesServiceState,
 	otherSide
 } from './service';
+// 呼び出し側は今までどおり scoring から読める
+export { completedGameWinner, isGameWon, isMatchWon, scoringConfigError } from './scoringRules';
+export { checkEnteredResult, type EnteredResult } from './enteredResult';
 
 export function createInitialMatchState(params: {
 	matchId: string;
@@ -66,39 +71,6 @@ export function getCurrentGame(state: MatchState): GameState {
 	const game = state.games.find((item) => item.gameNo === state.currentGameNo);
 	if (!game) throw new Error(`Current game not found: ${state.currentGameNo}`);
 	return game;
-}
-
-export function isGameWon(score: GameScore, side: Side, config: ScoringConfig): boolean {
-	const own = scoreOfSide(score, side);
-	const other = scoreOfSide(score, otherSide(side));
-	if (own < config.pointsToWin) return false;
-	// 上限点に先に届いた側が勝つ(相手も上限点なら、どちらも勝っていない不正なスコア)
-	if (own === config.maxPoints) return other < config.maxPoints;
-	return own - other >= config.winBy;
-}
-
-/**
- * 得点ルールの組み合わせの誤り。正しければ null。
- * 最大ゲーム数は「必要ゲーム数 × 2 − 1」に限る。ファイナルゲーム(エンドチェンジのあるゲーム)は
- * currentGameNo === maxGames で判定するので、それより多いと最後のゲームを見誤る。
- */
-export function scoringConfigError(config: ScoringConfig): string | null {
-	if (config.pointsToWin > config.maxPoints) return '勝利点は上限点以下にしてください。';
-	if (config.maxGames !== config.gamesToWin * 2 - 1) {
-		return `最大ゲーム数は、必要ゲーム数 × 2 − 1（${config.gamesToWin * 2 - 1}）にしてください。`;
-	}
-	if (config.midGameIntervalPoint > config.pointsToWin) {
-		return 'インターバルの点数は勝利点以下にしてください。';
-	}
-	return null;
-}
-
-export function isMatchWon(
-	gamesWon: { A: number; B: number },
-	side: Side,
-	config: ScoringConfig
-): boolean {
-	return gamesWon[side] >= config.gamesToWin;
 }
 
 export function applyScoreEvent(params: {
@@ -191,82 +163,6 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
  */
 export function applyMatchCancellation(state: MatchState, now: string): MatchState {
 	return withSeq({ ...state, status: 'cancelled', service: null }, now);
-}
-
-/**
- * 終わったゲームのスコアなら勝った側。ルールどおりに進めて、そのスコアで終わることがありえる
- * ときだけ勝者を返す(21点制なら 21-10、22-20、30-29 は終わったスコア。25-10 や 21-20 は違う)。
- */
-export function completedGameWinner(score: GameScore, config: ScoringConfig): Side | null {
-	for (const side of ['A', 'B'] as const) {
-		const own = score[side];
-		const other = score[otherSide(side)];
-		const winningScore = Math.max(
-			config.pointsToWin,
-			Math.min(other + config.winBy, config.maxPoints)
-		);
-		if (other >= 0 && own === winningScore && other < own) return side;
-	}
-	return null;
-}
-
-export type EnteredResult =
-	| { ok: true; games: GameState[]; gamesWon: { A: number; B: number }; winnerSide: Side }
-	| { ok: false; message: string };
-
-/**
- * 紙の記録から入力されたゲームスコアを確かめる。審判画面の入力では起こらない並び
- * (勝敗が決まったあとのゲーム、終わっていないゲーム)を、運営に分かる言葉で返す。
- */
-export function checkEnteredResult(games: GameScore[], config: ScoringConfig): EnteredResult {
-	if (games.length === 0) return { ok: false, message: 'ゲームのスコアを入力してください' };
-	if (games.length > config.maxGames) {
-		return { ok: false, message: `ゲームは ${config.maxGames} つまでです` };
-	}
-	const gamesWon = { A: 0, B: 0 };
-	const gameStates: GameState[] = [];
-	for (const [index, score] of games.entries()) {
-		const gameNo = index + 1;
-		if (!Number.isInteger(score.A) || !Number.isInteger(score.B)) {
-			return { ok: false, message: `第${gameNo}ゲームのスコアを整数で入力してください` };
-		}
-		if (isMatchWon(gamesWon, 'A', config) || isMatchWon(gamesWon, 'B', config)) {
-			return {
-				ok: false,
-				message: `第${gameNo - 1}ゲームで勝敗が決まっています。第${gameNo}ゲームは入力しないでください`
-			};
-		}
-		const winnerSide = completedGameWinner(score, config);
-		if (!winnerSide) {
-			return {
-				ok: false,
-				message: `第${gameNo}ゲームの ${score.A}-${score.B} は、終わったゲームのスコアになっていません(${config.pointsToWin}点制)`
-			};
-		}
-		gamesWon[winnerSide] += 1;
-		const reachedInterval = Math.max(score.A, score.B) >= config.midGameIntervalPoint;
-		const isFinalGame = gameNo === config.maxGames;
-		gameStates.push({
-			gameNo,
-			score: { A: score.A, B: score.B },
-			winnerSide,
-			midGameIntervalTaken: reachedInterval,
-			changeEndsRequired: isFinalGame && reachedInterval,
-			changeEndsCompleted: isFinalGame && reachedInterval
-		});
-	}
-	const winnerSide = isMatchWon(gamesWon, 'A', config)
-		? 'A'
-		: isMatchWon(gamesWon, 'B', config)
-			? 'B'
-			: null;
-	if (!winnerSide) {
-		return {
-			ok: false,
-			message: `勝敗が決まっていません(${config.gamesToWin}ゲーム先取)。残りのゲームも入力してください`
-		};
-	}
-	return { ok: true, games: gameStates, gamesWon, winnerSide };
 }
 
 /**
