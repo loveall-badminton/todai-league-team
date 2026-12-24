@@ -4,6 +4,7 @@ import { safeRedirectTo } from '#lib/server/auth/redirectUtils.ts';
 import { redirect } from '@sveltejs/kit';
 import { APIError } from 'better-auth';
 import { signInSchema } from './login.schema';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export const signIn = form(
 	signInSchema,
@@ -16,7 +17,7 @@ export const signIn = form(
 			accountId = normalizeAccountId(accountId);
 		} catch (caught) {
 			return {
-				message: caught instanceof Error ? caught.message : 'ID が不正です。',
+				message: errorMessage(caught, 'ID が不正です。'),
 				accountId,
 				redirectTo
 			};

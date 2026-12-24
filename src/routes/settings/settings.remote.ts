@@ -8,6 +8,7 @@ import {
 import { emptyToNull } from '#lib/utils/validation.ts';
 import { error } from '@sveltejs/kit';
 import { updateScoringRuleSchema, updateSettingsSchema } from './settings.schema';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export const updateSettings = form(
 	updateSettingsSchema,
@@ -34,7 +35,7 @@ export const updateSettings = form(
 			});
 			return { message: '設定を保存しました。' };
 		} catch (err) {
-			error(400, err instanceof Error ? err.message : '保存に失敗しました');
+			error(400, errorMessage(err, '保存に失敗しました'));
 		}
 	}
 );
@@ -75,7 +76,7 @@ export const updateScoringRule = form(
 			});
 			return { message: '得点ルールを保存しました。' };
 		} catch (err) {
-			error(400, err instanceof Error ? err.message : '保存に失敗しました');
+			error(400, errorMessage(err, '保存に失敗しました'));
 		}
 	}
 );

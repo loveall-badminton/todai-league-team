@@ -5,6 +5,7 @@ import { fail } from '@sveltejs/kit';
 import { APIError } from 'better-auth';
 import { userCount } from '#lib/server/auth/userCount.ts';
 import { createAdminSchema } from './bootstrap.schema';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export const createAdmin = form(
 	createAdminSchema,
@@ -19,7 +20,7 @@ export const createAdmin = form(
 			accountId = normalizeAccountId(rawAccountId);
 		} catch (caught) {
 			return fail(400, {
-				message: caught instanceof Error ? caught.message : 'ID が不正です。',
+				message: errorMessage(caught, 'ID が不正です。'),
 				accountId,
 				name
 			});

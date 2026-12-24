@@ -4,6 +4,7 @@ import { requireAdmin } from '#lib/server/auth/access.ts';
 import { error } from '@sveltejs/kit';
 import { fetchBackupWorker } from './backupClient.server';
 import * as v from 'valibot';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 const TriggerBackupResponseSchema = v.object({
 	ok: v.boolean(),
@@ -27,7 +28,7 @@ export const triggerBackup = command(async () => {
 			signal: AbortSignal.timeout(60_000)
 		});
 	} catch (err) {
-		error(502, `バックアップWorkerに接続できません: ${err instanceof Error ? err.message : err}`);
+		error(502, `バックアップWorkerに接続できません: ${errorMessage(err, String(err))}`);
 	}
 
 	if (!response.ok) {
