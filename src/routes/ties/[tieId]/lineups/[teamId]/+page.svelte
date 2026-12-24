@@ -5,7 +5,7 @@
 	import type { EntityOption } from '#lib/types/entities.ts';
 	import { ArrowLeft } from '@lucide/svelte';
 	import Card from '#lib/components/ui/Card.svelte';
-	import Callout from '#lib/components/ui/Callout.svelte';
+	import Notice from '#lib/components/ui/Notice.svelte';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import { RUBBER_DEFINITIONS, type RubberCode } from '#lib/domain/tokyoLeague.ts';
 	import { rubberLabel, submissionStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
@@ -162,9 +162,9 @@
 					remainingMin <= 0
 						? 'text-muted-foreground'
 						: remainingMin <= 1
-							? 'font-medium text-red-600'
+							? 'font-medium text-danger'
 							: remainingMin <= 5
-								? 'text-amber-600'
+								? 'text-warning'
 								: 'text-muted-foreground'
 				)}
 			>
@@ -205,7 +205,7 @@
 	</Card>
 {:else}
 	{#if pendingLocalDraft}
-		<Callout variant="warning">
+		<Notice tone="warning">
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<p>この端末に、現在表示中の内容とは異なる下書きが保存されています。読み込みますか?</p>
 				<div class="flex shrink-0 gap-2">
@@ -217,13 +217,11 @@
 					>
 				</div>
 			</div>
-		</Callout>
+		</Notice>
 	{/if}
 
 	{#if isSubmitted}
-		<div class="rounded-element border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
-			提出済みです。変更する場合はそのまま編集して再提出してください。
-		</div>
+		<Notice>提出済みです。変更する場合はそのまま編集して再提出してください。</Notice>
 	{/if}
 
 	{#if data.players.length === 0}

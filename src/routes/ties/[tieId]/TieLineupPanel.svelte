@@ -64,7 +64,7 @@
 						description={`${team?.name ?? side + '側'}のオーダー承認を解除します。チームはオーダーを再編集・再提出できるようになります。`}
 						confirmLabel="承認を解除する"
 						confirmVariant="warning"
-						confirmClass="border border-amber-300"
+						confirmClass="border border-warning-border"
 					/>
 				{/if}
 			{:else if subStatus === 'submitted'}

@@ -95,9 +95,9 @@
 				class={cn(
 					'text-xs leading-tight tabular-nums',
 					rubber.winnerSide
-						? 'font-extrabold text-emerald-700'
+						? 'font-extrabold text-success'
 						: isPlaying
-							? 'font-bold text-emerald-700'
+							? 'font-bold text-success'
 							: 'font-bold text-muted-emphasis'
 				)}
 			>
@@ -108,7 +108,7 @@
 					class={cn(
 						'text-2xs tabular-nums',
 						isPlaying && g.gameNo === rubber.gameDetails.length
-							? 'font-medium text-emerald-500'
+							? 'font-medium text-success/80'
 							: 'text-muted'
 					)}
 				>
@@ -156,8 +156,8 @@
 			<div class="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
 				<p class="min-w-0 truncate font-semibold">{tie.teamAName ?? '未定'}</p>
 				<div class="text-center">
-					<p class="text-3xl leading-none font-bold text-emerald-700 tabular-nums">
-						{tie.teamScoreA}<span class="mx-1 text-emerald-300">–</span>{tie.teamScoreB}
+					<p class="text-3xl leading-none font-bold text-success tabular-nums">
+						{tie.teamScoreA}<span class="mx-1 text-success/40">–</span>{tie.teamScoreB}
 					</p>
 				</div>
 				<p class="min-w-0 truncate text-right font-semibold">{tie.teamBName ?? '未定'}</p>
@@ -175,7 +175,7 @@
 			type="button"
 			class={cn(
 				'flex w-full items-center gap-x-2 border-b border-zinc-50 px-4 py-2.5 text-left text-xs transition-colors hover:bg-zinc-50',
-				isPlaying && 'bg-emerald-50/50'
+				isPlaying && 'bg-success-bg/50'
 			)}
 			onclick={() => toggleRubber(rubber.id)}
 		>
@@ -213,9 +213,9 @@
 					<span class="text-xs font-semibold tracking-wide text-muted">スコア推移</span>
 					{#if currentScore}
 						<p class="text-base leading-none font-bold tabular-nums">
-							<span class="text-pink-600">{currentScore.scoreA}</span>
+							<span class="text-court-a">{currentScore.scoreA}</span>
 							<span class="mx-1 text-zinc-300">–</span>
-							<span class="text-cyan-600">{currentScore.scoreB}</span>
+							<span class="text-court-b">{currentScore.scoreB}</span>
 						</p>
 					{/if}
 				</div>

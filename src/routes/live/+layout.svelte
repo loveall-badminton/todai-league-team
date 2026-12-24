@@ -49,10 +49,10 @@
 
 {#if showBanner}
 	<div
-		class="mb-2 flex items-center justify-between gap-3 rounded-element border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800"
+		class="mb-2 flex items-center justify-between gap-3 rounded-element border border-warning-border bg-warning-bg px-4 py-2 text-sm text-warning"
 	>
 		<div class="flex items-center gap-2">
-			<AlarmClock class="size-3.5 shrink-0 text-amber-600" />
+			<AlarmClock class="size-3.5 shrink-0 text-warning" />
 			{#if pendingLineups.length === 1}
 				<span>
 					<span class="font-medium">{urgentTie.tieCode}</span> のオーダーが未提出です
@@ -62,9 +62,9 @@
 								urgentRemainingMin <= 0
 									? 'text-muted-foreground'
 									: urgentRemainingMin <= 5
-										? 'font-bold text-red-700'
+										? 'font-bold text-danger'
 										: urgentRemainingMin <= 10
-											? 'font-semibold text-amber-900'
+											? 'font-semibold text-warning'
 											: ''
 							)}
 						>
@@ -81,9 +81,9 @@
 								urgentRemainingMin <= 0
 									? 'text-muted-foreground'
 									: urgentRemainingMin <= 5
-										? 'font-bold text-red-700'
+										? 'font-bold text-danger'
 										: urgentRemainingMin <= 10
-											? 'font-semibold text-amber-900'
+											? 'font-semibold text-warning'
 											: ''
 							)}
 						>
@@ -94,12 +94,11 @@
 			{/if}
 		</div>
 		<div class="flex shrink-0 items-center gap-3">
-			<a href={tasksPath} class="text-xs font-semibold text-amber-700 hover:underline">提出する →</a
-			>
+			<a href={tasksPath} class="text-xs font-semibold text-warning hover:underline">提出する →</a>
 			<button
 				type="button"
 				onclick={() => (bannerDismissed = true)}
-				class="text-amber-400 hover:text-amber-700"
+				class="text-warning/70 hover:text-warning"
 				aria-label="閉じる">✕</button
 			>
 		</div>

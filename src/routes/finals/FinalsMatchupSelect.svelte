@@ -35,7 +35,7 @@
 			placeholder={slot.placeholder}
 		/>
 		{#if slot.mismatch}
-			<p class="flex items-center gap-1 text-xs text-amber-700">
+			<p class="flex items-center gap-1 text-xs text-warning">
 				<TriangleAlert class="size-3.5 shrink-0" />
 				推奨候補と異なるチームです
 			</p>

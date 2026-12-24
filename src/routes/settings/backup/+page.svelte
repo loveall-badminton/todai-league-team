@@ -98,10 +98,10 @@
 			>
 		</div>
 		{#if message}
-			<p class="mt-2 text-sm text-green-700">{message}</p>
+			<p class="mt-2 text-sm text-success">{message}</p>
 		{/if}
 		{#if errorMessage}
-			<p class="mt-2 text-sm text-red-600">{errorMessage}</p>
+			<p class="mt-2 text-sm text-danger">{errorMessage}</p>
 		{/if}
 		<p class="mt-3 text-xs text-muted-foreground">
 			管理画面が落ちた場合に備えて、「緊急HTMLを開く」のURLを本部PCと責任者スマホにブックマークしておいてください。

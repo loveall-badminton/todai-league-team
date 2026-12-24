@@ -58,11 +58,11 @@
 					['scheduled', 'lineup_pending', 'lineup_submitted'].includes(tie.status)
 				)}
 				{const startMin = $derived(notStarted ? remainingMin(tie.scheduledStartAt) : null)}
-				<Card class={cn('overflow-hidden', hasPlayingRubber && 'border-emerald-300')} flush>
+				<Card class={cn('overflow-hidden', hasPlayingRubber && 'border-success-border')} flush>
 					<div
 						class={cn(
 							'border-b border-border-subtle px-4 py-3',
-							hasPlayingRubber ? 'bg-emerald-50/60' : 'bg-zinc-50/60'
+							hasPlayingRubber ? 'bg-success-bg/60' : 'bg-zinc-50/60'
 						)}
 					>
 						<div class="flex flex-wrap items-center gap-1.5">
@@ -85,7 +85,7 @@
 								<span
 									class={cn(
 										'inline-flex items-center gap-1 text-xs font-bold',
-										startMin <= 10 ? 'text-red-700' : 'text-amber-700'
+										startMin <= 10 ? 'text-danger' : 'text-warning'
 									)}
 								>
 									<AlarmClock class="size-3.5 shrink-0" />
@@ -108,13 +108,13 @@
 									data-sveltekit-preload-data="tap"
 									class={cn(
 										'flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-50',
-										isPlaying ? 'bg-emerald-50/40' : isDone ? 'bg-zinc-50' : ''
+										isPlaying ? 'bg-success-bg/40' : isDone ? 'bg-zinc-50' : ''
 									)}
 								>
 									<span
 										class={cn(
 											'shrink-0 text-sm font-semibold',
-											isPlaying ? 'text-emerald-700' : isDone ? 'text-zinc-500' : 'text-zinc-600'
+											isPlaying ? 'text-success' : isDone ? 'text-zinc-500' : 'text-zinc-600'
 										)}
 									>
 										{rubberLabel(rubber.code)}
@@ -132,10 +132,7 @@
 										<StatusBadge status={rubber.status} label={rubberStatusLabel(rubber.status)} />
 										{#if !isDone}
 											<ArrowRight
-												class={cn(
-													'size-3.5 shrink-0',
-													isPlaying ? 'text-emerald-500' : 'text-muted'
-												)}
+												class={cn('size-3.5 shrink-0', isPlaying ? 'text-success' : 'text-muted')}
 											/>
 										{/if}
 									</span>

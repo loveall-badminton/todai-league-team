@@ -52,13 +52,13 @@
 			<span class="relative flex size-2">
 				{#if playingCount > 0}
 					<span
-						class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"
+						class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-border opacity-75"
 					></span>
 				{/if}
 				<span
 					class={cn(
 						'relative inline-flex size-2 rounded-full',
-						playingCount > 0 ? 'bg-emerald-500' : 'bg-zinc-300'
+						playingCount > 0 ? 'bg-success-solid' : 'bg-zinc-300'
 					)}
 				></span>
 			</span>
@@ -90,9 +90,9 @@
 						>
 							<span class="relative flex size-2 shrink-0">
 								<span
-									class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"
+									class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-border opacity-75"
 								></span>
-								<span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
+								<span class="relative inline-flex size-2 rounded-full bg-success-solid"></span>
 							</span>
 							<div class="min-w-0 flex-1">
 								<p class="text-2xs font-semibold text-zinc-500">{tie.tieCode}</p>
@@ -100,7 +100,7 @@
 									{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 								</p>
 							</div>
-							<span class="shrink-0 text-base font-bold text-emerald-700 tabular-nums">
+							<span class="shrink-0 text-base font-bold text-success tabular-nums">
 								{tie.teamScoreA}–{tie.teamScoreB}
 							</span>
 							<ArrowRight class="size-4 shrink-0 text-zinc-300" />

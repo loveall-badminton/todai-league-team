@@ -70,7 +70,7 @@
 				description="承認を解除すると審判画面での再操作が可能になります。"
 				confirmLabel="承認を解除する"
 				confirmVariant="warning"
-				confirmClass="border border-amber-300"
+				confirmClass="border border-warning-border"
 			/>
 		{:else if row.matchId && isConfirmableMatchStatus(row.matchStatus ?? '') && row.refereeName && row.winnerConfirmedAt && row.winnerConfirmedBySide}
 			<ConfirmDialog

@@ -82,7 +82,7 @@
 					<tr
 						class={cn(
 							'border-b border-zinc-50 last:border-0',
-							row.requiresTiebreaker && 'bg-amber-50'
+							row.requiresTiebreaker && 'bg-warning-bg'
 						)}
 					>
 						<td
@@ -100,9 +100,9 @@
 									{#if cell?.done}
 										{const colorClass = $derived(
 											cell.won
-												? 'bg-emerald-50 text-emerald-700'
+												? 'bg-success-bg text-success'
 												: cell.lost
-													? 'bg-rose-50 text-rose-700'
+													? 'bg-danger-bg text-danger'
 													: 'bg-zinc-100 text-zinc-600'
 										)}
 										{#if showTieLinks}

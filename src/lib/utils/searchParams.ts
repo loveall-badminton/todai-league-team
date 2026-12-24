@@ -21,7 +21,7 @@ export function searchParamsToObject(
 export function parseSearchParams<const TSchema extends v.GenericSchema>(
 	searchParams: ReadableSearchParams,
 	schema: TSchema,
-	fallback: v.InferOutput<TSchema>
+	fallback?: v.InferOutput<TSchema>
 ): v.InferOutput<TSchema> {
 	const result = v.safeParse(schema, searchParamsToObject(searchParams));
 	return result.success ? result.output : fallback;

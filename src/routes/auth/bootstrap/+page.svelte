@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
-	import InlineMessage from '#lib/components/ui/InlineMessage.svelte';
+	import Notice from '#lib/components/ui/Notice.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import type { PageProps } from './$types';
@@ -15,11 +15,11 @@
 </svelte:head>
 
 <div class="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-10">
-	<section class="w-full max-w-sm rounded-control border border-border bg-white p-6">
+	<section class="w-full max-w-sm rounded-container border border-border bg-white p-6">
 		<PageHeader title="初回管理者作成" />
 
 		{#if data.hasUsers}
-			<InlineMessage>初回管理者は作成済みです。</InlineMessage>
+			<Notice tone="neutral">初回管理者は作成済みです。</Notice>
 
 			<AppButton href={resolve('auth/login')} class="mt-5 w-full" size="lg">ログインへ</AppButton>
 		{:else}

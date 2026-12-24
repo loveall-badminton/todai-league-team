@@ -7,6 +7,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import LinkCard from '#lib/components/ui/LinkCard.svelte';
 	import { statusBadgeProps } from '#lib/utils/statusTone.ts';
 	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
@@ -51,12 +52,13 @@
 			<div class="space-y-2">
 				<!-- Urgent: pending -->
 				{#each pendingLineups as tie (tie.id)}
-					<div class="overflow-hidden rounded-element border-2 border-amber-300 bg-amber-50">
+					<div class="overflow-hidden rounded-element border-2 border-warning-border bg-warning-bg">
 						<div class="flex items-start justify-between gap-3 px-4 py-3.5">
 							<div class="min-w-0 flex-1">
 								<div class="flex flex-wrap items-center gap-1.5">
 									<span class="text-base font-bold text-zinc-900">{tie.tieCode}</span>
-									<StatusBadge status={tie.status} label="未提出" />
+									<!-- 運営から見れば「チーム待ち」(青)だが、ここはそのチーム自身の画面なので対応待ちの黄にする -->
+									<Badge tone="warning">未提出</Badge>
 								</div>
 								<p class="mt-0.5 truncate text-sm text-zinc-600">
 									{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
@@ -76,7 +78,7 @@
 										<span
 											class={cn(
 												'inline-flex items-center gap-1 font-bold',
-												min !== null && min <= 5 ? 'text-red-700' : 'text-amber-700'
+												min !== null && min <= 5 ? 'text-danger' : 'text-warning'
 											)}
 										>
 											<AlarmClock class="size-3.5 shrink-0" />
@@ -109,12 +111,12 @@
 
 				<!-- Submitted / playing -->
 				{#each submittedLineups as tie (tie.id)}
-					<a
+					<LinkCard
+						tone="success"
 						href={resolve('/ties/[tieId]/lineups/[teamId]', {
 							tieId: tie.id,
 							teamId: myTeamId
 						})}
-						class="flex items-center justify-between gap-3 rounded-element border border-emerald-200 bg-emerald-50/60 px-4 py-3 transition-colors hover:bg-emerald-50"
 					>
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-1.5">
@@ -135,7 +137,7 @@
 							{/if}
 						</div>
 						<ArrowRight class="size-4 shrink-0 text-muted" />
-					</a>
+					</LinkCard>
 				{/each}
 			</div>
 		{/if}
@@ -144,12 +146,11 @@
 	{:else}
 		<div class="space-y-2">
 			{#each otherTies as tie (tie.id)}
-				<a
+				<LinkCard
 					href={resolve('/ties/[tieId]/lineups/[teamId]', {
 						tieId: tie.id,
 						teamId: myTeamId
 					})}
-					class="flex items-center justify-between gap-3 rounded-element border border-border-subtle px-4 py-3 transition-colors hover:bg-zinc-50"
 				>
 					<div class="min-w-0 flex-1">
 						<span class="text-sm font-semibold text-zinc-700">{tie.tieCode}</span>
@@ -158,7 +159,7 @@
 						</p>
 					</div>
 					<StatusBadge status={tie.status} class="shrink-0" />
-				</a>
+				</LinkCard>
 			{/each}
 		</div>
 	{/if}

@@ -32,9 +32,9 @@
 			label: 'text-zinc-700'
 		},
 		danger: {
-			uncheckedBox: 'border-red-300 bg-white',
-			checkedBox: 'border-red-600 bg-red-600',
-			label: 'text-red-900'
+			uncheckedBox: 'border-danger-border bg-white',
+			checkedBox: 'border-danger-solid bg-danger-solid',
+			label: 'text-danger'
 		}
 	} as const;
 </script>

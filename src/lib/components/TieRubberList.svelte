@@ -47,9 +47,9 @@
 			class={cn(
 				'tabular-nums',
 				rubber.winnerSide
-					? 'font-extrabold text-emerald-700'
+					? 'font-extrabold text-success'
 					: isPlaying
-						? 'font-bold text-emerald-700'
+						? 'font-bold text-success'
 						: 'font-bold text-zinc-600'
 			)}
 		>
@@ -60,7 +60,7 @@
 				class={cn(
 					'tabular-nums',
 					isPlaying && g.gameNo === rubber.gameDetails.length
-						? 'font-medium text-emerald-500'
+						? 'font-medium text-success/80'
 						: 'text-zinc-400',
 					variant === 'compact' ? 'text-2xs' : 'text-2xs'
 				)}
@@ -92,7 +92,7 @@
 				<div
 					class={cn(
 						'grid grid-cols-[4rem_1fr_auto_1fr] items-center gap-x-2 border-t border-zinc-50 px-4 py-2 text-xs',
-						isPlaying && 'bg-emerald-50'
+						isPlaying && 'bg-success-bg'
 					)}
 				>
 					<span class="font-medium text-zinc-400">{rubberLabel(rubber.code)}</span>
@@ -129,7 +129,7 @@
 			<tbody>
 				{#each rubbers as rubber (rubber.id)}
 					{const isPlaying = $derived(rubber.status === 'playing')}
-					<tr class={cn('border-b border-zinc-100 last:border-0', isPlaying && 'bg-emerald-50')}>
+					<tr class={cn('border-b border-zinc-100 last:border-0', isPlaying && 'bg-success-bg')}>
 						<td class="px-2 py-3 font-medium sm:px-4">{rubberLabel(rubber.code)}</td>
 						<td class="px-2 py-3 text-sm sm:px-4"
 							>{@render playerNames(rubber.playersA, 'A', rubber)}</td

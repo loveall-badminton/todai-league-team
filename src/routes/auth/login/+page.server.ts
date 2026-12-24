@@ -12,7 +12,7 @@ const loginSearchParamsSchema = v.object({
 
 export const load: PageServerLoad = async () => {
 	const { locals, url } = getRequestEvent();
-	const searchParams = parseSearchParams(url.searchParams, loginSearchParamsSchema, {});
+	const searchParams = parseSearchParams(url.searchParams, loginSearchParamsSchema);
 	const redirectTo = safeRedirectTo(searchParams.redirectTo ?? null);
 	if (locals.user) redirect(303, redirectTo);
 

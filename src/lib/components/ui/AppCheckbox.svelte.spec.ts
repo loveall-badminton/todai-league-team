@@ -40,8 +40,8 @@ describe('AppCheckbox.svelte', () => {
 		if (!box) throw new Error('checkbox box が見つかりません');
 		if (!label) throw new Error('checkbox label が見つかりません');
 
-		await expect.element(page.elementLocator(box)).toHaveClass('bg-red-600');
-		await expect.element(page.elementLocator(label)).toHaveClass('text-red-900');
+		await expect.element(page.elementLocator(box)).toHaveClass('bg-danger-solid');
+		await expect.element(page.elementLocator(label)).toHaveClass('text-danger');
 	});
 
 	it('keeps disabled checkbox from toggling', async () => {
