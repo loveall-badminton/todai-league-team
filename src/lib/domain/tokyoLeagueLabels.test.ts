@@ -10,6 +10,7 @@ import {
 	courtDisplayLabel,
 	courtBlockLabel,
 	rubberLabel,
+	rubberShortLabel,
 	genderLabel,
 	venueCourtCount,
 	parseCourts
@@ -233,6 +234,22 @@ describe('rubberLabel', () => {
 
 	test('returns raw code for unknown rubber code', () => {
 		expect(rubberLabel('UNKNOWN')).toBe('UNKNOWN');
+	});
+});
+
+describe('rubberShortLabel', () => {
+	test('maps rubber codes to the short labels used on phones', () => {
+		expect(['WD1', 'XD1', 'MD3', 'MD2', 'MD1'].map(rubberShortLabel)).toEqual([
+			'WD',
+			'XD',
+			'MD3',
+			'MD2',
+			'MD1'
+		]);
+	});
+
+	test('returns raw code for unknown rubber code', () => {
+		expect(rubberShortLabel('UNKNOWN')).toBe('UNKNOWN');
 	});
 });
 
