@@ -28,7 +28,7 @@ describe('createRealtimeQueryFlow', () => {
 		expect(refresh).not.toHaveBeenCalled();
 	});
 
-	test('coalesces concurrent refresh requests', async () => {
+	test('updates during a refresh lead to exactly one more refresh after it', async () => {
 		const refresh = vi.fn(
 			() =>
 				new Promise<void>((resolve) => {
@@ -40,9 +40,56 @@ describe('createRealtimeQueryFlow', () => {
 			applyUpdate: () => 'refresh'
 		});
 
+		// 1 つ目が取り直しを始め、2 つ目と 3 つ目はその最中に届く。
+		// 最中に届いた分は 1 つ目の結果に入っていないかもしれないので、もう一度だけ取り直す
 		await Promise.all([handle(update()), handle(update()), handle(update())]);
 
+		expect(refresh).toHaveBeenCalledTimes(2);
+	});
+
+	test('a single update refreshes once', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const handle = createRealtimeQueryFlow({ refresh, applyUpdate: () => 'refresh' });
+
+		await handle(update());
+
 		expect(refresh).toHaveBeenCalledTimes(1);
+	});
+
+	test('a refresh started after the previous one finished is not merged into it', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const handle = createRealtimeQueryFlow({ refresh, applyUpdate: () => 'refresh' });
+
+		await handle(update());
+		await handle(update());
+
+		expect(refresh).toHaveBeenCalledTimes(2);
+	});
+
+	test('a poll update always refreshes, without asking applyUpdate or shouldRefresh', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const applyUpdate = vi.fn(() => 'ignore' as const);
+		const shouldRefresh = vi.fn(() => false);
+		const handle = createRealtimeQueryFlow({ refresh, applyUpdate, shouldRefresh });
+
+		await handle(update({ source: 'poll' }));
+
+		expect(refresh).toHaveBeenCalledTimes(1);
+		expect(applyUpdate).not.toHaveBeenCalled();
+		expect(shouldRefresh).not.toHaveBeenCalled();
+	});
+
+	test('a failed refresh rejects and does not block the next one', async () => {
+		const refresh = vi
+			.fn<() => Promise<void>>()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue(undefined);
+		const handle = createRealtimeQueryFlow({ refresh, applyUpdate: () => 'refresh' });
+
+		await expect(handle(update())).rejects.toThrow('offline');
+		await handle(update());
+
+		expect(refresh).toHaveBeenCalledTimes(2);
 	});
 
 	test('uses shouldRefresh when no local apply path exists', async () => {

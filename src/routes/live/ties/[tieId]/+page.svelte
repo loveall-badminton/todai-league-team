@@ -70,7 +70,6 @@
 	});
 
 	function applyUpdate(update: RealtimeUpdate): 'applied' | 'refresh' | 'ignore' {
-		if (update.source === 'poll') return 'refresh';
 		if (!update.data || !hasScoreUpdate(update.data)) {
 			if (update.topics.includes('schedule') && update.data?.schedule?.tieIds?.includes(tieId)) {
 				return 'refresh';

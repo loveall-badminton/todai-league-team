@@ -59,9 +59,11 @@
 	let fallbackActive = $state(false);
 	let liveChannel: LiveChannel | null = null;
 	const realtimeConnectionManager = getRealtimeConnectionManager();
-	// 接続断(または手動 OFF)の間に流れたイベントは受信できないため、
-	// 再接続時に一度だけ全体 refresh してキャッチアップする
-	let needsCatchUp = $state(false);
+	// 受け取れなかった更新があるかもしれないとき、つながった時点で一度だけ取り直す。
+	// - 最初の接続: ページのデータを読んでから購読を始めるまで(WebSocket の接続待ちを
+	//   含めて数秒)の更新は届かないため、はじめから立てておく
+	// - 接続が切れた、または自動更新を手動で切った間の更新
+	let needsCatchUp = true;
 
 	type StatusTone = 'off' | 'connecting' | 'live' | 'polling';
 	let statusTone: StatusTone = $derived(
