@@ -10,7 +10,7 @@
 	<div class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 		{#each teams as team (team.id)}
 			<a
-				class="flex items-center justify-between rounded-xl border border-border-subtle px-4 py-3 hover:border-zinc-300"
+				class="flex items-center justify-between rounded-element border border-border-subtle px-4 py-3 hover:border-zinc-300"
 				href={resolve('/teams/[teamId]', { teamId: team.id })}
 			>
 				<span class="text-sm font-medium">{team.name}</span>

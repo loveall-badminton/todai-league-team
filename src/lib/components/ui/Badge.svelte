@@ -1,38 +1,25 @@
-<script lang="ts">
-	import { tv, type VariantProps } from 'tailwind-variants';
-	import { cn } from '#lib/utils/cn.ts';
+<script lang="ts" module>
+	import { tv, type VariantProps } from '#lib/utils/tv.ts';
 
-	let {
-		variant = 'subtle',
-		color = 'zinc',
-		size = 'sm',
-		class: className = '',
-		children
-	}: {
-		variant?: VariantProps<typeof badgeStyles>['variant'];
-		color?: VariantProps<typeof badgeStyles>['color'];
-		size?: VariantProps<typeof badgeStyles>['size'];
-		class?: string;
-		children?: import('svelte').Snippet;
-	} = $props();
-
-	const badgeStyles = tv({
+	/**
+	 * バッジは色の名前ではなく役割(tone)で指定する。
+	 * 状態を表すときは StatusBadge(statusTone の決まり)を使う。
+	 */
+	export const badgeStyles = tv({
 		base: 'inline-flex items-center rounded-full font-medium',
 		variants: {
 			variant: {
 				subtle: '',
-				outline: 'border bg-transparent',
+				outline: 'border bg-white',
 				solid: 'text-white'
 			},
-			color: {
-				zinc: '',
-				amber: '',
-				blue: '',
-				violet: '',
-				emerald: '',
-				red: '',
-				sky: '',
-				rose: ''
+			tone: {
+				neutral: '',
+				info: '',
+				success: '',
+				warning: '',
+				danger: '',
+				accent: ''
 			},
 			size: {
 				sm: 'px-2 py-0.5 text-xs',
@@ -40,33 +27,54 @@
 			}
 		},
 		compoundVariants: [
-			{ variant: 'subtle', color: 'zinc', class: 'bg-zinc-100 text-zinc-700' },
-			{ variant: 'subtle', color: 'amber', class: 'bg-amber-100 text-amber-800' },
-			{ variant: 'subtle', color: 'blue', class: 'bg-blue-100 text-blue-800' },
-			{ variant: 'subtle', color: 'violet', class: 'bg-violet-100 text-violet-800' },
-			{ variant: 'subtle', color: 'emerald', class: 'bg-emerald-100 text-emerald-800' },
-			{ variant: 'subtle', color: 'red', class: 'bg-red-100 text-red-800' },
-			{ variant: 'subtle', color: 'sky', class: 'bg-sky-100 text-sky-700' },
-			{ variant: 'subtle', color: 'rose', class: 'bg-rose-50 text-rose-700' },
-			{ variant: 'outline', color: 'zinc', class: 'border-zinc-300 text-muted-emphasis' },
-			{ variant: 'outline', color: 'amber', class: 'border-amber-300 text-amber-700' },
-			{ variant: 'outline', color: 'emerald', class: 'border-emerald-300 text-emerald-700' },
-			{ variant: 'outline', color: 'red', class: 'border-red-300 text-red-700' },
-			{ variant: 'solid', color: 'zinc', class: 'bg-zinc-900' },
-			{ variant: 'solid', color: 'emerald', class: 'bg-emerald-700' },
-			{ variant: 'solid', color: 'red', class: 'bg-red-600' },
-			{ variant: 'solid', color: 'amber', class: 'bg-amber-600' },
-			{ variant: 'solid', color: 'blue', class: 'bg-blue-600' },
-			{ variant: 'solid', color: 'violet', class: 'bg-violet-600' }
+			{ variant: 'subtle', tone: 'neutral', class: 'bg-zinc-100 text-muted-emphasis' },
+			{ variant: 'subtle', tone: 'info', class: 'bg-info-soft text-info' },
+			{ variant: 'subtle', tone: 'success', class: 'bg-success-soft text-success' },
+			{ variant: 'subtle', tone: 'warning', class: 'bg-warning-soft text-warning' },
+			{ variant: 'subtle', tone: 'danger', class: 'bg-danger-soft text-danger' },
+			{ variant: 'subtle', tone: 'accent', class: 'bg-accent-soft text-accent' },
+			{ variant: 'outline', tone: 'neutral', class: 'border-zinc-300 text-muted-foreground' },
+			{ variant: 'outline', tone: 'info', class: 'border-info-border text-info' },
+			{ variant: 'outline', tone: 'success', class: 'border-success-border text-success' },
+			{ variant: 'outline', tone: 'warning', class: 'border-warning-border text-warning' },
+			{ variant: 'outline', tone: 'danger', class: 'border-danger-border text-danger' },
+			{ variant: 'outline', tone: 'accent', class: 'border-accent-border text-accent' },
+			{ variant: 'solid', tone: 'neutral', class: 'bg-zinc-800' },
+			{ variant: 'solid', tone: 'info', class: 'bg-info-solid' },
+			{ variant: 'solid', tone: 'success', class: 'bg-success-solid' },
+			{ variant: 'solid', tone: 'warning', class: 'bg-warning-solid' },
+			{ variant: 'solid', tone: 'danger', class: 'bg-danger-solid' },
+			{ variant: 'solid', tone: 'accent', class: 'bg-accent-solid' }
 		],
 		defaultVariants: {
 			variant: 'subtle',
-			color: 'zinc',
+			tone: 'neutral',
 			size: 'sm'
 		}
 	});
+
+	export type BadgeTone = NonNullable<VariantProps<typeof badgeStyles>['tone']>;
+	export type BadgeVariant = NonNullable<VariantProps<typeof badgeStyles>['variant']>;
 </script>
 
-<span class={cn(badgeStyles({ variant, color, size }), className)}>
+<script lang="ts">
+	import { cn } from '#lib/utils/cn.ts';
+
+	let {
+		variant = 'subtle',
+		tone = 'neutral',
+		size = 'sm',
+		class: className = '',
+		children
+	}: {
+		variant?: BadgeVariant;
+		tone?: BadgeTone;
+		size?: VariantProps<typeof badgeStyles>['size'];
+		class?: string;
+		children?: import('svelte').Snippet;
+	} = $props();
+</script>
+
+<span class={cn(badgeStyles({ variant, tone, size }), className)}>
 	{@render children?.()}
 </span>

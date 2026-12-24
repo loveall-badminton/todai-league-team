@@ -195,7 +195,7 @@
 			<div class="space-y-2 border-t border-border-subtle pt-2">
 				{#each rankingTiebreakers as item (item.id)}
 					<div
-						class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-subtle px-4 py-3 text-sm"
+						class="flex flex-wrap items-center justify-between gap-3 rounded-element border border-border-subtle px-4 py-3 text-sm"
 					>
 						<div class="space-y-0.5">
 							<p class="font-medium">{item.reason}</p>

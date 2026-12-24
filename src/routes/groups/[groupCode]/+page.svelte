@@ -119,7 +119,7 @@
 {#snippet standingsExtraCell(row: (typeof groupPage.standings)[number])}
 	<td class="px-4 py-2.5">
 		{#if row.requiresTiebreaker}
-			<Badge color="amber">再試合必要</Badge>
+			<Badge tone="warning">再試合必要</Badge>
 		{:else if row.manualRank}
 			<Badge>手動</Badge>
 		{:else}
@@ -164,7 +164,7 @@
 					{const tie = $derived(allTies.find((t) => t.id === String(draggable.id)))}
 					{#if tie}
 						<div
-							class="overflow-hidden rounded-xl border border-border bg-white opacity-95 shadow-xl"
+							class="overflow-hidden rounded-element border border-border bg-white opacity-95 shadow-xl"
 						>
 							<div class="flex items-stretch">
 								<div

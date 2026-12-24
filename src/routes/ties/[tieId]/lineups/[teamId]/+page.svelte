@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/Badge.svelte';
+	import { statusBadgeProps } from '#lib/utils/statusTone.ts';
 	import { resolve } from '$app/paths';
 	import type { EntityOption } from '#lib/types/entities.ts';
 	import { ArrowLeft } from '@lucide/svelte';
@@ -10,7 +12,6 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import type { PageProps } from './$types';
 	import {
-		lineupStatusBadgeClass,
 		filteredPlayers as _filteredPlayers,
 		slotLabel,
 		savedPlayerValue
@@ -44,7 +45,6 @@
 
 	const playerName = (id: string) => data.players.find((p: Player) => p.id === id)?.name ?? id;
 
-	const statusBadgeClass = lineupStatusBadgeClass;
 	let draftItems = $state(initialDraftItems());
 	// この端末に、現在表示中の内容(提出済み内容)と異なる下書きが見つかった場合にセットする。
 	// 見つかった時点では自動適用せず、ユーザーが選ぶまでバナーで待機する。
@@ -152,11 +152,9 @@
 		actions={headerActions}
 	/>
 	<div class="mt-2 flex items-center gap-3">
-		<span
-			class={cn('inline-flex rounded-full px-3 py-1 text-sm font-medium', statusBadgeClass(status))}
-		>
+		<Badge size="md" {...statusBadgeProps(status)}>
 			{submissionStatusLabel(status)}
-		</span>
+		</Badge>
 		{#if remainingMin !== null}
 			<span
 				class={cn(
@@ -223,13 +221,13 @@
 	{/if}
 
 	{#if isSubmitted}
-		<div class="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
+		<div class="rounded-element border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800">
 			提出済みです。変更する場合はそのまま編集して再提出してください。
 		</div>
 	{/if}
 
 	{#if data.players.length === 0}
-		<div class="rounded-2xl border border-border bg-white p-8 text-center">
+		<div class="rounded-container border border-border bg-white p-8 text-center">
 			<p class="text-sm text-muted">選手が登録されていません</p>
 		</div>
 	{:else}

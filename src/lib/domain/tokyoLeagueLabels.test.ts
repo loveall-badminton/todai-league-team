@@ -39,8 +39,8 @@ describe('phaseLabel', () => {
 describe('tieStatusLabel', () => {
 	test('maps all known tie statuses to Japanese labels', () => {
 		expect(tieStatusLabel('scheduled')).toBe('予定');
-		expect(tieStatusLabel('lineup_pending')).toBe('オーダー待ち');
-		expect(tieStatusLabel('lineup_submitted')).toBe('提出済み');
+		expect(tieStatusLabel('lineup_pending')).toBe('オーダー未提出');
+		expect(tieStatusLabel('lineup_submitted')).toBe('オーダー承認待ち');
 		expect(tieStatusLabel('called')).toBe('呼出中');
 		expect(tieStatusLabel('warmup')).toBe('練習中');
 		expect(tieStatusLabel('playing')).toBe('進行中');

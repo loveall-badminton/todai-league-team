@@ -4,16 +4,6 @@ export interface LineupItem {
 	player2Id: string | null;
 }
 
-export function lineupStatusBadgeClass(status: string | null): string {
-	const map: Record<string, string> = {
-		draft: 'bg-zinc-100 text-zinc-600',
-		submitted: 'bg-blue-100 text-blue-700',
-		locked: 'bg-violet-100 text-violet-700',
-		revealed: 'bg-emerald-100 text-emerald-700'
-	};
-	return status ? (map[status] ?? 'bg-zinc-100 text-zinc-500') : 'bg-zinc-100 text-zinc-400';
-}
-
 export function filteredPlayers<P extends { gender: string }>(
 	discipline: string,
 	order: 1 | 2,

@@ -44,14 +44,14 @@
 				<CircleAlert class="size-4" aria-hidden="true" />
 				要対応
 			</h2>
-			<Badge color="amber">{needsAction.length}</Badge>
+			<Badge tone="warning">{needsAction.length}</Badge>
 		</div>
 		<div class="grid gap-2 lg:grid-cols-2">
 			{#each needsAction as tie (tie.id)}
 				<a
 					href={resolve('/ties/[tieId]', { tieId: tie.id })}
 					data-sveltekit-preload-data="tap"
-					class="flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-white p-3 transition-colors hover:border-amber-400"
+					class="flex items-center justify-between gap-3 rounded-element border border-amber-200 bg-white p-3 transition-colors hover:border-amber-400"
 				>
 					<div class="min-w-0">
 						<p class="text-sm font-semibold text-default">{tie.tieCode}</p>
@@ -73,14 +73,14 @@
 <Card>
 	<div class="mb-3 flex items-center justify-between">
 		<h2 class="text-base font-semibold text-default">進行中の対戦</h2>
-		<Badge color="emerald">{playing.length}</Badge>
+		<Badge tone="success">{playing.length}</Badge>
 	</div>
 	<div class="grid gap-2 lg:grid-cols-2">
 		{#each playing as tie (tie.id)}
 			<a
 				href={resolve('/ties/[tieId]', { tieId: tie.id })}
 				data-sveltekit-preload-data="tap"
-				class="flex items-center justify-between rounded-xl border border-border p-3 transition-colors hover:border-zinc-400 hover:bg-zinc-50"
+				class="flex items-center justify-between rounded-element border border-border p-3 transition-colors hover:border-zinc-400 hover:bg-zinc-50"
 			>
 				<div class="min-w-0">
 					<p class="text-sm font-semibold text-default">{tie.tieCode}</p>
@@ -91,7 +91,7 @@
 				<StatusBadge status={tie.status} />
 			</a>
 		{:else}
-			<div class="rounded-xl border border-dashed border-border p-6 text-center lg:col-span-2">
+			<div class="rounded-element border border-dashed border-border p-6 text-center lg:col-span-2">
 				<p class="text-sm text-muted">進行中の対戦はありません</p>
 			</div>
 		{/each}

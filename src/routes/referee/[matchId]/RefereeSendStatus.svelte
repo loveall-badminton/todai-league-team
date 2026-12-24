@@ -16,8 +16,8 @@
 		role="status"
 		aria-live="polite"
 		class={pending.status === 'waiting'
-			? 'grid gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950'
-			: 'flex items-center gap-2 rounded-xl bg-zinc-100 px-3 py-2.5 text-sm text-zinc-700'}
+			? 'grid gap-2 rounded-element border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-950'
+			: 'flex items-center gap-2 rounded-element bg-zinc-100 px-3 py-2.5 text-sm text-zinc-700'}
 	>
 		{#if pending.status === 'sending'}
 			<LoaderCircle class="size-4 shrink-0 animate-spin" />

@@ -91,7 +91,7 @@
 							<td class="px-4 py-3">
 								<div class="flex items-center gap-2.5">
 									<div
-										class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-zinc-100 text-muted-foreground"
+										class="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-zinc-100 text-muted-foreground"
 									>
 										<AccountIcon class="h-3.5 w-3.5" />
 									</div>

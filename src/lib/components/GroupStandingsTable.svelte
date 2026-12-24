@@ -1,6 +1,6 @@
 <script lang="ts">
+	import StatusBadge from './StatusBadge.svelte';
 	import { resolve } from '$app/paths';
-	import Badge from '#lib/components/ui/Badge.svelte';
 	import type { EntityOption } from '#lib/types/entities.ts';
 	import type { GroupStanding } from '#lib/server/services/standingService.ts';
 	import { cn } from '#lib/utils/cn.ts';
@@ -50,21 +50,21 @@
 				>
 				{#each teams as team (team.id)}
 					<th
-						class="min-w-14 px-1 py-2 text-center text-[10px] font-medium text-zinc-400 sm:min-w-18 sm:px-2 sm:text-xs"
+						class="min-w-14 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:min-w-18 sm:px-2 sm:text-xs"
 					>
 						{team.name}
 					</th>
 				{/each}
 				<th
-					class="w-12 px-1 py-2 text-center text-[10px] font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
+					class="w-12 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
 					>団体</th
 				>
 				<th
-					class="w-12 px-1 py-2 text-center text-[10px] font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
+					class="w-12 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
 					>種目</th
 				>
 				<th
-					class="w-12 px-1 py-2 text-center text-[10px] font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
+					class="w-12 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
 					>ゲーム</th
 				>
 				{@render extraHead?.()}
@@ -110,7 +110,7 @@
 												href={getTieHref(cell.tie.id)}
 												data-sveltekit-preload-data="tap"
 												class={cn(
-													'inline-flex min-w-12 flex-col items-center rounded-lg px-2 py-0.5 text-xs font-semibold',
+													'inline-flex min-w-12 flex-col items-center rounded-control px-2 py-0.5 text-xs font-semibold',
 													colorClass
 												)}
 											>
@@ -120,7 +120,7 @@
 										{:else}
 											<span
 												class={cn(
-													'inline-flex min-w-12 flex-col items-center rounded-lg px-2 py-0.5 text-xs font-semibold',
+													'inline-flex min-w-12 flex-col items-center rounded-control px-2 py-0.5 text-xs font-semibold',
 													colorClass
 												)}
 											>
@@ -135,25 +135,17 @@
 												data-sveltekit-preload-data="tap"
 												class="inline-flex flex-col items-center hover:opacity-80"
 											>
-												<span class="text-[10px] text-zinc-400">{cell.tie.tieCode}</span>
-												<Badge
-													color={cell.tie.status === 'playing' ? 'emerald' : 'zinc'}
-													variant="subtle"
-													size="sm"
-												>
-													{cell.tie.status === 'playing' ? '進行中' : '予定'}
-												</Badge>
+												<span class="text-2xs text-zinc-400">{cell.tie.tieCode}</span>
+												<StatusBadge
+													status={cell.tie.status === 'playing' ? 'playing' : 'scheduled'}
+												/>
 											</a>
 										{:else}
 											<div class="inline-flex flex-col items-center">
-												<span class="text-[10px] text-zinc-400">{cell.tie.tieCode}</span>
-												<Badge
-													color={cell.tie.status === 'playing' ? 'emerald' : 'zinc'}
-													variant="subtle"
-													size="sm"
-												>
-													{cell.tie.status === 'playing' ? '進行中' : '予定'}
-												</Badge>
+												<span class="text-2xs text-zinc-400">{cell.tie.tieCode}</span>
+												<StatusBadge
+													status={cell.tie.status === 'playing' ? 'playing' : 'scheduled'}
+												/>
 											</div>
 										{/if}
 									{:else}

@@ -113,8 +113,8 @@
 
 {#if tieDetailData == null}
 	<div class="space-y-4">
-		<div class="h-28 animate-pulse rounded-2xl bg-zinc-200"></div>
-		<div class="h-48 animate-pulse rounded-2xl bg-zinc-200"></div>
+		<div class="h-28 animate-pulse rounded-container bg-zinc-200"></div>
+		<div class="h-48 animate-pulse rounded-container bg-zinc-200"></div>
 	</div>
 {:else}
 	<LiveTieDetail

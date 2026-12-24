@@ -53,9 +53,9 @@ describe('CollapsibleSection.svelte', () => {
 
 	it('renders app class on trigger', async () => {
 		render(CollapsibleSection, {
-			props: { title: '詳細', class: 'rounded-xl bg-zinc-100 p-4' }
+			props: { title: '詳細', class: 'rounded-element bg-zinc-100 p-4' }
 		});
 		const trigger = page.getByRole('button', { name: '詳細' });
-		await expect.element(trigger).toHaveClass('rounded-xl');
+		await expect.element(trigger).toHaveClass('rounded-element');
 	});
 });

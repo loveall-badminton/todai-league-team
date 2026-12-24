@@ -3,7 +3,8 @@
 	import { phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { ScheduleData } from '#lib/server/services/livePageService.ts';
 	import type { QueryValue } from '#lib/types/ui.ts';
-	import { groupTiesByPhase, statusDot, statusText } from './scheduleHelpers';
+	import { groupTiesByPhase } from './scheduleHelpers';
+	import { statusDotClass, statusTextClass } from '#lib/utils/statusTone.ts';
 	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
 	import { Clock, ArrowRight, CircleCheck, CircleAlert } from '@lucide/svelte';
@@ -79,21 +80,26 @@
 								<span
 									class={cn(
 										'mt-1.5 h-2 w-2 shrink-0 self-start rounded-full',
-										statusDot(tie.status)
+										statusDotClass(tie.status)
 									)}
 								></span>
 								<!-- main content -->
 								<div class="min-w-0 flex-1">
 									<!-- meta row: tieCode + time -->
-									<div class="flex items-center gap-1.5 text-[11px] text-muted">
-										<span class={cn('font-semibold', myTie ? 'text-blue-600' : 'text-zinc-500')}>
+									<div class="flex items-center gap-1.5 text-2xs text-muted">
+										<span
+											class={cn(
+												'shrink-0 font-semibold whitespace-nowrap',
+												myTie ? 'text-blue-600' : 'text-zinc-500'
+											)}
+										>
 											{tie.tieCode}
 										</span>
 										{#if tie.scheduledStartAt}
 											<span class="text-zinc-300">·</span>
 											<span
 												class={cn(
-													'inline-flex items-center gap-0.5 tabular-nums',
+													'inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap tabular-nums',
 													myTie ? 'text-blue-500' : 'text-zinc-400'
 												)}
 											>
@@ -115,7 +121,7 @@
 										<div class="mt-0.5 flex flex-wrap items-center gap-2">
 											<p
 												class={cn(
-													'inline-flex items-center gap-1 text-[11px] font-medium',
+													'inline-flex items-center gap-1 text-2xs font-medium',
 													lineupSubmitted ? 'text-emerald-600' : 'text-amber-600'
 												)}
 											>
@@ -139,7 +145,7 @@
 															})
 														);
 													}}
-													class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800 hover:bg-amber-200"
+													class="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-2xs font-semibold text-amber-800 hover:bg-amber-200"
 												>
 													<ArrowRight class="size-3 shrink-0" /> 提出する
 												</button>
@@ -159,7 +165,7 @@
 											{tie.teamScoreA}–{tie.teamScoreB}
 										</span>
 									{/if}
-									<span class={cn('text-[11px]', statusText(tie.status))}>
+									<span class={cn('text-2xs whitespace-nowrap', statusTextClass(tie.status))}>
 										{tieStatusLabel(tie.status)}
 									</span>
 								</div>

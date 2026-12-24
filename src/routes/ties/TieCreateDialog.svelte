@@ -33,7 +33,7 @@
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
 		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-full max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl outline-none"
+			class="fixed top-1/2 left-1/2 z-50 max-h-[90vh] w-full max-w-2xl -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-container bg-white p-6 shadow-xl outline-none"
 		>
 			<div class="mb-5 flex items-center justify-between">
 				<Dialog.Title class="text-base font-semibold text-default">対戦を作成</Dialog.Title>
@@ -123,7 +123,7 @@
 
 				<div class="flex justify-end gap-2 pt-1">
 					<Dialog.Close
-						class="rounded-xl border border-border px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+						class="rounded-element border border-border px-4 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
 					>
 						キャンセル
 					</Dialog.Close>

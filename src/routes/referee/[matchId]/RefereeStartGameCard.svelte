@@ -104,7 +104,7 @@
 			)}
 			<div class="sm:col-span-2">
 				<AppButton
-					class="rounded-xl bg-zinc-950 px-6 py-2.5 text-sm font-medium text-white hover:bg-zinc-800"
+					class="rounded-element bg-zinc-950 px-6 py-2.5 text-sm font-medium text-white hover:bg-zinc-800"
 					type="submit"
 				>
 					開始

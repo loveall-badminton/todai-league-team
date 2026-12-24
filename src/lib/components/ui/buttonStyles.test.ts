@@ -4,8 +4,8 @@ import { buttonStyles } from './buttonStyles';
 describe('buttonStyles', () => {
 	it('lets the size decide the corners of a small table button', () => {
 		const classes = buttonStyles({ variant: 'successSoft', size: 'xs' }).split(' ');
-		expect(classes).toContain('rounded-lg');
-		expect(classes).not.toContain('rounded-xl');
+		expect(classes).toContain('rounded-control');
+		expect(classes).not.toContain('rounded-element');
 		expect(classes).toContain('bg-emerald-50');
 	});
 

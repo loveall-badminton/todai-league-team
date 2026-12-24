@@ -62,7 +62,7 @@
 				{#each h2Headings as h (h.id)}
 					<a
 						href="#{h.id}"
-						class="block rounded-md px-2 py-1 text-xs text-zinc-500 transition-colors hover:text-zinc-900"
+						class="block rounded-control px-2 py-1 text-xs text-zinc-500 transition-colors hover:text-zinc-900"
 					>
 						{h.text}
 					</a>

@@ -39,7 +39,7 @@
 		<LongPressButton
 			type="button"
 			class={cn(
-				'h-20 w-full rounded-2xl text-2xl font-bold text-white active:scale-95 disabled:bg-zinc-200 disabled:text-muted',
+				'h-20 w-full rounded-container text-2xl font-bold text-white active:scale-95 disabled:bg-zinc-200 disabled:text-muted',
 				accent === 'pink' ? 'bg-pink-600 hover:bg-pink-700' : 'bg-cyan-600 hover:bg-cyan-700'
 			)}
 			{disabled}

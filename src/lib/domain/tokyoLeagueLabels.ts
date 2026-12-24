@@ -21,11 +21,12 @@ export const phaseLabel = (phase: string) => {
 	return labels[phase as TiePhase] ?? phase;
 };
 
+/** 対戦の状態の名前。バッジ・絞り込み・運営ホームのどこでもこの名前を使う */
 export const tieStatusLabel = (status: string) => {
 	const labels: Record<string, string> = {
 		scheduled: '予定',
-		lineup_pending: 'オーダー待ち',
-		lineup_submitted: '提出済み',
+		lineup_pending: 'オーダー未提出',
+		lineup_submitted: 'オーダー承認待ち',
 		called: '呼出中',
 		warmup: '練習中',
 		playing: '進行中',

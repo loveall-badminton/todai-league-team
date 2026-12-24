@@ -90,7 +90,7 @@
 					<tbody>
 						<tr>
 							<td
-								class="sticky left-0 z-10 border-y-2 border-zinc-400 bg-zinc-100 px-2 py-0.5 text-center text-[10px] font-medium tracking-wider text-muted"
+								class="sticky left-0 z-10 border-y-2 border-zinc-400 bg-zinc-100 px-2 py-0.5 text-center text-2xs font-medium tracking-wider text-muted"
 							>
 								—
 							</td>
@@ -141,7 +141,7 @@
 				</table>
 			</div>
 
-			<div class="mt-2 flex items-center gap-4 text-[10px] text-muted">
+			<div class="mt-2 flex items-center gap-4 text-2xs text-muted">
 				<span>太線 ＝ サービスオーバー</span>
 				<span>数字 ＝ サーバー側得点</span>
 			</div>

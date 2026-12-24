@@ -106,7 +106,7 @@
 			{#each rubber.gameDetails as g (g.gameNo)}
 				<p
 					class={cn(
-						'text-[10px] tabular-nums',
+						'text-2xs tabular-nums',
 						isPlaying && g.gameNo === rubber.gameDetails.length
 							? 'font-medium text-emerald-500'
 							: 'text-muted'
@@ -150,7 +150,7 @@
 				Icon={MapPin}
 				label="コート"
 				value={courtDisplayLabel(tie.venue, tie.courtBlockCode)}
-				class="mt-0.5 text-[11px] text-muted"
+				class="mt-0.5 text-2xs text-muted"
 				iconClass="size-3 shrink-0"
 			/>
 			<div class="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
@@ -228,7 +228,7 @@
 					/>
 				{/if}
 				{#if !hasProgression}
-					<div class="h-32 animate-pulse rounded bg-zinc-100"></div>
+					<div class="h-32 animate-pulse rounded-control bg-zinc-100"></div>
 				{:else if chartPoints.length > 0}
 					<svelte:boundary>
 						{const ScoreProgressChart = $derived((await getChartModule()).default)}
@@ -238,7 +238,7 @@
 							nameB={tie.teamBName ?? 'B'}
 						/>
 						{#snippet pending()}
-							<div class="h-32 animate-pulse rounded bg-zinc-100"></div>
+							<div class="h-32 animate-pulse rounded-control bg-zinc-100"></div>
 						{/snippet}
 					</svelte:boundary>
 				{:else}

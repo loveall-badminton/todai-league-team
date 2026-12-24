@@ -210,11 +210,11 @@
 {#if finalsData.current === null}
 	<div class="space-y-1.5">
 		{#each [0, 1, 2, 3, 4] as i (i)}
-			<div class="animate-pulse space-y-2 rounded-xl border border-border-subtle bg-white p-4">
+			<div class="animate-pulse space-y-2 rounded-element border border-border-subtle bg-white p-4">
 				<div class="h-2.5 w-24 rounded-full bg-zinc-200"></div>
 				<div class="flex items-center justify-between gap-2">
 					<div class="h-4 w-36 rounded-full bg-zinc-200"></div>
-					<div class="h-6 w-10 rounded-lg bg-zinc-200"></div>
+					<div class="h-6 w-10 rounded-control bg-zinc-200"></div>
 				</div>
 				<div class="h-2.5 w-16 rounded-full bg-zinc-200"></div>
 			</div>

@@ -111,13 +111,13 @@
 {#if series}
 	<div>
 		<div class="mb-2 flex items-center gap-3">
-			<span class="flex items-center gap-1 text-[10px] text-pink-700">
+			<span class="flex items-center gap-1 text-2xs text-pink-700">
 				<svg width="16" height="8"
 					><line x1="0" y1="4" x2="16" y2="4" class="stroke-pink-600" stroke-width="2" /></svg
 				>
 				{nameA}
 			</span>
-			<span class="flex items-center gap-1 text-[10px] text-cyan-700">
+			<span class="flex items-center gap-1 text-2xs text-cyan-700">
 				<svg width="16" height="8"
 					><line x1="0" y1="4" x2="16" y2="4" class="stroke-cyan-600" stroke-width="2" /></svg
 				>

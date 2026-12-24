@@ -249,7 +249,7 @@
 	<CourtSideToggle ontoggle={doChangeEnds} />
 	<!-- Undo button -->
 	<AppButton
-		class="flex w-full flex-col rounded-xl bg-zinc-950 px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-muted disabled:opacity-50"
+		class="flex w-full flex-col rounded-element bg-zinc-950 px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-muted disabled:opacity-50"
 		type="button"
 		disabled={!lastUndoableEvent || isScoringLocked || scoreActionPending}
 		onclick={() =>

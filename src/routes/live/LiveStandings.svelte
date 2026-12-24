@@ -74,7 +74,9 @@
 		<div class="h-3 w-16 animate-pulse rounded-full bg-zinc-200"></div>
 		<div class="grid gap-4 xl:grid-cols-2">
 			{#each [0, 1] as i (i)}
-				<div class="animate-pulse overflow-hidden rounded-2xl border border-border-subtle bg-white">
+				<div
+					class="animate-pulse overflow-hidden rounded-container border border-border-subtle bg-white"
+				>
 					<div class="border-b border-border-subtle px-4 py-3">
 						<div class="h-4 w-16 rounded-full bg-zinc-200"></div>
 					</div>
@@ -122,10 +124,10 @@
 									{entry.name ?? `${matchLabel}待ち`}
 								</span>
 								{#if entry.confirmed}
-									<span class="shrink-0 text-[11px] text-zinc-400">{matchLabel}</span>
+									<span class="shrink-0 text-2xs text-zinc-400">{matchLabel}</span>
 								{:else}
 									{const tie = $derived(finalsTies.find((t) => t.id === entry.tieId))}
-									<span class="shrink-0 text-[11px] text-zinc-400">
+									<span class="shrink-0 text-2xs text-zinc-400">
 										{tie ? tieStatusLabel(tie.status) : ''}
 									</span>
 								{/if}

@@ -55,7 +55,7 @@
 				{step.label}
 			</p>
 			{#if isCurrent}
-				<p class="text-[10px] text-muted-foreground">{step.desc}</p>
+				<p class="text-2xs text-muted-foreground">{step.desc}</p>
 			{/if}
 		</div>
 	{/each}

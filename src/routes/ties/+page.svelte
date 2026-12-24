@@ -17,6 +17,7 @@
 	import { getTiesData, getTiesPageData, reorder } from './ties.remote';
 	import { tieMatchesFilter, VALID_TIE_FILTERS, type TieFilter } from './tieFilter';
 	import * as v from 'valibot';
+	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { toast } from 'svelte-sonner';
 	import TieCreateDialog from './TieCreateDialog.svelte';
 	import type { TieSummary } from '#lib/server/repositories/tokyoLeagueRepository.ts';
@@ -61,10 +62,10 @@
 		{ id: 'group_a', label: 'Aリーグ' },
 		{ id: 'group_b', label: 'Bリーグ' },
 		{ id: 'finals', label: '決勝トーナメント' },
-		{ id: 'lineup_pending', label: 'オーダー未提出' },
-		{ id: 'lineup_submitted', label: '承認待ち' },
-		{ id: 'playing', label: '進行中' },
-		{ id: 'finished', label: '結果確認待ち' },
+		{ id: 'lineup_pending', label: tieStatusLabel('lineup_pending') },
+		{ id: 'lineup_submitted', label: tieStatusLabel('lineup_submitted') },
+		{ id: 'playing', label: tieStatusLabel('playing') },
+		{ id: 'finished', label: tieStatusLabel('finished') },
 		{ id: 'schedule_changed', label: 'スケジュール変更' }
 	];
 
@@ -74,8 +75,8 @@
 	let actionItems = $derived(
 		(
 			[
-				{ id: 'lineup_submitted', label: 'オーダー承認待ち' },
-				{ id: 'finished', label: '結果確認待ち' }
+				{ id: 'lineup_submitted', label: tieStatusLabel('lineup_submitted') },
+				{ id: 'finished', label: tieStatusLabel('finished') }
 			] as const
 		)
 			.map((item) => ({
@@ -142,7 +143,7 @@
 
 {#if actionItems.length > 0}
 	<div
-		class="flex flex-wrap items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-2.5"
+		class="flex flex-wrap items-center gap-2 rounded-element border border-amber-200 bg-amber-50/70 px-4 py-2.5"
 	>
 		<span class="text-xs font-semibold text-amber-800">要対応</span>
 		{#each actionItems as item (item.id)}
@@ -179,7 +180,7 @@
 				{const tie = $derived(allTies.find((t) => t.id === String(draggable.id)))}
 				{#if tie}
 					<div
-						class="overflow-hidden rounded-xl border border-border bg-white opacity-95 shadow-xl"
+						class="overflow-hidden rounded-element border border-border bg-white opacity-95 shadow-xl"
 					>
 						<div class="flex items-stretch">
 							<div

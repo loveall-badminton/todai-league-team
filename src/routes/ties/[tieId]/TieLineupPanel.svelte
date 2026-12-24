@@ -7,7 +7,7 @@
 	import { RUBBER_DEFINITIONS } from '#lib/domain/tokyoLeague.ts';
 	import { rubberLabel, submissionStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { EntityOption } from '#lib/types/entities.ts';
-	import { submissionBadgeColor } from './tiePageHelpers';
+	import { statusBadgeProps } from '#lib/utils/statusTone.ts';
 	import type { TieAdminLineup } from './tieAdminTypes';
 
 	let {
@@ -38,7 +38,7 @@
 	<div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
 		<div class="flex items-center gap-3">
 			<h2 class="text-base font-semibold">{team?.name ?? (side === 'A' ? 'A側' : 'B側')}</h2>
-			<Badge color={submissionBadgeColor(subStatus)}>
+			<Badge {...statusBadgeProps(subStatus)}>
 				{submissionStatusLabel(subStatus)}
 			</Badge>
 		</div>
