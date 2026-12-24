@@ -164,8 +164,8 @@
 			<ConfirmDialog
 				onConfirm={onDeleteConfirm}
 				triggerLabel="選手を削除"
-				triggerClass="text-xs text-red-500 hover:text-red-700 hover:underline"
-				triggerVariant="ghost"
+				triggerVariant="dangerLink"
+				triggerSize="sm"
 				title="選手を削除しますか？"
 				description={`「${player.name}」を削除します。この操作は取り消せません。`}
 				confirmVariant="danger"

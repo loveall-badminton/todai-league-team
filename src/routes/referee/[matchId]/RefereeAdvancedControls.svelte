@@ -57,7 +57,7 @@
 					triggerLabel="記録する"
 					triggerVariant="primary"
 					triggerFullWidth
-					triggerClass="px-4 py-3 font-bold shadow-sm"
+					triggerClass="font-bold shadow-sm"
 					title="レットを記録しますか？"
 					description="スコアは変えずにレットのイベントだけを記録します。"
 					confirmLabel="レットを記録する"

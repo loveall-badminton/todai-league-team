@@ -64,7 +64,8 @@
 					await onChanged();
 				}}
 				triggerLabel="承認解除"
-				triggerClass="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100"
+				triggerVariant="warningSoft"
+				triggerSize="xs"
 				title="試合結果の承認を解除しますか？"
 				description="承認を解除すると審判画面での再操作が可能になります。"
 				confirmLabel="承認を解除する"
@@ -78,7 +79,8 @@
 					await onChanged();
 				}}
 				triggerLabel="運営承認"
-				triggerClass="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100"
+				triggerVariant="successSoft"
+				triggerSize="xs"
 				title="試合結果を運営承認しますか？"
 				description="承認後は審判画面を含むすべての画面で結果の変更ができなくなります。"
 				confirmLabel="運営承認する"

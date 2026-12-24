@@ -19,7 +19,8 @@ import {
 	MATCH_ACTION_CONFLICT_MESSAGE,
 	MATCH_ACTION_RETRYABLE_MESSAGE,
 	isMatchActionConflictError,
-	isMatchActionRetryableError
+	isMatchActionRetryableError,
+	matchActionErrorText
 } from '#lib/server/services/matchActionConflict.ts';
 import * as v from 'valibot';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
@@ -77,7 +78,7 @@ async function applyAction(
 			console.error('[referee] score action may not have been recorded', { matchId, message });
 			return { error: MATCH_ACTION_RETRYABLE_MESSAGE, retryable: true };
 		}
-		return { error: message };
+		return { error: matchActionErrorText(message) };
 	}
 
 	await liveChanges.scoreChanged(matchId, primary.scorePayload);

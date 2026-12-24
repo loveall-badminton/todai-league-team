@@ -58,7 +58,8 @@
 					<ConfirmDialog
 						onConfirm={() => onUnlock(teamId)}
 						triggerLabel="承認を解除"
-						triggerClass="rounded-lg border border-border bg-white px-3 py-1.5 text-xs font-medium text-muted-emphasis hover:bg-zinc-50"
+						triggerVariant="secondary"
+						triggerSize="xs"
 						title="オーダーの承認を解除しますか？"
 						description={`${team?.name ?? side + '側'}のオーダー承認を解除します。チームはオーダーを再編集・再提出できるようになります。`}
 						confirmLabel="承認を解除する"

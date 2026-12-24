@@ -106,7 +106,7 @@
 			await finalsData.refresh();
 			if (result?.message) toast.success(result.message);
 		} catch (e) {
-			toast.error(errorMessage(e, '失敗'));
+			toast.error(errorMessage(e, '組み合わせの作成に失敗しました'));
 		}
 	}
 </script>

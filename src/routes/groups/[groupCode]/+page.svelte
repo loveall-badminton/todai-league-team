@@ -81,7 +81,7 @@
 				toast.success(String((result as { message: string }).message));
 			}
 		} catch (e) {
-			toast.error(errorMessage(e, '失敗'));
+			toast.error(errorMessage(e, '操作に失敗しました'));
 		}
 	}
 </script>
