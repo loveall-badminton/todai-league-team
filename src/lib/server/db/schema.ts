@@ -515,7 +515,8 @@ export const scoreEvents = sqliteTable(
 				'side_retired',
 				'match_finished',
 				'match_confirmed',
-				'match_unconfirmed'
+				'match_unconfirmed',
+				'result_entered'
 			]
 		}).notNull(),
 

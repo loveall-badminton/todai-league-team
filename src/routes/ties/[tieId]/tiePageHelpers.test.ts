@@ -2,7 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
 	rubberStatusTextClass,
 	submissionBadgeColor,
-	getCurrentWorkflowStep
+	getCurrentWorkflowStep,
+	paperGamesFromRows
 } from './tiePageHelpers';
 
 // ─── rubberStatusTextClass ────────────────────────────────────────────────────
@@ -113,5 +114,34 @@ describe('getCurrentWorkflowStep', () => {
 		for (let i = 1; i < steps.length; i++) {
 			expect(steps[i]).toBeGreaterThan(steps[i - 1]);
 		}
+	});
+});
+
+describe('paperGamesFromRows', () => {
+	test('reads the filled games and leaves out empty rows at the end', () => {
+		expect(
+			paperGamesFromRows([
+				{ a: 21, b: 19 },
+				{ a: '15', b: 21 },
+				{ a: null, b: '' }
+			])
+		).toEqual([
+			{ A: 21, B: 19 },
+			{ A: 15, B: 21 }
+		]);
+	});
+
+	test('reports a game with one score, a gap between games and no games', () => {
+		expect(paperGamesFromRows([{ a: 21, b: null }])).toBe(
+			'第1ゲームのスコアを両方入力してください'
+		);
+		expect(
+			paperGamesFromRows([
+				{ a: 21, b: 19 },
+				{ a: null, b: null },
+				{ a: 21, b: 10 }
+			])
+		).toBe('第2ゲームが空いています');
+		expect(paperGamesFromRows([{ a: '', b: '' }])).toBe('ゲームのスコアを入力してください');
 	});
 });

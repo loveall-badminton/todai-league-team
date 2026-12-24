@@ -28,7 +28,8 @@
 		side_retired: 'リタイア',
 		match_finished: '試合終了',
 		match_confirmed: '結果確定',
-		match_unconfirmed: '承認解除'
+		match_unconfirmed: '承認解除',
+		result_entered: '紙の結果を入力'
 	};
 
 	function eventLabel(eventType: string): string {

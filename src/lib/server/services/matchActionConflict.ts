@@ -38,3 +38,12 @@ export const MATCH_ACTION_RETRYABLE_MESSAGE =
 export function isMatchActionRetryableError(message: string): boolean {
 	return RETRYABLE_PATTERNS.some((pattern) => pattern.test(message));
 }
+
+/**
+ * 得点操作のエラーから、運営に見せる文を取り出す。ログで追えるよう、applyMatchActionWithDb は
+ * `[matchAction:<試合>/<操作>]` を、Durable Object 経由なら `[DO:<試合>/<操作>]` も前に付けるので、
+ * 画面に出すときは外す。
+ */
+export function matchActionErrorText(message: string): string {
+	return message.replace(/^(?:\[(?:DO|matchAction):[^\]]*\]\s*)+/, '');
+}

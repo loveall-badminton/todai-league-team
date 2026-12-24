@@ -39,6 +39,25 @@ describe('buildProgressionFromEvents', () => {
 		expect(buildProgressionFromEvents([])).toEqual([]);
 	});
 
+	const paperResult = (seqNo: number): ProgressionEvent => ({
+		type: 'result_entered',
+		seqNo,
+		gameNo: 1,
+		scoreA: 21,
+		scoreB: 19,
+		targetSeqNo: null
+	});
+
+	test('drops the rallies before a paper result, which replaced them', () => {
+		const events = [rally(1, 1, 0), rally(2, 1, 1), paperResult(3)];
+		expect(buildProgressionFromEvents(events)).toEqual([]);
+	});
+
+	test('keeps the rallies when the paper result was undone', () => {
+		const events = [rally(1, 1, 0), paperResult(2), undoApplied(3, 2)];
+		expect(buildProgressionFromEvents(events)).toEqual([{ gameNo: 1, scoreA: 1, scoreB: 0 }]);
+	});
+
 	test('all rally_won events are included when no undos', () => {
 		const events = [rally(1, 1, 0), rally(2, 1, 1), rally(3, 2, 1)];
 		const result = buildProgressionFromEvents(events);

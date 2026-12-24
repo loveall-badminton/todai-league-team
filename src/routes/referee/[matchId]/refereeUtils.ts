@@ -35,6 +35,7 @@ export function undoLabel(
 	if (event.eventType === 'match_suspended') return '中断';
 	if (event.eventType === 'match_resumed') return '再開';
 	if (event.eventType === 'correction_applied') return '訂正';
+	if (event.eventType === 'result_entered') return '紙の結果の入力';
 	if (event.eventType === 'side_retired' || event.eventType === 'side_forfeited') {
 		const name = event.side === 'A' ? sideAName : event.side === 'B' ? sideBName : '?';
 		return `${name} ${event.eventType === 'side_retired' ? 'リタイア' : '棄権'}`;

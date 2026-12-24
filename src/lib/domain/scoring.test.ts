@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
 	applyDoublesServiceAfterRally,
 	applyScoreEvent,
+	checkEnteredResult,
+	completedGameWinner,
 	createInitialDoublesServiceState,
 	createInitialMatchState,
 	getCurrentGame,
@@ -1790,5 +1792,232 @@ describe('scoringConfigError', () => {
 		[{ pointsToWin: 31 }, '勝利点']
 	])('rejects %o', (change, message) => {
 		expect(scoringConfigError({ ...bwf, ...change })).toContain(message);
+	});
+});
+
+// ─── 紙の結果の入力(result_entered) ─────────────────────────────────────────
+
+describe('completedGameWinner', () => {
+	const bwf: ScoringConfig = {
+		maxGames: 3,
+		gamesToWin: 2,
+		pointsToWin: 21,
+		winBy: 2,
+		maxPoints: 30,
+		midGameIntervalPoint: 11
+	};
+
+	test.each([
+		[{ A: 21, B: 10 }, 'A'],
+		[{ A: 20, B: 22 }, 'B'],
+		[{ A: 30, B: 29 }, 'A'],
+		[{ A: 28, B: 30 }, 'B'],
+		[{ A: 21, B: 0 }, 'A']
+	] as const)('%o is a finished game won by %s', (score, winner) => {
+		expect(completedGameWinner(score, bwf)).toBe(winner);
+	});
+
+	test.each([
+		{ A: 21, B: 20 },
+		{ A: 25, B: 10 },
+		{ A: 23, B: 20 },
+		{ A: 31, B: 29 },
+		{ A: 29, B: 29 },
+		{ A: 15, B: 10 },
+		{ A: 21, B: -1 }
+	])('%o is not a finished game', (score) => {
+		expect(completedGameWinner(score, bwf)).toBeNull();
+	});
+});
+
+describe('checkEnteredResult', () => {
+	const fifteen: ScoringConfig = {
+		maxGames: 3,
+		gamesToWin: 2,
+		pointsToWin: 15,
+		winBy: 2,
+		maxPoints: 21,
+		midGameIntervalPoint: 8
+	};
+
+	test('a two-game and a three-game match decide the winner', () => {
+		const straight = checkEnteredResult(
+			[
+				{ A: 15, B: 9 },
+				{ A: 16, B: 14 }
+			],
+			fifteen
+		);
+		expect(straight).toMatchObject({ ok: true, winnerSide: 'A', gamesWon: { A: 2, B: 0 } });
+
+		const three = checkEnteredResult(
+			[
+				{ A: 15, B: 9 },
+				{ A: 12, B: 15 },
+				{ A: 19, B: 21 }
+			],
+			fifteen
+		);
+		expect(three).toMatchObject({ ok: true, winnerSide: 'B', gamesWon: { A: 1, B: 2 } });
+		// ファイナルゲームの 8 点でエンドを替えたことになる
+		expect(three.ok && three.games[2]).toMatchObject({
+			gameNo: 3,
+			winnerSide: 'B',
+			midGameIntervalTaken: true,
+			changeEndsRequired: true,
+			changeEndsCompleted: true
+		});
+	});
+
+	test.each([
+		[[], 'ゲームのスコアを入力してください'],
+		[[{ A: 15, B: 9 }], '勝敗が決まっていません'],
+		[[{ A: 15, B: 14 }], '第1ゲームの 15-14 は、終わったゲームのスコアになっていません'],
+		[[{ A: 15.5, B: 9 }], '第1ゲームのスコアを整数で入力してください'],
+		[
+			[
+				{ A: 15, B: 9 },
+				{ A: 15, B: 9 },
+				{ A: 15, B: 9 }
+			],
+			'第2ゲームで勝敗が決まっています'
+		],
+		[
+			[
+				{ A: 15, B: 9 },
+				{ A: 9, B: 15 },
+				{ A: 15, B: 9 },
+				{ A: 15, B: 9 }
+			],
+			'ゲームは 3 つまでです'
+		]
+	] as const)('%o is rejected', (games, message) => {
+		const result = checkEnteredResult([...games], fifteen);
+		expect(result.ok).toBe(false);
+		expect(!result.ok && result.message).toContain(message);
+	});
+});
+
+describe('result_entered', () => {
+	function startedMatch() {
+		const initial = createInitialMatchState({
+			matchId: 'm',
+			tournamentId: 't',
+			courtId: null,
+			discipline: 'MS',
+			now: '2026-06-03T00:00:00.000Z'
+		});
+		return step(
+			initial,
+			{
+				type: 'match_started',
+				idempotencyKey: 'start',
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
+			},
+			singlesPlayers
+		);
+	}
+
+	test('finishes a match in progress with the paper scores, replacing the progress so far', () => {
+		const playing = playRallies(startedMatch(), 'B', 5, singlesPlayers);
+		const finished = step(
+			playing,
+			{
+				type: 'result_entered',
+				idempotencyKey: 'paper',
+				games: [
+					{ A: 21, B: 19 },
+					{ A: 21, B: 15 }
+				]
+			},
+			singlesPlayers
+		);
+		expect(finished).toMatchObject({
+			status: 'finished',
+			winnerSide: 'A',
+			terminalReason: 'normal',
+			currentGameNo: 2,
+			gamesWon: { A: 2, B: 0 },
+			service: null,
+			lastSeqNo: playing.lastSeqNo + 1
+		});
+		expect(finished.games.map((game) => game.score)).toEqual([
+			{ A: 21, B: 19 },
+			{ A: 21, B: 15 }
+		]);
+	});
+
+	test('finishes a match that never started on the system', () => {
+		const initial = createInitialMatchState({
+			matchId: 'm',
+			tournamentId: 't',
+			courtId: null,
+			discipline: 'MS',
+			now: '2026-06-03T00:00:00.000Z'
+		});
+		const finished = step(
+			initial,
+			{
+				type: 'result_entered',
+				idempotencyKey: 'paper',
+				games: [
+					{ A: 10, B: 21 },
+					{ A: 21, B: 23 }
+				]
+			},
+			singlesPlayers
+		);
+		expect(finished).toMatchObject({ status: 'finished', winnerSide: 'B' });
+	});
+
+	test('cannot be entered for a finished match, nor with scores that do not finish it', () => {
+		const playing = startedMatch();
+		expect(() =>
+			step(
+				playing,
+				{ type: 'result_entered', idempotencyKey: 'p', games: [{ A: 21, B: 19 }] },
+				singlesPlayers
+			)
+		).toThrow('勝敗が決まっていません');
+
+		// 第1ゲームのあと、第2ゲームの途中から紙に切り替えた
+		const interval = playRallies(playing, 'A', 21, singlesPlayers);
+		const done = step(
+			step(
+				interval,
+				{
+					type: 'game_started',
+					idempotencyKey: 'g2',
+					gameNo: 2,
+					initialServerPlayerId: 'a1',
+					initialReceiverPlayerId: 'b1'
+				},
+				singlesPlayers
+			),
+			{
+				type: 'result_entered',
+				idempotencyKey: 'p',
+				games: [
+					{ A: 21, B: 0 },
+					{ A: 21, B: 0 }
+				]
+			},
+			singlesPlayers
+		);
+		expect(() =>
+			step(
+				done,
+				{
+					type: 'result_entered',
+					idempotencyKey: 'p2',
+					games: [
+						{ A: 21, B: 0 },
+						{ A: 21, B: 0 }
+					]
+				},
+				singlesPlayers
+			)
+		).toThrow('結果を入力できるのは、終わっていない試合だけです');
 	});
 });

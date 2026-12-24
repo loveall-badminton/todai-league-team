@@ -20,7 +20,11 @@ import {
 	otherSide,
 	scoreOfSide
 } from './service';
-import { ACTIVE_MATCH_STATUSES, CONFIRMABLE_MATCH_STATUSES } from './matchStatus';
+import {
+	ACTIVE_MATCH_STATUSES,
+	CONFIRMABLE_MATCH_STATUSES,
+	PAPER_RESULT_MATCH_STATUSES
+} from './matchStatus';
 
 export {
 	applyDoublesServiceAfterRally,
@@ -176,6 +180,8 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
 				status: state.confirmedFromStatus ?? 'finished',
 				confirmedFromStatus: null
 			};
+		case 'result_entered':
+			return applyResultEntered(state, input.games);
 	}
 }
 
@@ -185,6 +191,107 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
  */
 export function applyMatchCancellation(state: MatchState, now: string): MatchState {
 	return withSeq({ ...state, status: 'cancelled', service: null }, now);
+}
+
+/**
+ * 終わったゲームのスコアなら勝った側。ルールどおりに進めて、そのスコアで終わることがありえる
+ * ときだけ勝者を返す(21点制なら 21-10、22-20、30-29 は終わったスコア。25-10 や 21-20 は違う)。
+ */
+export function completedGameWinner(score: GameScore, config: ScoringConfig): Side | null {
+	for (const side of ['A', 'B'] as const) {
+		const own = score[side];
+		const other = score[otherSide(side)];
+		const winningScore = Math.max(
+			config.pointsToWin,
+			Math.min(other + config.winBy, config.maxPoints)
+		);
+		if (other >= 0 && own === winningScore && other < own) return side;
+	}
+	return null;
+}
+
+export type EnteredResult =
+	| { ok: true; games: GameState[]; gamesWon: { A: number; B: number }; winnerSide: Side }
+	| { ok: false; message: string };
+
+/**
+ * 紙の記録から入力されたゲームスコアを確かめる。審判画面の入力では起こらない並び
+ * (勝敗が決まったあとのゲーム、終わっていないゲーム)を、運営に分かる言葉で返す。
+ */
+export function checkEnteredResult(games: GameScore[], config: ScoringConfig): EnteredResult {
+	if (games.length === 0) return { ok: false, message: 'ゲームのスコアを入力してください' };
+	if (games.length > config.maxGames) {
+		return { ok: false, message: `ゲームは ${config.maxGames} つまでです` };
+	}
+	const gamesWon = { A: 0, B: 0 };
+	const gameStates: GameState[] = [];
+	for (const [index, score] of games.entries()) {
+		const gameNo = index + 1;
+		if (!Number.isInteger(score.A) || !Number.isInteger(score.B)) {
+			return { ok: false, message: `第${gameNo}ゲームのスコアを整数で入力してください` };
+		}
+		if (isMatchWon(gamesWon, 'A', config) || isMatchWon(gamesWon, 'B', config)) {
+			return {
+				ok: false,
+				message: `第${gameNo - 1}ゲームで勝敗が決まっています。第${gameNo}ゲームは入力しないでください`
+			};
+		}
+		const winnerSide = completedGameWinner(score, config);
+		if (!winnerSide) {
+			return {
+				ok: false,
+				message: `第${gameNo}ゲームの ${score.A}-${score.B} は、終わったゲームのスコアになっていません(${config.pointsToWin}点制)`
+			};
+		}
+		gamesWon[winnerSide] += 1;
+		const reachedInterval = Math.max(score.A, score.B) >= config.midGameIntervalPoint;
+		const isFinalGame = gameNo === config.maxGames;
+		gameStates.push({
+			gameNo,
+			score: { A: score.A, B: score.B },
+			winnerSide,
+			midGameIntervalTaken: reachedInterval,
+			changeEndsRequired: isFinalGame && reachedInterval,
+			changeEndsCompleted: isFinalGame && reachedInterval
+		});
+	}
+	const winnerSide = isMatchWon(gamesWon, 'A', config)
+		? 'A'
+		: isMatchWon(gamesWon, 'B', config)
+			? 'B'
+			: null;
+	if (!winnerSide) {
+		return {
+			ok: false,
+			message: `勝敗が決まっていません(${config.gamesToWin}ゲーム先取)。残りのゲームも入力してください`
+		};
+	}
+	return { ok: true, games: gameStates, gamesWon, winnerSide };
+}
+
+/**
+ * 紙で続けた試合の結果を入れて、試合を終わらせる。それまでのシステム上の経過(途中のゲームを
+ * 含む)は、紙の記録で置き換える。取り消せば入力前の状態に戻る(undo.ts)。
+ */
+function applyResultEntered(state: MatchState, games: GameScore[]): MatchState {
+	assertStatusIn(
+		state,
+		PAPER_RESULT_MATCH_STATUSES,
+		'結果を入力できるのは、終わっていない試合だけです'
+	);
+	const result = checkEnteredResult(games, state.scoring);
+	if (!result.ok) throw new Error(result.message);
+	return {
+		...state,
+		status: 'finished',
+		currentGameNo: result.games.length,
+		games: result.games,
+		gamesWon: result.gamesWon,
+		winnerSide: result.winnerSide,
+		terminalReason: 'normal',
+		service: null,
+		suspendedFromStatus: null
+	};
 }
 
 function assertStatusIn(state: MatchState, allowed: readonly MatchStatus[], message: string): void {

@@ -104,6 +104,8 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 
 **Never** directly update `matches.currentScoreA` without going through this path.
 
+A match finished on paper during an outage is entered afterwards as one `result_entered` event with the game scores (tie page, 「紙の結果を入力」, `enterPaperResult` in `tie.remote.ts`); `checkEnteredResult` in `scoring.ts` checks the scores. It goes through the same path, replaces the progress recorded so far, and can be undone like any other last action.
+
 The referee screen makes the `idempotencyKey` and sends the `observedSeqNo` it is showing (`scoreSender.svelte.ts`). A resend after a lost answer reuses both, so a point is never recorded twice. If another device recorded first, the stale `observedSeqNo` is rejected as a conflict. Server errors where the write may or may not have happened return `retryable: true` (`matchActionConflict.ts`). Score events record who entered them (`actor_name`, `actor_user_id`), for audit only: the referee screen does not show it.
 
 ## Realtime (WebSocket live scores)
