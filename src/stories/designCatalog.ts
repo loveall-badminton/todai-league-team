@@ -1,5 +1,5 @@
 /**
- * /settings/design に並べる見本の一覧。
+ * Storybook の「Foundations」に並べる見本の一覧。
  * Tailwind はソースに書かれたクラス名だけを CSS にするので、クラス名は組み立てずにそのまま書く。
  */
 import { TIE_STATUSES } from '#lib/domain/tieProgress.ts';

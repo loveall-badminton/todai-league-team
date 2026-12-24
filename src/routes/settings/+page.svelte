@@ -60,20 +60,6 @@
 	</div>
 </Card>
 
-<!-- Design rules -->
-<Card>
-	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div>
-			<h2 class="font-semibold text-default">デザインの決まり</h2>
-			<p class="mt-1 text-sm text-muted-foreground">
-				画面を作るときの色・文字・角の丸みと、共通の部品の見本です。
-			</p>
-		</div>
-
-		<AppButton variant="secondary" href={resolve('settings/design')}>開く</AppButton>
-	</div>
-</Card>
-
 <!-- Scoring rules -->
 <section class="space-y-3">
 	<h2 class="font-semibold text-default">得点ルール</h2>

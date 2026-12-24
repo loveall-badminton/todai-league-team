@@ -11,18 +11,20 @@
 
 	/* ── 色: 役割で指定する。画面では bg-amber-100 のような色の名前を使わない ──
 	   各トーンは5段: 文字・アイコン(X)、淡い背景(X-bg)、バッジの背景(X-soft)、
-	   枠線(X-border)、塗りつぶし(X-solid、上に白い文字) */
+	   枠線(X-border)、塗りつぶし(X-solid、上に白い文字)。
+	   X と X-solid は、白・X-soft の上の小さな文字でもコントラスト 4.5:1 を満たす段にする
+	   (Storybook の見本のテストが axe で調べる) */
 	--color-success: var(--color-emerald-700);
 	--color-success-bg: var(--color-emerald-50);
 	--color-success-soft: var(--color-emerald-100);
 	--color-success-border: var(--color-emerald-200);
-	--color-success-solid: var(--color-emerald-600);
+	--color-success-solid: var(--color-emerald-700);
 
 	--color-warning: var(--color-amber-800);
 	--color-warning-bg: var(--color-amber-50);
 	--color-warning-soft: var(--color-amber-100);
 	--color-warning-border: var(--color-amber-300);
-	--color-warning-solid: var(--color-amber-600);
+	--color-warning-solid: var(--color-amber-700);
 
 	--color-danger: var(--color-red-700);
 	--color-danger-bg: var(--color-red-50);
@@ -44,7 +46,7 @@
 	--color-accent-solid: var(--color-violet-600);
 
 	/* コートの左右(A側・B側)。審判画面・ライブのグラフ・コート図で同じ色にする */
-	--color-court-a: var(--color-pink-600);
+	--color-court-a: var(--color-pink-700);
 	--color-court-a-bg: var(--color-pink-50);
 	--color-court-a-soft: var(--color-pink-100);
 	--color-court-a-border: var(--color-pink-300);
@@ -53,7 +55,7 @@
 	--color-court-b-bg: var(--color-cyan-50);
 	--color-court-b-soft: var(--color-cyan-100);
 	--color-court-b-border: var(--color-cyan-300);
-	--color-court-b-solid: var(--color-cyan-600);
+	--color-court-b-solid: var(--color-cyan-700);
 
 	/* キーボード操作で、いまどこにいるかを示す枠 */
 	--color-focus: var(--color-blue-600);

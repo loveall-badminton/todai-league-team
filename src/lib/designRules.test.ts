@@ -2,7 +2,7 @@
  * デザインの決まり(src/routes/layout.css の @theme)を守っているかを調べる。
  * 色は役割のトークン(success / warning / danger / info / accent / court-a / court-b)、
  * 文字は text-2xs 以上の段、角の丸みは container / element / control / full だけを使う。
- * 部品と見本は /settings/design で見られる。
+ * 部品と見本は Storybook(pnpm storybook)で見られる。
  */
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
