@@ -11,10 +11,10 @@ import {
 import { getPublicRubbers } from '#lib/server/services/liveBoardService.ts';
 import {
 	confirmTie as confirmTieService,
-	cutoffTie as cutoffTieService,
 	startTie as startTieService,
 	unstartTie as unstartTieService
 } from '#lib/server/services/tieOperationService.ts';
+import { cutoffTie as cutoffTieService } from '#lib/server/services/tieCancellationService.ts';
 import { error } from '@sveltejs/kit';
 import { applyMatchActionWithRealtime } from '#lib/server/services/matchRealtimeActionService.ts';
 import * as v from 'valibot';

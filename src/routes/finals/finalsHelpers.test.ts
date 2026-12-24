@@ -5,7 +5,12 @@ import {
 	getFifthPlaceHint,
 	getSemifinalsHint,
 	canGenerateFinals,
-	getFinalsHint
+	getFinalsHint,
+	isSuggestionMismatch,
+	seedSelection,
+	standingLabel,
+	suggestedTeamId,
+	teamSelectItems
 } from './finalsHelpers';
 
 const allReady = {
@@ -146,5 +151,85 @@ describe('getFinalsHint', () => {
 
 	test('returns null when both semis are confirmed', () => {
 		expect(getFinalsHint(confirmed, { tieCode: 'X-2', status: 'confirmed' })).toBeNull();
+	});
+});
+
+// ─── チーム選択 ────────────────────────────────────────────────────────────────
+
+const suggestions = [
+	{ tieCode: 'X-1', teamAId: 'a1', teamBId: 'b2' },
+	{ tieCode: 'X-2', teamAId: 'a2', teamBId: 'b1' },
+	{ tieCode: 'X-3', teamAId: 'a3', teamBId: null }
+];
+
+describe('suggestedTeamId', () => {
+	test('returns the suggested team for the side', () => {
+		expect(suggestedTeamId(suggestions, 'X-1', 'B')).toBe('b2');
+	});
+
+	test('returns an empty string when there is no suggestion', () => {
+		expect(suggestedTeamId(suggestions, 'X-3', 'B')).toBe('');
+		expect(suggestedTeamId(suggestions, 'X-9', 'A')).toBe('');
+	});
+});
+
+describe('seedSelection', () => {
+	test('prefers teams of existing ties and falls back to suggestions', () => {
+		const ties = [{ tieCode: 'X-1', teamAId: 'a3', teamBId: null }];
+		expect(seedSelection(ties, suggestions)).toEqual({
+			x1TeamAId: 'a3',
+			x1TeamBId: 'b2',
+			x2TeamAId: 'a2',
+			x2TeamBId: 'b1',
+			x3TeamAId: 'a3',
+			x3TeamBId: ''
+		});
+	});
+});
+
+describe('isSuggestionMismatch', () => {
+	test('is true only when a different team than the suggestion is selected', () => {
+		expect(isSuggestionMismatch(suggestions, 'X-1', 'A', 'a2')).toBe(true);
+		expect(isSuggestionMismatch(suggestions, 'X-1', 'A', 'a1')).toBe(false);
+		expect(isSuggestionMismatch(suggestions, 'X-1', 'A', '')).toBe(false);
+		expect(isSuggestionMismatch(suggestions, 'X-3', 'B', 'b3')).toBe(false);
+	});
+});
+
+describe('standingLabel', () => {
+	const standings = [
+		{ teamId: 'a1', rank: 1, requiresTiebreaker: false },
+		{ teamId: 'a2', rank: 2, requiresTiebreaker: true },
+		{ teamId: 'a3', rank: null }
+	];
+
+	test('marks ranks that need a tiebreaker as provisional', () => {
+		expect(standingLabel(standings, 'a1')).toBe('1位');
+		expect(standingLabel(standings, 'a2')).toBe('暫定2位');
+	});
+
+	test('returns null without a rank', () => {
+		expect(standingLabel(standings, 'a3')).toBeNull();
+		expect(standingLabel(standings, 'zz')).toBeNull();
+	});
+});
+
+describe('teamSelectItems', () => {
+	test('lists the group by rank with rank labels', () => {
+		const teams = [
+			{ id: 'a2', name: 'Team A2', shortName: 'A2', groupCode: 'A' as const },
+			{ id: 'b1', name: 'Team B1', shortName: null, groupCode: 'B' as const },
+			{ id: 'a1', name: 'Team A1', shortName: null, groupCode: 'A' as const },
+			{ id: 'a9', name: 'Team A9', shortName: null, groupCode: 'A' as const }
+		];
+		const standingA = [
+			{ teamId: 'a1', rank: 1 },
+			{ teamId: 'a2', rank: 2, requiresTiebreaker: true }
+		];
+		expect(teamSelectItems(teams, 'A', standingA, standingA)).toEqual([
+			{ value: 'a1', label: 'Team A1（A 1位）' },
+			{ value: 'a2', label: 'A2（A 暫定2位）' },
+			{ value: 'a9', label: 'Team A9' }
+		]);
 	});
 });

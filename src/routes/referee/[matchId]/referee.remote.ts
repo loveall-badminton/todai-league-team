@@ -17,7 +17,7 @@ import {
 	type MatchActionRealtimeResult
 } from '#lib/server/services/matchRealtimeActionService.ts';
 import { getScheduleTieData } from '#lib/server/services/livePageService.ts';
-import { cancelMatchRubber } from '#lib/server/services/tieOperationService.ts';
+import { cancelMatchRubber } from '#lib/server/services/tieCancellationService.ts';
 import {
 	MATCH_ACTION_CONFLICT_MESSAGE,
 	isMatchActionConflictError

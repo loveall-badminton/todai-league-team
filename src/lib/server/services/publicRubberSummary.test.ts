@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createPublicRubberSummaries } from './liveBoardService';
+import { createPublicRubberSummaries } from './publicRubberSummary';
 
 const rubber = {
 	id: 'rubber-1',

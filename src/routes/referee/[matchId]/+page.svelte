@@ -1,9 +1,7 @@
 <script lang="ts">
 	import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
-	import Card from '#lib/components/ui/Card.svelte';
 	import CourtSideToggle from '#lib/components/CourtSideToggle.svelte';
-	import LongPressButton from '#lib/components/ui/LongPressButton.svelte';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import {
 		hasScoreUpdate,
@@ -13,7 +11,6 @@
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import { applyRefereeScorePayload, type RefereeLiveView } from './refereeRealtime';
 	import { LiveValue } from '#lib/live/index.ts';
-	import { cn } from '#lib/utils/cn.ts';
 	import { refreshAll } from '$app/navigation';
 	import { onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
@@ -22,17 +19,17 @@
 	import RefereeCourtDiagram from './RefereeCourtDiagram.svelte';
 	import RefereeEventLog from './RefereeEventLog.svelte';
 	import RefereeMatchFinishedCard from './RefereeMatchFinishedCard.svelte';
+	import RefereeScoreCard from './RefereeScoreCard.svelte';
 	import RefereeScoresheet from './RefereeScoresheet.svelte';
-	import { rallyWonCommand, start, startGame, undoCommand } from './referee.remote';
-	import { loadJsonFromLocalStorage, saveJsonToLocalStorage } from '#lib/utils/localStorage.ts';
+	import RefereeStartGameCard from './RefereeStartGameCard.svelte';
+	import { CourtEnds } from './courtEnds.svelte';
+	import { rallyWonCommand, undoCommand } from './referee.remote';
 	import {
 		hasFormError,
 		undoLabel as buildUndoLabel,
 		findLastUndoableEvent,
 		playerOptions
 	} from './refereeUtils';
-	import * as v from 'valibot';
-	import AppSelect from '#lib/components/ui/AppSelect.svelte';
 	import { Undo2 } from '@lucide/svelte';
 
 	let { data }: PageProps = $props();
@@ -91,19 +88,6 @@
 		}
 	}
 
-	const enhancedStart = start.enhance(async (form) => {
-		await form.submit();
-		await handleStartFormResult(start.result);
-	});
-
-	const enhancedStartGame = startGame.enhance(async (form) => {
-		await form.submit();
-		await handleStartFormResult(startGame.result);
-	});
-
-	const courtSideSchema = v.picklist(['left', 'right']);
-	const manualChangeCountSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
-
 	let currentGame = $derived(
 		matchState.games.find((game) => game.gameNo === matchState.currentGameNo)
 	);
@@ -152,36 +136,11 @@
 			: [...playerOptions(sideBPlayers), ...playerOptions(sideAPlayers)]
 	);
 
-	// ── Change-of-ends tracking ────────────────────────────────────────────────
-	let courtSideKey = $derived(`referee_side_${matchState.matchId}`);
-	let manualChangeCountKey = $derived(`referee_changecount_${matchState.matchId}`);
-	let sideAStartsLeft = $state(true);
-
-	let manualChangeCount = $state(0);
-
-	onMount(() => {
-		const stored = loadJsonFromLocalStorage(courtSideKey, courtSideSchema);
-		if (stored === 'right') setSideAStartsLeft(false);
-		else if (stored === 'left') setSideAStartsLeft(true);
-
-		manualChangeCount =
-			loadJsonFromLocalStorage(manualChangeCountKey, manualChangeCountSchema) ?? 0;
-	});
-
-	function setSideAStartsLeft(val: boolean) {
-		sideAStartsLeft = val;
-		saveJsonToLocalStorage(courtSideKey, courtSideSchema, val ? 'left' : 'right');
-	}
-
-	function doChangeEnds() {
-		manualChangeCount += 1;
-		saveJsonToLocalStorage(manualChangeCountKey, manualChangeCountSchema, manualChangeCount);
-	}
-
-	let sideAIsLeft = $derived(manualChangeCount % 2 === 0 ? sideAStartsLeft : !sideAStartsLeft);
-
-	let initialServerPlayerId = $state('');
-	let initialReceiverPlayerId = $state('');
+	// エンド(コートの左右)。端末ごとに localStorage に保存する
+	const courtEnds = new CourtEnds(() => matchState.matchId);
+	onMount(() => courtEnds.load());
+	const doChangeEnds = () => courtEnds.changeEnds();
+	let sideAIsLeft = $derived(courtEnds.sideAIsLeft);
 
 	let leftSide = $derived(sideAIsLeft ? ('A' as const) : ('B' as const));
 	let rightSide = $derived(sideAIsLeft ? ('B' as const) : ('A' as const));
@@ -192,44 +151,15 @@
 
 	let leftAccent = $derived<'pink' | 'cyan'>(leftSide === 'A' ? 'pink' : 'cyan');
 	let rightAccent = $derived<'pink' | 'cyan'>(leftSide === 'A' ? 'cyan' : 'pink');
+	// 左右の得点カード
+	let scoreCards = $derived([
+		{ side: leftSide, name: leftSideName, players: leftSidePlayers, accent: leftAccent },
+		{ side: rightSide, name: rightSideName, players: rightSidePlayers, accent: rightAccent }
+	]);
+	let scoreDisabled = $derived(
+		matchState.status !== 'playing' || isScoringLocked || scoreActionPending
+	);
 </script>
-
-{#snippet scoreCard(
-	side: 'A' | 'B',
-	name: string,
-	teamName: string | null | undefined,
-	score: number,
-	accent: 'pink' | 'cyan',
-	serviceActive: boolean
-)}
-	<Card
-		class={cn(
-			serviceActive && ['border-2', accent === 'pink' ? 'border-pink-500' : 'border-cyan-500']
-		)}
-		innerClass="flex flex-col h-full"
-	>
-		<p class="grow text-sm font-medium text-muted-foreground">{name}</p>
-		{#if teamName}
-			<p class="text-xs text-muted">{teamName}</p>
-		{/if}
-		<p class="mt-1 text-5xl leading-none font-bold tabular-nums sm:text-7xl">{score}</p>
-		<div class="mt-4">
-			<LongPressButton
-				type="button"
-				class={cn(
-					'h-20 w-full rounded-2xl text-2xl font-bold text-white active:scale-95 disabled:bg-zinc-200 disabled:text-muted',
-					accent === 'pink' ? 'bg-pink-600 hover:bg-pink-700' : 'bg-cyan-600 hover:bg-cyan-700'
-				)}
-				disabled={matchState.status !== 'playing' || isScoringLocked || scoreActionPending}
-				onclick={() => applyScoreAction(() => rallyWonCommand({ side }))}
-				onLongPress={() => applyScoreAction(() => rallyWonCommand({ side }))}
-				onShortPress={() => toast.info('得点を記録するには長押ししてください')}
-			>
-				+1
-			</LongPressButton>
-		</div>
-	</Card>
-{/snippet}
 
 <svelte:head>
 	<title>スコア入力 | 東大リーグ団体戦</title>
@@ -270,100 +200,35 @@
 
 	<!-- Start game form -->
 	{#if matchState.status === 'scheduled' || matchState.status === 'interval'}
-		<Card>
-			<h2 class="mb-3 font-semibold">
-				{matchState.status === 'scheduled' ? '試合開始' : '次ゲーム開始'}
-			</h2>
-
-			<div class="mb-4">
-				<CourtSideToggle
-					leftTeamName={leftSidePlayers[0]?.teamName}
-					rightTeamName={rightSidePlayers[0]?.teamName}
-					leftPlayers={leftSidePlayers.map((p) => p.name)}
-					rightPlayers={rightSidePlayers.map((p) => p.name)}
-					accentLeft={leftAccent}
-					accentRight={rightAccent}
-					label="エンドを入れ替える"
-					ontoggle={doChangeEnds}
-				/>
-			</div>
-
-			{#if matchState.status === 'scheduled'}
-				<form {...enhancedStart} class="grid gap-3 sm:grid-cols-2">
-					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-foreground">1st サーバー</span>
-						<AppSelect
-							name={start.fields.initialServerPlayerId.as('select').name}
-							bind:value={initialServerPlayerId}
-							items={allPlayerItems}
-							required
-						/>
-					</label>
-					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-foreground">1st レシーバー</span>
-						<AppSelect
-							name={start.fields.initialReceiverPlayerId.as('select').name}
-							bind:value={initialReceiverPlayerId}
-							items={bFirstPlayerItems}
-							required
-						/>
-					</label>
-					<div class="sm:col-span-2">
-						<AppButton type="submit">開始</AppButton>
-					</div>
-				</form>
-			{:else}
-				<form {...enhancedStartGame} class="grid gap-3 sm:grid-cols-2">
-					<input {...startGame.fields.gameNo.as('hidden', matchState.currentGameNo.toString())} />
-					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-foreground">1st サーバー</span>
-						<AppSelect
-							name={startGame.fields.initialServerPlayerId.as('select').name}
-							bind:value={initialServerPlayerId}
-							items={allPlayerItems}
-							required
-						/>
-					</label>
-					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-foreground">1st レシーバー</span>
-						<AppSelect
-							name={startGame.fields.initialReceiverPlayerId.as('select').name}
-							bind:value={initialReceiverPlayerId}
-							items={bFirstPlayerItems}
-							required
-						/>
-					</label>
-					<div class="sm:col-span-2">
-						<AppButton
-							class="rounded-xl bg-zinc-950 px-6 py-2.5 text-sm font-medium text-white hover:bg-zinc-800"
-							type="submit"
-						>
-							開始
-						</AppButton>
-					</div>
-				</form>
-			{/if}
-		</Card>
+		<RefereeStartGameCard
+			status={matchState.status}
+			currentGameNo={matchState.currentGameNo}
+			serverItems={allPlayerItems}
+			receiverItems={bFirstPlayerItems}
+			leftTeamName={leftSidePlayers[0]?.teamName}
+			rightTeamName={rightSidePlayers[0]?.teamName}
+			leftPlayers={leftSidePlayers.map((p) => p.name)}
+			rightPlayers={rightSidePlayers.map((p) => p.name)}
+			accentLeft={leftAccent}
+			accentRight={rightAccent}
+			onchangeends={doChangeEnds}
+			onresult={handleStartFormResult}
+		/>
 	{/if}
 
 	<!-- Score + tap buttons -->
 	<div class="grid grid-cols-2 gap-3">
-		{@render scoreCard(
-			leftSide,
-			leftSideName,
-			leftSidePlayers[0]?.teamName,
-			currentGame?.score[leftSide] ?? 0,
-			leftAccent,
-			matchState.service?.servingSide === leftSide
-		)}
-		{@render scoreCard(
-			rightSide,
-			rightSideName,
-			rightSidePlayers[0]?.teamName,
-			currentGame?.score[rightSide] ?? 0,
-			rightAccent,
-			matchState.service?.servingSide === rightSide
-		)}
+		{#each scoreCards as card (card.side)}
+			<RefereeScoreCard
+				name={card.name}
+				teamName={card.players[0]?.teamName}
+				score={currentGame?.score[card.side] ?? 0}
+				accent={card.accent}
+				serviceActive={matchState.service?.servingSide === card.side}
+				disabled={scoreDisabled}
+				onscore={() => applyScoreAction(() => rallyWonCommand({ side: card.side }))}
+			/>
+		{/each}
 	</div>
 
 	<!-- Change-of-ends -->

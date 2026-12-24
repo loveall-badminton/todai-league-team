@@ -56,8 +56,8 @@ The cf CLI does not read `.env`. With several Cloudflare accounts, run cf throug
 ```
 src/lib/domain/         # Pure functions, no DB/server deps (types, scoring, service, tokyoLeague)
 src/lib/server/db/      # Drizzle schema, auth schema, DB client
-src/lib/server/repositories/  # DB queries (matchRepo, scoreEventRepo, tournamentRepo, teamRepo, tieRepo, leagueSettingsRepo; tokyoLeagueRepository re-exports the last three)
-src/lib/server/services/      # Orchestration (matchActionCore, tieOperationService, lineupService, etc.)
+src/lib/server/repositories/  # DB queries (matchRepo, scoreEventRepo, tournamentRepo, teamRepo, tieRepo, officiatingRepo, groupRankingRepo, leagueSettingsRepo; tokyoLeagueRepository re-exports the last five)
+src/lib/server/services/      # Orchestration (matchActionCore, tieOperationService / tieResultService / tieCancellationService, rubberMatchFactory, lineupService, etc.)
 src/lib/server/realtime/      # WebSocket broadcast helpers (notifyLiveBoard, notifyMatch)
 src/lib/realtime/       # Shared (client+server) channel types, WebSocket client wrapper
 src/lib/components/     # Domain-specific shared components (TieEditForm, RealtimeSync, etc.)

@@ -19,7 +19,7 @@ import {
 	getScoreEventBySeqNo,
 	hasUndoLink
 } from '#lib/server/repositories/scoreEventRepository.ts';
-import { recalculateTieResult } from '#lib/server/services/tieOperationService.ts';
+import { recalculateTieResult } from '#lib/server/services/tieResultService.ts';
 import { asc, eq } from 'drizzle-orm';
 
 export type ApplyMatchActionParams = {
