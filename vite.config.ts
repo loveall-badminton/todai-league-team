@@ -33,6 +33,24 @@ const sveltekitPlugin = () =>
 						: true
 				}),
 		experimental: { remoteFunctions: true },
+		// インラインスクリプトは SvelteKit が nonce(プリレンダーでは hash)を付けたものだけ動かす。
+		// style は bits-ui などが style 属性を使うので unsafe-inline を許す。
+		// frame-ancestors で、ほかのサイトに埋め込ませない(クリックジャッキング対策)
+		csp: {
+			mode: 'auto',
+			directives: {
+				'default-src': ['self'],
+				'script-src': ['self'],
+				'style-src': ['self', 'unsafe-inline'],
+				'img-src': ['self', 'data:', 'blob:'],
+				'font-src': ['self', 'data:'],
+				'connect-src': ['self'],
+				'frame-ancestors': ['none'],
+				'base-uri': ['self'],
+				'form-action': ['self'],
+				'object-src': ['none']
+			}
+		},
 		version: { pollInterval: 300_000 /* 5分ごとにバージョンをチェックする */ }
 	});
 
