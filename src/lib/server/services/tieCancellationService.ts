@@ -71,9 +71,10 @@ export async function cancelMatchRubber(matchId: string, now = nowIso()) {
 }
 
 async function buildCancelMatchRubberOps(db: RequestDb, matchId: string, now: string) {
-	const [match, snapshot] = await db.batch([
-		db.query.matches.findFirst({ where: eq(matches.id, matchId) }),
-		db.query.matchSnapshots.findFirst({ where: eq(matchSnapshots.matchId, matchId) })
+	// db.batch の中の findFirst は、行がないと drizzle が落ちるので select … limit 1 にする
+	const [[match], [snapshot]] = await db.batch([
+		db.select().from(matches).where(eq(matches.id, matchId)).limit(1),
+		db.select().from(matchSnapshots).where(eq(matchSnapshots.matchId, matchId)).limit(1)
 	]);
 	if (!match?.rubberId) throw new Error('この試合は種目と紐づいていません');
 

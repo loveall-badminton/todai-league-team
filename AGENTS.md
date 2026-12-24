@@ -39,7 +39,7 @@ pnpm backup:deploy    # deploy backup worker
 
 The cf CLI does not read `.env`. With several Cloudflare accounts, run cf through `node scripts/cf.mjs …`, which takes `CLOUDFLARE_ACCOUNT_ID` from `.env` (the deploy and seed scripts do this themselves).
 
-**Pre-commit** (lefthook) runs prettier/eslint on staged files plus svelte-check and unit tests in parallel. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, build, check, unit tests, and the backup worker typecheck.
+**Pre-commit** (lefthook) runs prettier/eslint on staged files plus svelte-check and unit tests in parallel. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, build, check, unit tests, and the backup worker typecheck. A second job runs the chromium e2e suite, with a throwaway `BETTER_AUTH_SECRET` in `.dev.vars`; on failure it uploads `test-results/` (traces).
 
 ## Architecture
 
@@ -168,7 +168,7 @@ Writing e2e tests (`e2e/`):
 - Use the shared steps in `e2e/support/`: `ui.ts` (`choose` for AppSelect, `expectToast`), `league.ts` (CSV team import, tie creation, lineups, starting a tie), `referee.ts` (starting a game, scoring until the game ends, confirming the result), `accounts.ts` (creating accounts, logging in). Set data up with these, and test the screen under test through its own UI.
 - Find elements by role and label (`getByRole('button', { name: 'A側チーム' })` finds an AppSelect inside its label). Use `fill()`; do not set values from page scripts. Do not branch on `isVisible()`: a test should know the state it expects.
 
-Coverage thresholds: 90% statements, 80% branches, 90% functions, 90% lines. Schema files are excluded.
+Coverage thresholds: 90% statements, 80% branches, 90% functions, 90% lines. Schema files are excluded. Coverage includes the workerd (`*.cf.test.ts`) tests, which run against a migrated D1. Test repositories and the score write path there (`teamTieRepository.cf.test.ts`, `matchActionFlow.cf.test.ts`). Inside `db.batch`, use `select … limit(1)`, not relational `findFirst`: drizzle crashes when `findFirst` finds no row in a batch.
 
 ## Environment
 

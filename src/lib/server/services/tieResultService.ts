@@ -8,8 +8,9 @@ import { calculateTieResult, rubberStatusFromMatchResultStatus } from '#lib/doma
 
 export async function recalculateTieResult(tieId: string, now = nowIso(), dbParam?: RequestDb) {
 	const db = dbParam ?? getRequestDb();
-	const [tie, rubberRows] = await db.batch([
-		db.query.ties.findFirst({ where: eq(ties.id, tieId) }),
+	// db.batch の中の findFirst は、行がないと drizzle が落ちるので select … limit 1 にする
+	const [[tie], rubberRows] = await db.batch([
+		db.select().from(ties).where(eq(ties.id, tieId)).limit(1),
 		db.select().from(rubbers).where(eq(rubbers.tieId, tieId)).orderBy(asc(rubbers.displayOrder))
 	]);
 	if (!tie) throw new Error('Tie not found');
