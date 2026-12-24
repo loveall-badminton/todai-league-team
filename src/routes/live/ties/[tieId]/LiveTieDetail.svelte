@@ -177,6 +177,7 @@
 				'flex w-full items-center gap-x-2 border-b border-zinc-50 px-4 py-2.5 text-left text-xs transition-colors hover:bg-zinc-50',
 				isPlaying && 'bg-success-bg/50'
 			)}
+			aria-expanded={isExpanded}
 			onclick={() => toggleRubber(rubber.id)}
 		>
 			<!-- スマートフォンでは「女子ダブル/ス」と折り返すので短い表記にする -->
@@ -212,7 +213,10 @@
 				<div class="mb-2 flex items-end justify-between gap-3">
 					<span class="text-xs font-semibold tracking-wide text-muted">スコア推移</span>
 					{#if currentScore}
-						<p class="text-base leading-none font-bold tabular-nums">
+						<p
+							class="text-base leading-none font-bold tabular-nums"
+							aria-label="スコア推移の得点 {currentScore.scoreA}–{currentScore.scoreB}"
+						>
 							<span class="text-court-a">{currentScore.scoreA}</span>
 							<span class="mx-1 text-zinc-300">–</span>
 							<span class="text-court-b">{currentScore.scoreB}</span>
