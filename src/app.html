@@ -5,6 +5,28 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="view-transition" content="same-origin" />
 		<meta name="text-scale" content="scale" />
+		<script>
+			// hydration の前に入力された値を覚えておく。hydration は入力欄を初期値に戻すので、
+			// 終わったあとに src/lib/utils/preHydrationInput.ts が戻す
+			(function () {
+				var typed = new Map();
+				function record(event) {
+					var el = event.target;
+					if (!el || !el.matches || !el.matches('input, textarea, select')) return;
+					var checkable = el.type === 'checkbox' || el.type === 'radio';
+					typed.set(el, checkable ? { checked: el.checked } : { value: el.value });
+				}
+				document.addEventListener('input', record, true);
+				document.addEventListener('change', record, true);
+				window.__preHydrationInput = {
+					typed: typed,
+					stop: function () {
+						document.removeEventListener('input', record, true);
+						document.removeEventListener('change', record, true);
+					}
+				};
+			})();
+		</script>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="tap">
