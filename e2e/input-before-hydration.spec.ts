@@ -1,5 +1,5 @@
-import { test, expect, type Page } from '@playwright/test';
-import { waitForHydration } from './hydration';
+import { test, expect, type Page } from './support/fixtures';
+import { waitForHydration } from './support/hydration';
 
 /** アプリの JS を止めておく。返す関数を呼ぶと読み込ませる */
 async function holdAppScripts(page: Page) {

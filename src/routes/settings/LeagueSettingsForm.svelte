@@ -51,7 +51,7 @@
 	</div>
 
 	<div class="grid gap-4 sm:grid-cols-3">
-		<div class="grid gap-1">
+		<label class="grid gap-1">
 			<span class="text-sm font-medium text-zinc-700">予選ルール</span>
 			<AppSelect
 				{...updateSettings.fields.groupStageScoringRuleId.as(
@@ -60,8 +60,8 @@
 				)}
 				items={scoringRuleItems}
 			/>
-		</div>
-		<div class="grid gap-1">
+		</label>
+		<label class="grid gap-1">
 			<span class="text-sm font-medium text-zinc-700">決勝トーナメントルール</span>
 			<AppSelect
 				{...updateSettings.fields.knockoutScoringRuleId.as(
@@ -70,8 +70,8 @@
 				)}
 				items={scoringRuleItems}
 			/>
-		</div>
-		<div class="grid gap-1">
+		</label>
+		<label class="grid gap-1">
 			<span class="text-sm font-medium text-zinc-700">順位決定再試合</span>
 			<AppSelect
 				{...updateSettings.fields.tiebreakerScoringRuleId.as(
@@ -80,11 +80,11 @@
 				)}
 				items={scoringRuleItems}
 			/>
-		</div>
+		</label>
 	</div>
 
 	<div class="grid gap-4 sm:grid-cols-2">
-		<div class="grid gap-1">
+		<label class="grid gap-1">
 			<span class="text-sm font-medium text-zinc-700">オーダー公開</span>
 			<AppSelect
 				{...updateSettings.fields.lineupRevealPolicy.as(
@@ -93,8 +93,8 @@
 				)}
 				items={lineupRevealItems}
 			/>
-		</div>
-		<div class="grid gap-1">
+		</label>
+		<label class="grid gap-1">
 			<span class="text-sm font-medium text-zinc-700">提出期限 (開始前の分数)</span>
 			<AppInput
 				type="number"
@@ -104,7 +104,7 @@
 				)}
 				min="0"
 			/>
-		</div>
+		</label>
 	</div>
 
 	<div class="flex justify-end border-t border-border-subtle pt-4">

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 
 test.describe('auth bootstrap page', () => {
 	test('redirects authenticated users to home', async ({ page }) => {

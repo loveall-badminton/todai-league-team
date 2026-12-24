@@ -1,108 +1,63 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect } from './support/fixtures';
+import { createTeam, teamLink } from './support/league';
+import { expectToast } from './support/ui';
 
 test.describe.serial('group operations', () => {
+	const TS = Date.now();
 	const TEAMS = {
-		A1: `E2E-GrpA1-${Date.now()}`,
-		A2: `E2E-GrpA2-${Date.now()}`,
-		B1: `E2E-GrpB1-${Date.now()}`,
-		B2: `E2E-GrpB2-${Date.now()}`
+		A1: `E2E-GrpA1-${TS}`,
+		A2: `E2E-GrpA2-${TS}`,
+		B1: `E2E-GrpB1-${TS}`,
+		B2: `E2E-GrpB2-${TS}`
 	};
 
-	async function selectAppSelectOption(page: Page, labelText: string, optionText: string) {
-		await page
-			.locator('label')
-			.filter({ hasText: labelText })
-			.locator('button[data-select-trigger]')
-			.click();
-		await page.waitForTimeout(200);
-		await page.getByRole('option', { name: optionText }).click();
-	}
-
-	test('creates 4 teams and assigns to groups', async ({ page }) => {
-		for (const [key, name] of Object.entries(TEAMS)) {
-			await page.goto('/teams');
-			await page.waitForTimeout(500);
-			await page.getByRole('button', { name: '+ 追加' }).click();
-			await page.locator('input[name^="name/"]').fill(name);
-
-			const group = key.startsWith('A') ? 'Aリーグ' : 'Bリーグ';
-			await selectAppSelectOption(page, 'リーグ', group);
-
-			await page.getByRole('button', { name: '追加', exact: true }).click();
-			await page.waitForTimeout(300);
-		}
+	test('setup: two teams in each group', async ({ page }) => {
+		await createTeam(page, TEAMS.A1, 'Aリーグ');
+		await createTeam(page, TEAMS.A2, 'Aリーグ');
+		await createTeam(page, TEAMS.B1, 'Bリーグ');
+		await createTeam(page, TEAMS.B2, 'Bリーグ');
 
 		await page.goto('/teams');
 		for (const name of Object.values(TEAMS)) {
-			await expect(page.getByText(name)).toBeVisible();
+			await expect(teamLink(page, name)).toBeVisible();
 		}
 	});
 
-	test('shows groups overview page', async ({ page }) => {
+	test('shows the groups overview', async ({ page }) => {
 		await page.goto('/groups');
-		await expect(page.getByText('Aリーグ')).toBeVisible();
-		await expect(page.getByText('Bリーグ').first()).toBeVisible();
-	});
-
-	test('generates round-robin for group A', async ({ page }) => {
-		await page.goto('/groups/A');
 		await expect(page.getByText('Aリーグ').first()).toBeVisible();
-
-		await page.getByRole('button', { name: '総当たり生成' }).click();
-		await page.waitForTimeout(1000);
-		await page.reload();
-
-		await expect(page.getByText(TEAMS.A1).first()).toBeVisible();
-		await expect(page.getByText(TEAMS.A2).first()).toBeVisible();
-	});
-
-	test('shows standings for group A', async ({ page }) => {
-		await page.goto('/groups/A');
-		await expect(page.getByText('順位表')).toBeVisible();
-	});
-
-	test('generates round-robin for group B', async ({ page }) => {
-		await page.goto('/groups/B');
 		await expect(page.getByText('Bリーグ').first()).toBeVisible();
-
-		await page.getByRole('button', { name: '総当たり生成' }).click();
-		await page.waitForTimeout(1000);
-		await page.reload();
 	});
 
-	test('sets manual rank for a team', async ({ page }) => {
+	for (const group of ['A', 'B'] as const) {
+		test(`generates the round-robin for group ${group}`, async ({ page }) => {
+			await page.goto(`/groups/${group}`);
+			await page.getByRole('button', { name: '総当たり生成' }).click();
+			await expectToast(page, /件の対戦を生成しました/);
+
+			await page.reload();
+			const teams = group === 'A' ? [TEAMS.A1, TEAMS.A2] : [TEAMS.B1, TEAMS.B2];
+			for (const name of teams) await expect(page.getByText(name).first()).toBeVisible();
+			await expect(page.getByRole('heading', { name: '順位表' })).toBeVisible();
+		});
+	}
+
+	test('sets a manual rank for a team', async ({ page }) => {
 		await page.goto('/groups/A');
-		await expect(page.getByText('順位表')).toBeVisible();
+		const row = page
+			.locator('tr')
+			.filter({ hasText: TEAMS.A1 })
+			.filter({
+				has: page.getByPlaceholder('理由')
+			});
+		await row.getByRole('spinbutton').fill('1');
+		await row.getByPlaceholder('理由').fill('E2E test');
+		await row.getByRole('button', { name: '保存' }).click();
+		await expect(row.getByText('手動', { exact: true })).toBeVisible();
 
-		const rankInput = page
-			.locator('input[placeholder="理由"]')
-			.first()
-			.locator('..')
-			.locator('input[type="number"]')
-			.first();
-		await rankInput.evaluate((el, value) => {
-			const setter = Object.getOwnPropertyDescriptor(
-				window.HTMLInputElement.prototype,
-				'value'
-			)!.set!;
-			setter.call(el, value);
-			el.dispatchEvent(new Event('input', { bubbles: true }));
-		}, '1');
-
-		const reasonInput = page.locator('input[placeholder="理由"]').first();
-		await reasonInput.evaluate((el, value) => {
-			const setter = Object.getOwnPropertyDescriptor(
-				window.HTMLInputElement.prototype,
-				'value'
-			)!.set!;
-			setter.call(el, value);
-			el.dispatchEvent(new Event('input', { bubbles: true }));
-		}, 'E2E test');
-
-		await reasonInput.locator('..').getByRole('button', { name: '保存' }).click();
-		await page.waitForTimeout(800);
 		await page.reload();
-
-		await expect(page.getByText('手動').last()).toBeVisible();
+		await expect(
+			page.locator('tr').filter({ hasText: TEAMS.A1 }).getByText('手動', { exact: true })
+		).toBeVisible();
 	});
 });

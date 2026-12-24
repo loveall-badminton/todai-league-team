@@ -39,6 +39,38 @@ export default defineConfig(
 		}
 	},
 	{
+		// e2e では決まった時間だけ待たない。結果(トースト、URL、要素、件数)を待つ(AGENTS.md の Testing)
+		files: ['e2e/**/*.ts'],
+		rules: {
+			'no-restricted-properties': [
+				'error',
+				{
+					property: 'waitForTimeout',
+					message:
+						'決まった時間だけ待たず、結果(トースト・URL・要素の表示や件数)を expect で待ってください。'
+				}
+			]
+		}
+	},
+	{
+		// spec は hydration を待つ page を持つ e2e/support/fixtures の test を使う
+		files: ['e2e/**/*.spec.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					paths: [
+						{
+							name: '@playwright/test',
+							message:
+								'e2e/support/fixtures から import してください(page.goto が hydration を待つ)。'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

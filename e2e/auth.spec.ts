@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect } from './support/fixtures';
 
 test.describe('authenticated user', () => {
 	test('redirects to / when accessing login page while logged in', async ({ page }) => {
@@ -28,7 +28,6 @@ test.describe('unauthenticated user', () => {
 
 	test('redirectTo parameter preserves destination', async ({ page }) => {
 		await page.goto('/ties');
-		const url = page.url();
-		expect(url).toContain('redirectTo=');
+		await expect(page).toHaveURL(/redirectTo=/);
 	});
 });
