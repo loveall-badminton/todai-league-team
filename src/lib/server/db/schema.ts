@@ -556,6 +556,9 @@ export const scoreEvents = sqliteTable(
 
 		actorName: text('actor_name'),
 
+		// 入力したアカウント(user.id)。表示名は変えられるので、たどるときはこちらを使う
+		actorUserId: text('actor_user_id'),
+
 		idempotencyKey: text('idempotency_key').notNull(),
 
 		createdAt: text('created_at')

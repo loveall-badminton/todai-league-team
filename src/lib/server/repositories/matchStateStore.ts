@@ -26,6 +26,7 @@ export function buildScoreEventInsert(
 		beforeState: MatchState;
 		afterState: MatchState;
 		actorName?: string | null;
+		actorUserId?: string | null;
 		now: string;
 		seqNo?: number;
 		eventType?: ScoreEventType;
@@ -70,6 +71,7 @@ export function buildScoreEventInsert(
 			buildEventPayload(params.input, params.beforeState, params.afterState)
 		),
 		actorName: params.actorName ?? null,
+		actorUserId: params.actorUserId ?? null,
 		idempotencyKey: params.input.idempotencyKey,
 		createdAt: params.now
 	});

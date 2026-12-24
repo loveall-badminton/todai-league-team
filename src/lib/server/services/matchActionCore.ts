@@ -27,6 +27,7 @@ export type ApplyMatchActionParams = {
 	matchId: string;
 	input: ScoreEventInput;
 	actorName?: string | null;
+	actorUserId?: string | null;
 	now: string;
 	beforeState?: MatchState;
 	players?: MatchPlayer[];
@@ -51,7 +52,7 @@ async function applyMatchActionWithDbImpl(
 	db: RequestDb,
 	params: ApplyMatchActionParams
 ): Promise<{ afterState: MatchState; input: ScoreEventInput }> {
-	const { matchId, actorName, now } = params;
+	const { matchId, actorName, actorUserId, now } = params;
 	const duplicate = await getScoreEventByIdempotencyKey(matchId, params.input.idempotencyKey, db);
 	if (duplicate) {
 		const payload = parsePayload(duplicate.payloadJson);
@@ -75,6 +76,7 @@ async function applyMatchActionWithDbImpl(
 		beforeState,
 		afterState,
 		actorName,
+		actorUserId,
 		now
 	});
 	const matchUpdate = buildMatchUpdate(db, afterState);

@@ -104,6 +104,8 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
 
 **Never** directly update `matches.currentScoreA` without going through this path.
 
+The referee screen makes the `idempotencyKey` and sends the `observedSeqNo` it is showing (`scoreSender.svelte.ts`). A resend after a lost answer reuses both, so a point is never recorded twice. If another device recorded first, the stale `observedSeqNo` is rejected as a conflict. Server errors where the write may or may not have happened return `retryable: true` (`matchActionConflict.ts`). Score events record who entered them (`actor_name`, `actor_user_id`).
+
 ## Realtime (WebSocket live scores)
 
 The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-league-realtime`). It has no public URL (`workersDev: false`); the app reaches it only through Durable Object bindings that name its Worker (`bindings.durableObject({ worker, exportName })`).

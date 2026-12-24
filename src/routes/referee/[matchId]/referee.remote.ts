@@ -20,11 +20,28 @@ import { getScheduleTieData } from '#lib/server/services/livePageService.ts';
 import { cancelMatchRubber } from '#lib/server/services/tieCancellationService.ts';
 import {
 	MATCH_ACTION_CONFLICT_MESSAGE,
-	isMatchActionConflictError
+	MATCH_ACTION_RETRYABLE_MESSAGE,
+	isMatchActionConflictError,
+	isMatchActionRetryableError
 } from '#lib/server/services/matchActionConflict.ts';
 import * as v from 'valibot';
 
 const sideSchema = SideSchema;
+
+/**
+ * 得点操作ごとに端末が付ける値。
+ * - idempotencyKey: 操作ごとに端末で作る。送り直しても同じ値なので、二重に記録されない
+ * - observedSeqNo: 端末に表示している状態の連番。ほかの端末が先に記録していたら競合として断る
+ */
+const actionMetaEntries = {
+	idempotencyKey: v.pipe(v.string(), v.uuid()),
+	observedSeqNo: v.pipe(v.number(), v.integer(), v.minValue(0))
+};
+type ActionMeta = { idempotencyKey: string; observedSeqNo: number };
+
+export type ScoreActionResult =
+	| { error: string; conflict?: boolean; retryable?: boolean }
+	| { scorePayload: MatchActionRealtimeResult['scorePayload'] };
 
 async function applyAction(
 	matchId: string,
@@ -32,11 +49,8 @@ async function applyAction(
 		state: Awaited<ReturnType<typeof getMatchState>>,
 		players: MatchPlayer[]
 	) => ScoreEventInput
-): Promise<
-	| { error: string; conflict?: boolean }
-	| { scorePayload: MatchActionRealtimeResult['scorePayload'] }
-> {
-	await requireRefereeMatchAccess(matchId);
+): Promise<ScoreActionResult> {
+	const user = await requireRefereeMatchAccess(matchId);
 	const state = await getMatchState(matchId);
 	const players = await getMatchPlayers(matchId);
 	let primary: MatchActionRealtimeResult;
@@ -45,7 +59,8 @@ async function applyAction(
 		primary = await applyMatchActionWithRealtime({
 			matchId,
 			input: buildInput(state, players),
-			actorName: null,
+			actorName: user.name,
+			actorUserId: user.id,
 			now,
 			beforeState: state,
 			players
@@ -54,6 +69,10 @@ async function applyAction(
 		const message = err instanceof Error ? err.message : '操作に失敗しました';
 		if (isMatchActionConflictError(message)) {
 			return { error: MATCH_ACTION_CONFLICT_MESSAGE, conflict: true };
+		}
+		if (isMatchActionRetryableError(message)) {
+			console.error('[referee] score action may not have been recorded', { matchId, message });
+			return { error: MATCH_ACTION_RETRYABLE_MESSAGE, retryable: true };
 		}
 		return { error: message };
 	}
@@ -127,93 +146,62 @@ export const startGame = form(
 	}
 );
 
-async function rallyWonHandler({ side }: { side: v.InferOutput<typeof sideSchema> }) {
-	const event = getRequestEvent();
-	const matchId = event.params.matchId!;
-	const result = await applyAction(matchId, (state) => ({
-		type: 'rally_won',
-		idempotencyKey: crypto.randomUUID(),
-		observedSeqNo: state.lastSeqNo,
-		side
-	}));
-	return result ?? {};
+function currentMatchId(): string {
+	return getRequestEvent().params.matchId!;
 }
 
-export const rallyWon = form(v.object({ side: sideSchema }), rallyWonHandler);
-export const rallyWonCommand = command(v.object({ side: sideSchema }), rallyWonHandler);
+export const rallyWonCommand = command(
+	v.object({ side: sideSchema, ...actionMetaEntries }),
+	({ side, idempotencyKey, observedSeqNo }) =>
+		applyAction(currentMatchId(), () => ({
+			type: 'rally_won',
+			idempotencyKey,
+			observedSeqNo,
+			side
+		}))
+);
 
-async function undoHandler() {
-	const event = getRequestEvent();
-	const matchId = event.params.matchId!;
-	const result = await applyAction(matchId, (state) => ({
-		type: 'undo',
-		idempotencyKey: crypto.randomUUID(),
-		observedSeqNo: state.lastSeqNo
-	}));
-	return result ?? {};
-}
+export const undoCommand = command(
+	v.object(actionMetaEntries),
+	({ idempotencyKey, observedSeqNo }: ActionMeta) =>
+		applyAction(currentMatchId(), () => ({ type: 'undo', idempotencyKey, observedSeqNo }))
+);
 
-export const undo = form(undoHandler);
-export const undoCommand = command(undoHandler);
+export const letCalledCommand = command(
+	v.object({ reason: LetReasonSchema, note: v.optional(v.string()), ...actionMetaEntries }),
+	({ reason, note, idempotencyKey, observedSeqNo }) =>
+		applyAction(currentMatchId(), () => ({
+			type: 'let_called',
+			idempotencyKey,
+			observedSeqNo,
+			reason,
+			note: note || undefined
+		}))
+);
 
-const letCalledSchema = v.object({
-	reason: LetReasonSchema,
-	note: v.optional(v.string())
-});
+export const forfeitCommand = command(
+	v.object({ side: sideSchema, ...actionMetaEntries }),
+	({ side, idempotencyKey, observedSeqNo }) =>
+		applyAction(currentMatchId(), () => ({
+			type: 'side_forfeited',
+			idempotencyKey,
+			observedSeqNo,
+			side,
+			reason: 'withdrawal'
+		}))
+);
 
-async function letCalledHandler({
-	reason,
-	note
-}: {
-	reason: v.InferOutput<typeof LetReasonSchema>;
-	note?: string;
-}) {
-	const event = getRequestEvent();
-	const matchId = event.params.matchId!;
-	const result = await applyAction(matchId, (state) => ({
-		type: 'let_called',
-		idempotencyKey: crypto.randomUUID(),
-		observedSeqNo: state.lastSeqNo,
-		reason,
-		note: note || undefined
-	}));
-	return result ?? {};
-}
-
-export const letCalled = form(letCalledSchema, letCalledHandler);
-export const letCalledCommand = command(letCalledSchema, letCalledHandler);
-
-async function forfeitHandler({ side }: { side: v.InferOutput<typeof sideSchema> }) {
-	const event = getRequestEvent();
-	const matchId = event.params.matchId!;
-	const result = await applyAction(matchId, (state) => ({
-		type: 'side_forfeited',
-		idempotencyKey: crypto.randomUUID(),
-		observedSeqNo: state.lastSeqNo,
-		side,
-		reason: 'withdrawal'
-	}));
-	return result ?? {};
-}
-
-export const forfeit = form(v.object({ side: sideSchema }), forfeitHandler);
-export const forfeitCommand = command(v.object({ side: sideSchema }), forfeitHandler);
-
-async function retireHandler({ side }: { side: v.InferOutput<typeof sideSchema> }) {
-	const event = getRequestEvent();
-	const matchId = event.params.matchId!;
-	const result = await applyAction(matchId, (state) => ({
-		type: 'side_retired',
-		idempotencyKey: crypto.randomUUID(),
-		observedSeqNo: state.lastSeqNo,
-		side,
-		reason: 'injury'
-	}));
-	return result ?? {};
-}
-
-export const retire = form(v.object({ side: sideSchema }), retireHandler);
-export const retireCommand = command(v.object({ side: sideSchema }), retireHandler);
+export const retireCommand = command(
+	v.object({ side: sideSchema, ...actionMetaEntries }),
+	({ side, idempotencyKey, observedSeqNo }) =>
+		applyAction(currentMatchId(), () => ({
+			type: 'side_retired',
+			idempotencyKey,
+			observedSeqNo,
+			side,
+			reason: 'injury'
+		}))
+);
 
 async function cutoffHandler() {
 	const event = getRequestEvent();
@@ -230,7 +218,6 @@ async function cutoffHandler() {
 	return { scorePayload };
 }
 
-export const cutoff = form(cutoffHandler);
 export const cutoffCommand = command(cutoffHandler);
 
 export const saveRefereeName = form(

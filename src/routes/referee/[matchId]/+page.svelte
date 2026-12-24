@@ -12,7 +12,7 @@
 	import { applyRefereeScorePayload, type RefereeLiveView } from './refereeRealtime';
 	import { LiveValue } from '#lib/live/index.ts';
 	import { refreshAll } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import type { PageProps } from './$types';
 	import RefereeAdvancedControls from './RefereeAdvancedControls.svelte';
@@ -23,6 +23,8 @@
 	import RefereeScoresheet from './RefereeScoresheet.svelte';
 	import RefereeStartGameCard from './RefereeStartGameCard.svelte';
 	import { CourtEnds } from './courtEnds.svelte';
+	import { ScoreSender, type ActionMeta } from './scoreSender.svelte';
+	import RefereeSendStatus from './RefereeSendStatus.svelte';
 	import { rallyWonCommand, undoCommand } from './referee.remote';
 	import { hasFormError, undoLabel as buildUndoLabel, playerOptions } from './refereeUtils';
 	import { Undo2 } from '@lucide/svelte';
@@ -46,27 +48,33 @@
 		return scoreView.apply(update.data.score);
 	}
 
-	type ScoreActionResult = {
-		error?: string;
-		conflict?: boolean;
-		scorePayload?: LiveTopicPayloadMap['score'];
-	};
+	type ScoreActionResult =
+		| { error: string; conflict?: boolean; retryable?: boolean }
+		| { scorePayload: LiveTopicPayloadMap['score'] };
 
-	async function applyScoreAction(run: () => Promise<ScoreActionResult>) {
-		try {
-			const result = await run();
-			if (result.error) {
-				toast.error(result.error);
-				// 他の端末の操作と競合した: 手元の表示が古いので最新に読み直す
-				if (result.conflict) await refreshAll();
-				return;
-			}
-			if (result.scorePayload && scoreView.apply(result.scorePayload) === 'refresh') {
-				await refreshAll();
-			}
-		} catch (err) {
-			toast.error(err instanceof Error ? err.message : '操作に失敗しました');
+	// 得点操作の送信。冪等キーと表示中の連番を付けて送り、送れなかったら同じキーで送り直す
+	const sender = new ScoreSender<ScoreActionResult>({
+		getObservedSeqNo: () => matchState.lastSeqNo,
+		onResult: handleScoreActionResult,
+		onDiscard: refreshAll
+	});
+	onDestroy(() => sender.dispose());
+
+	async function handleScoreActionResult(result: ScoreActionResult) {
+		if ('error' in result) {
+			toast.error(result.error);
+			// 他の端末の操作と競合した: 手元の表示が古いので最新に読み直す
+			if (result.conflict) await refreshAll();
+			return;
 		}
+		if (scoreView.apply(result.scorePayload) === 'refresh') await refreshAll();
+	}
+
+	function sendScoreAction(
+		label: string,
+		request: (meta: ActionMeta) => Promise<ScoreActionResult>
+	): Promise<void> {
+		return sender.send(label, request);
 	}
 
 	function hasScorePayload(v: unknown): v is { scorePayload: LiveTopicPayloadMap['score'] } {
@@ -90,7 +98,7 @@
 
 	let isLocked = $derived(matchState.status === 'confirmed');
 	let isScoringLocked = $derived(isLocked || !!data.match.winnerConfirmedAt);
-	let scoreActionPending = $derived(rallyWonCommand.pending > 0 || undoCommand.pending > 0);
+	let scoreActionPending = $derived(sender.busy);
 
 	// サーバーと同じ規則で、直前の操作だけを取り消しの対象にする(棄権のあとなら棄権を取り消す)
 	let lastUndoableEvent = $derived(findUndoTarget(matchEvents));
@@ -217,6 +225,8 @@
 		/>
 	{/if}
 
+	<RefereeSendStatus {sender} />
+
 	<!-- Score + tap buttons -->
 	<div class="grid grid-cols-2 gap-3">
 		{#each scoreCards as card (card.side)}
@@ -227,7 +237,10 @@
 				accent={card.accent}
 				serviceActive={matchState.service?.servingSide === card.side}
 				disabled={scoreDisabled}
-				onscore={() => applyScoreAction(() => rallyWonCommand({ side: card.side }))}
+				onscore={() =>
+					sendScoreAction(`${card.name} 得点`, (meta) =>
+						rallyWonCommand({ side: card.side, ...meta })
+					)}
 			/>
 		{/each}
 	</div>
@@ -239,7 +252,11 @@
 		class="flex w-full flex-col rounded-xl bg-zinc-950 px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-muted disabled:opacity-50"
 		type="button"
 		disabled={!lastUndoableEvent || isScoringLocked || scoreActionPending}
-		onclick={() => applyScoreAction(() => undoCommand())}
+		onclick={() =>
+			sendScoreAction(
+				lastUndoableEvent ? `取り消し（${undoLabel(lastUndoableEvent)}）` : '取り消し',
+				(meta) => undoCommand(meta)
+			)}
 	>
 		<span class="flex items-center gap-1 text-xs text-zinc-300">
 			<Undo2 class="size-3" />取り消し
@@ -265,7 +282,7 @@
 
 	<!-- Advanced controls -->
 	{#if !isScoringLocked}
-		<RefereeAdvancedControls {sideAName} {sideBName} {applyScoreAction} />
+		<RefereeAdvancedControls {sideAName} {sideBName} {sendScoreAction} />
 	{/if}
 
 	<!-- Event log -->

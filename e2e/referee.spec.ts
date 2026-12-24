@@ -51,6 +51,38 @@ test.describe.serial('referee scoring', () => {
 		await expect(undo).toBeEnabled();
 	});
 
+	test('a point whose answer was lost is sent again and recorded once', async ({ page }) => {
+		await page.goto(matchUrl);
+		const undo = page.getByRole('button', { name: /取り消し/ });
+		await expect(undo).toContainText('サービス設定');
+
+		// 得点はサーバーで記録されるが、その応答が端末に届かない
+		let lost = false;
+		await page.route('**/_app/remote/**', async (route) => {
+			if (lost || route.request().method() !== 'POST') return route.fallback();
+			lost = true;
+			await route.fetch();
+			await route.abort('connectionreset');
+		});
+		await scoreButtons(page).first().click();
+
+		// 「未送信」と出て、同じ操作として送り直される。二重には記録されない
+		await expect(
+			page.getByRole('status').filter({ hasText: '未送信の操作があります' })
+		).toBeVisible();
+		await expect(page.getByRole('status')).toBeHidden();
+		await expect(scoreButtons(page).first()).toBeEnabled();
+		await expect(undo).toContainText('得点 (1–0)');
+
+		await page.reload();
+		await expect(undo).toContainText('得点 (1–0)');
+		// イベントログに、入力したアカウントが出る
+		await expect(page.getByText('入力: Test Admin').first()).toBeVisible();
+
+		await undo.click();
+		await expect(undo).toContainText('サービス設定');
+	});
+
 	test('completes a match in two games and confirms the result', async ({ page }) => {
 		test.setTimeout(90_000);
 		await page.goto(matchUrl);

@@ -16,6 +16,7 @@ export const MatchActionCoordinatorRequestSchema = v.object({
 	matchId: v.string(),
 	input: ScoreEventInputSchema,
 	actorName: v.optional(v.nullable(v.string())),
+	actorUserId: v.optional(v.nullable(v.string())),
 	now: v.string(),
 	// 互換性のためだけに受け付ける。DO は排他区間内でスナップショットを読み直すので使わない。
 	beforeState: v.optional(v.nullable(MatchStateSchema)),
@@ -42,6 +43,7 @@ export type MatchActionCoordinatorRequest = {
 	matchId: string;
 	input: ScoreEventInput;
 	actorName?: string | null;
+	actorUserId?: string | null;
 	now: string;
 	beforeState?: MatchState | null;
 	players?: MatchPlayer[] | null;

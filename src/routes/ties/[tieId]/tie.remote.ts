@@ -99,7 +99,7 @@ export const deleteTie = command(
 );
 
 export const confirmMatch = command(v.object({ matchId: v.string() }), async ({ matchId }) => {
-	requireAdmin();
+	const admin = requireAdmin();
 	const match = await getMatchWithPlayers(matchId);
 	if (!match) error(404, 'Match not found');
 	const verificationReady =
@@ -109,12 +109,12 @@ export const confirmMatch = command(v.object({ matchId: v.string() }), async ({ 
 	if (!verificationReady) {
 		error(400, '試合確定には審判名、勝者確認、運営承認の3点が必要です');
 	}
-	await applyLifecycleMatchAction(matchId, 'match_confirmed');
+	await applyLifecycleMatchAction(matchId, 'match_confirmed', admin);
 });
 
 export const unconfirmMatch = command(v.object({ matchId: v.string() }), async ({ matchId }) => {
-	requireAdmin();
-	await applyLifecycleMatchAction(matchId, 'match_unconfirmed');
+	const admin = requireAdmin();
+	await applyLifecycleMatchAction(matchId, 'match_unconfirmed', admin);
 });
 
 function requireAdminTieId() {
@@ -149,7 +149,8 @@ function notifyTieStructureChange(tieId: string) {
 
 async function applyLifecycleMatchAction(
 	matchId: string,
-	type: 'match_confirmed' | 'match_unconfirmed'
+	type: 'match_confirmed' | 'match_unconfirmed',
+	actor: { id: string; name: string }
 ) {
 	const result = await applyMatchActionWithRealtime({
 		matchId,
@@ -158,7 +159,8 @@ async function applyLifecycleMatchAction(
 			idempotencyKey: crypto.randomUUID(),
 			observedSeqNo: await getMatchSeqNo(matchId)
 		},
-		actorName: null,
+		actorName: actor.name,
+		actorUserId: actor.id,
 		now: new Date().toISOString()
 	});
 	notifyScoreChange(matchId, ['score'], { score: result.scorePayload });
