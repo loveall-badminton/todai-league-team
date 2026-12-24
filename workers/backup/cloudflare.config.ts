@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from 'cf/config';
+import { bindings, defineConfig, exports, triggers } from 'cf/config';
 
 // メインアプリ (todai-league) とは独立した BCP 用 Worker。
 // メインアプリや管理画面が落ちてもバックアップ生成・配信を継続するため、
@@ -17,10 +17,13 @@ export default defineConfig({
 		compatibilityFlags: ['nodejs_compat'],
 		workersDev: true,
 		observability: { logs: { enabled: true } },
-		// cron は止めている(2026-12-24)。2分ごとに大会全体を読み直していて、終わった大会でも
-		// D1 の無料枠(1日500万行)を使い切ったため。変化があったときだけ作る仕組みに置き換える。
-		// 空にしておくと、デプロイで既存の cron も消える
-		triggers: [],
+		// 緊急パケットは、アプリが節目に知らせてきたときに作る(src/scheduler.ts)。cron は、知らせが
+		// 届かなかったときの見回りだけで、前回から変わっていなければ D1 をほとんど読まない。
+		// 以前の2分ごとの定期生成は、終わった大会でも D1 の無料枠(1日500万行)を使い切った
+		triggers: [triggers.scheduled({ schedule: '*/30 * * * *' })],
+		exports: {
+			BackupScheduler: exports.durableObject({ storage: 'sqlite' })
+		},
 		env: {
 			DB: bindings.d1({ name: 'todai-league', id: 'ca60f5c9-9b5d-4b15-ae15-cbd70c7fee3e' }),
 			BACKUP_BUCKET: bindings.r2({ name: 'todai-league-backups' }),

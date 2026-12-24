@@ -2,7 +2,7 @@ import { BACKUP_SECRET } from '$app/env/private';
 import { command } from '$app/server';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import { error } from '@sveltejs/kit';
-import { fetchBackupWorker } from './backupClient.server';
+import { fetchBackupWorker } from '#lib/server/backup/backupWorker.ts';
 import * as v from 'valibot';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
 

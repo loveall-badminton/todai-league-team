@@ -48,6 +48,46 @@ export async function resolveTournament(
 	throw new Error('no tournament found');
 }
 
+/**
+ * score_events は大会でいちばん大きい表なので、全部を読まない書き方にする。
+ *
+ * matches と JOIN すると、大会の試合ごとに全イベントを読んでから並べ替えるので、1回で全行を
+ * 読んでいた(2分ごとの定期生成で D1 の無料枠を使い切った一因)。大会の絞り込みを相関サブクエリに
+ * すると、rowid の大きい方から読んで、必要な件数がそろったところで止まる。
+ * backupSnapshot.cf.test.ts が読む行数を確かめている。
+ */
+export const RECENT_EVENTS_SQL = `SELECT se.rowid AS global_id, se.id, se.match_id, se.seq_no, se.event_type,
+        se.side, se.game_no, se.score_a_after, se.score_b_after,
+        se.actor_name, se.created_at
+ FROM score_events se
+ WHERE (SELECT m.tournament_id FROM matches m WHERE m.id = se.match_id) = ?
+ ORDER BY se.rowid DESC LIMIT 500`;
+
+/** 大会全体の通し番号の最大値(紙運用に切り替えたら、この次の番号から手書きで振る) */
+export const LAST_EVENT_ID_SQL = `SELECT COALESCE(
+   (SELECT se.rowid FROM score_events se
+    WHERE (SELECT m.tournament_id FROM matches m WHERE m.id = se.match_id) = ?
+    ORDER BY se.rowid DESC LIMIT 1),
+   0) AS last_event_id`;
+
+/**
+ * 前回の生成から何か変わったかを安く見るための目印。定期の見回り(cron)が、変わっていたときだけ
+ * 作り直すのに使う。score_events は rowid の最大値なので1行で済み、ほかは小さい表の更新時刻。
+ */
+export async function readChangeMarker(db: D1Database): Promise<string> {
+	const row = await db
+		.prepare(
+			`SELECT (SELECT COALESCE(MAX(rowid), 0) FROM score_events)
+			        || '|' || (SELECT COALESCE(MAX(updated_at), '') FROM ties)
+			        || '|' || (SELECT COALESCE(MAX(updated_at), '') FROM matches)
+			        || '|' || (SELECT COALESCE(MAX(updated_at), '') FROM lineup_submissions)
+			        || '|' || (SELECT COUNT(*) FROM ties)
+			        || '|' || (SELECT COUNT(*) || '/' || COALESCE(MAX(updated_at), '') FROM teams) AS marker`
+		)
+		.first<{ marker: string }>();
+	return row?.marker ?? '';
+}
+
 export async function collectSnapshot(db: D1Database, tournamentId?: string): Promise<BackupState> {
 	const tournament = await resolveTournament(db, tournamentId);
 
@@ -150,23 +190,8 @@ export async function collectSnapshot(db: D1Database, tournamentId?: string): Pr
 				 ORDER BY se.match_id, se.seq_no`
 			)
 			.bind(tournament.id),
-		db
-			.prepare(
-				`SELECT se.rowid AS global_id, se.id, se.match_id, se.seq_no, se.event_type,
-				        se.side, se.game_no, se.score_a_after, se.score_b_after,
-				        se.actor_name, se.created_at
-				 FROM score_events se JOIN matches m ON m.id = se.match_id
-				 WHERE m.tournament_id = ?
-				 ORDER BY se.rowid DESC LIMIT 500`
-			)
-			.bind(tournament.id),
-		db
-			.prepare(
-				`SELECT COALESCE(MAX(se.rowid), 0) AS last_event_id
-				 FROM score_events se JOIN matches m ON m.id = se.match_id
-				 WHERE m.tournament_id = ?`
-			)
-			.bind(tournament.id)
+		db.prepare(RECENT_EVENTS_SQL).bind(tournament.id),
+		db.prepare(LAST_EVENT_ID_SQL).bind(tournament.id)
 	]);
 
 	return {

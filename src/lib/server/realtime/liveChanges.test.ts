@@ -6,8 +6,11 @@ const mocks = vi.hoisted(() => ({
 	notifyScoreChange: vi.fn(),
 	notifyTie: vi.fn(),
 	getTieContextForMatch: vi.fn(),
-	getScheduleTieData: vi.fn()
+	getScheduleTieData: vi.fn(),
+	requestBackup: vi.fn()
 }));
+
+vi.mock('#lib/server/backup/backupWorker.ts', () => ({ requestBackup: mocks.requestBackup }));
 
 vi.mock('./broadcast', () => ({
 	notifyLiveBoard: mocks.notifyLiveBoard,
@@ -134,5 +137,26 @@ describe('tie and league changes', () => {
 				}
 			]
 		]);
+	});
+});
+
+describe('emergency backup', () => {
+	test('is not requested for each point while the match is going on', async () => {
+		await liveChanges.scoreChanged('m1', score('playing'));
+		expect(mocks.requestBackup).not.toHaveBeenCalled();
+	});
+
+	test('is requested between games and when the match ends', async () => {
+		mocks.getTieContextForMatch.mockResolvedValue(null);
+		await liveChanges.scoreChanged('m1', score('interval'));
+		await liveChanges.scoreChanged('m1', score('finished'));
+		expect(mocks.requestBackup).toHaveBeenCalledTimes(2);
+	});
+
+	test('is requested when a tie, its lineups or the finals change', () => {
+		liveChanges.tieDetailsChanged('t1');
+		liveChanges.tieResultChanged('t1');
+		liveChanges.finalsGenerated();
+		expect(mocks.requestBackup).toHaveBeenCalledTimes(3);
 	});
 });

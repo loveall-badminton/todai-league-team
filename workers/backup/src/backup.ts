@@ -33,6 +33,31 @@ function putText(env: Env, key: string, body: string, contentType: string): Prom
 	});
 }
 
+/**
+ * R2 に残す履歴の数。古いものから消す。手元の控えは本部PCの取得スクリプトが別に持つ
+ * (scripts/fetch-backup.sh)ので、ここは直近の分だけでよい。
+ */
+export const SNAPSHOTS_TO_KEEP = 100;
+
+async function pruneSnapshots(env: Env, tournamentId: string): Promise<void> {
+	const prefix = `${snapshotsPrefix(tournamentId)}/`;
+	const dirs: string[] = [];
+	let cursor: string | undefined;
+	do {
+		const listed = await env.BACKUP_BUCKET.list({ prefix, delimiter: '/', cursor });
+		dirs.push(...listed.delimitedPrefixes);
+		cursor = listed.truncated ? listed.cursor : undefined;
+	} while (cursor);
+	// 名前は JST のタイムスタンプなので、文字列の順が時刻の順
+	const stale = dirs.sort().slice(0, Math.max(0, dirs.length - SNAPSHOTS_TO_KEEP));
+	for (const dir of stale) {
+		const objects = await env.BACKUP_BUCKET.list({ prefix: dir });
+		if (objects.objects.length > 0) {
+			await env.BACKUP_BUCKET.delete(objects.objects.map((object) => object.key));
+		}
+	}
+}
+
 export interface BackupResult {
 	generatedAt: string;
 	tournamentId: string;
@@ -92,6 +117,8 @@ export async function generateEmergencyBackup(
 			console.error('PDF generation failed', error);
 		}
 	}
+	// 前に作った PDF が latest/ に残ると、HTML より古い内容を印刷してしまう
+	if (!pdfGenerated) await env.BACKUP_BUCKET.delete(`${latest}/emergency.pdf`);
 
 	const manifest = JSON.stringify(
 		{
@@ -100,7 +127,7 @@ export async function generateEmergencyBackup(
 			tournamentName: snapshot.tournamentName,
 			lastEventId: snapshot.lastEventId,
 			pdfGenerated,
-			files: [...BACKUP_FILES]
+			files: BACKUP_FILES.filter((file) => pdfGenerated || file !== 'emergency.pdf')
 		},
 		null,
 		2
@@ -109,6 +136,8 @@ export async function generateEmergencyBackup(
 		putText(env, `${latest}/manifest.json`, manifest, 'application/json; charset=utf-8'),
 		putText(env, `${base}/manifest.json`, manifest, 'application/json; charset=utf-8')
 	]);
+
+	await pruneSnapshots(env, snapshot.tournamentId);
 
 	return {
 		generatedAt: snapshot.generatedAt,
