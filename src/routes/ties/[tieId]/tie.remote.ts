@@ -1,6 +1,6 @@
 import { command, getRequestEvent, query } from '$app/server';
 import { requireAdmin } from '#lib/server/auth/access.ts';
-import { notifyLiveBoard, notifyScoreChange, notifyTie } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { deleteTie as deleteTieRepo } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { getMatchState } from '#lib/server/repositories/matchRepository.ts';
 import {
@@ -35,58 +35,45 @@ export const getTieAdminPage = query(v.string(), async (tieId) => {
 
 export const startTie = command(async () => {
 	const tieId = requireAdminTieId();
-	await runAdminMutation(
-		() => startTieService(tieId),
-		(resolvedTieId) =>
-			notifyTie(resolvedTieId, ['score', 'schedule'], {
-				// 対戦開始でオーダーが公開されるため lineups スコープも含める
-				schedule: { tieIds: [resolvedTieId], scopes: ['tie_header', 'rubbers', 'lineups'] }
-			})
-	);
+	await runAdminMutation(() => startTieService(tieId), liveChanges.tieStarted);
 });
 
 export const unstartTie = command(async () => {
 	const tieId = requireAdminTieId();
-	await runAdminMutation(
-		() => unstartTieService(tieId),
-		(resolvedTieId) =>
-			notifyTie(resolvedTieId, ['score', 'schedule'], {
-				schedule: { tieIds: [resolvedTieId], scopes: ['tie_header', 'rubbers', 'lineups'] }
-			})
-	);
+	await runAdminMutation(() => unstartTieService(tieId), liveChanges.tieStarted);
 });
 
 export const confirmTie = command(async () => {
 	const tieId = requireAdminTieId();
 	await confirmTieService(tieId);
-	notifyTieStructureChange(tieId);
+	liveChanges.tieResultChanged(tieId);
 });
 
 export const cutoffTie = command(async () => {
 	const tieId = requireAdminTieId();
 	const { affectedMatchIds } = await runAdminMutation(
 		() => cutoffTieService(tieId),
-		notifyTieStructureChange
+		liveChanges.tieResultChanged
 	);
 
 	await Promise.all(
-		affectedMatchIds.map(async (matchId) => {
-			const state = await getMatchState(matchId);
-			notifyScoreChange(matchId, ['score'], {
-				score: { state, event: { type: 'cutoff' } }
-			});
-		})
+		affectedMatchIds.map(async (matchId) =>
+			liveChanges.matchCutOff(matchId, await getMatchState(matchId))
+		)
 	);
 });
 
 export const lockLineup = command(v.object({ teamId: v.string() }), async ({ teamId }) => {
 	const tieId = requireAdminTieId();
-	await runAdminMutation(() => lockLineupService({ tieId, teamId }), notifyTieLineupChange);
+	await runAdminMutation(() => lockLineupService({ tieId, teamId }), liveChanges.tieDetailsChanged);
 });
 
 export const unlockLineup = command(v.object({ teamId: v.string() }), async ({ teamId }) => {
 	const tieId = requireAdminTieId();
-	await runAdminMutation(() => unlockLineupService({ tieId, teamId }), notifyTieLineupChange);
+	await runAdminMutation(
+		() => unlockLineupService({ tieId, teamId }),
+		liveChanges.tieDetailsChanged
+	);
 });
 
 export const deleteTie = command(
@@ -94,7 +81,7 @@ export const deleteTie = command(
 	async ({ force }) => {
 		const tieId = requireAdminTieId();
 		await deleteTieRepo(tieId, { force: force ?? false });
-		notifyTieStructureChange(tieId);
+		liveChanges.tieResultChanged(tieId);
 	}
 );
 
@@ -133,20 +120,6 @@ async function runAdminMutation<T>(action: () => Promise<T>, notify: (tieId: str
 	}
 }
 
-function notifyTieLineupChange(tieId: string) {
-	notifyTie(tieId, ['schedule'], {
-		schedule: { tieIds: [tieId], scopes: ['tie_header', 'lineups'] }
-	});
-}
-
-function notifyTieStructureChange(tieId: string) {
-	notifyTie(tieId, ['standings', 'schedule', 'finals'], {
-		standings: { tieIds: [tieId] },
-		schedule: { tieIds: [tieId], scopes: ['tie_header'] },
-		finals: { tieIds: [tieId] }
-	});
-}
-
 async function applyLifecycleMatchAction(
 	matchId: string,
 	type: 'match_confirmed' | 'match_unconfirmed',
@@ -163,17 +136,7 @@ async function applyLifecycleMatchAction(
 		actorUserId: actor.id,
 		now: new Date().toISOString()
 	});
-	notifyScoreChange(matchId, ['score'], { score: result.scorePayload });
-	// 管理画面は必ず tie 配下で操作するため、payload を付けて関係ページだけに絞る
-	const tieId = getRequestEvent().params.tieId;
-	if (tieId) {
-		notifyTie(tieId, ['schedule', 'standings'], {
-			schedule: { tieIds: [tieId], scopes: ['tie_header', 'rubbers'] },
-			standings: { tieIds: [tieId] }
-		});
-	} else {
-		notifyLiveBoard(['schedule', 'standings']);
-	}
+	await liveChanges.scoreChanged(matchId, result.scorePayload);
 }
 
 async function getMatchSeqNo(matchId: string): Promise<number> {

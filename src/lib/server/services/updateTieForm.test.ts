@@ -2,15 +2,15 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mockUpdateTieSchedule = vi.hoisted(() => vi.fn());
 const mockAssignOfficiatingTeams = vi.hoisted(() => vi.fn());
-const mockNotifyTie = vi.hoisted(() => vi.fn());
+const mockTieDetailsChanged = vi.hoisted(() => vi.fn());
 
 vi.mock('#lib/server/repositories/tokyoLeagueRepository.ts', () => ({
 	assignOfficiatingTeams: mockAssignOfficiatingTeams,
 	updateTieSchedule: mockUpdateTieSchedule
 }));
 
-vi.mock('#lib/server/realtime/broadcast.ts', () => ({
-	notifyTie: mockNotifyTie
+vi.mock('#lib/server/realtime/liveChanges.ts', () => ({
+	tieDetailsChanged: mockTieDetailsChanged
 }));
 
 import { persistUpdateTie } from './updateTieForm';
@@ -50,9 +50,7 @@ describe('persistUpdateTie', () => {
 			note: 'umpire',
 			now: '2026-07-02T00:00:00.000Z'
 		});
-		expect(mockNotifyTie).toHaveBeenCalledWith('tie-1', ['schedule'], {
-			schedule: { tieIds: ['tie-1'], scopes: ['tie_header', 'lineups'] }
-		});
+		expect(mockTieDetailsChanged).toHaveBeenCalledWith('tie-1');
 	});
 
 	test('maps invalid venue strings to null and scheduleChanged off to false', async () => {

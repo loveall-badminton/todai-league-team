@@ -1,6 +1,6 @@
 import { command, query } from '$app/server';
 import { requireAdmin } from '#lib/server/auth/access.ts';
-import { notifyLiveBoard } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { listTeams, listTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import {
 	buildSemifinalsAndFifthPlaceSuggestions,
@@ -58,10 +58,7 @@ export const generateSemifinals = command(semifinalSelectionSchema, async (selec
 	requireAdmin();
 	try {
 		const changed = await generateSemifinalsService(selection, new Date().toISOString());
-		notifyLiveBoard(['finals', 'schedule'], {
-			finals: { phases: [...finalPhases] },
-			schedule: { phases: [...finalPhases] }
-		});
+		liveChanges.finalsGenerated();
 		return { message: `${changed}件の準決勝を生成しました。` };
 	} catch (err) {
 		error(400, errorMessage(err, '生成に失敗しました'));
@@ -72,10 +69,7 @@ export const generateFifthPlace = command(fifthPlaceSelectionSchema, async (sele
 	requireAdmin();
 	try {
 		const changed = await generateFifthPlaceService(selection, new Date().toISOString());
-		notifyLiveBoard(['finals', 'schedule'], {
-			finals: { phases: [...finalPhases] },
-			schedule: { phases: [...finalPhases] }
-		});
+		liveChanges.finalsGenerated();
 		return { message: `${changed}件の5位決定戦を生成しました。` };
 	} catch (err) {
 		error(400, errorMessage(err, '生成に失敗しました'));
@@ -86,10 +80,7 @@ export const generateFinals = command(async () => {
 	requireAdmin();
 	try {
 		const changed = await generateFinalAndThirdPlace(new Date().toISOString());
-		notifyLiveBoard(['finals', 'schedule'], {
-			finals: { phases: [...finalPhases] },
-			schedule: { phases: [...finalPhases] }
-		});
+		liveChanges.finalsGenerated();
 		return { message: `${changed}件の決勝・3位決定戦を生成しました。` };
 	} catch (err) {
 		error(400, errorMessage(err, '生成に失敗しました'));

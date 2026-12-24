@@ -3,7 +3,7 @@ import {
 	assignOfficiatingTeams,
 	updateTieSchedule
 } from '#lib/server/repositories/tokyoLeagueRepository.ts';
-import { notifyTie } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { emptyToNull, uniqueNonEmpty, venueOrNull } from '#lib/utils/validation.ts';
 import * as v from 'valibot';
 
@@ -43,8 +43,5 @@ export async function persistUpdateTie(params: {
 		note: emptyToNull(params.officiatingNote),
 		now: params.now
 	});
-	notifyTie(params.id, ['schedule'], {
-		// lineupDueAt の変更をオーダー入力ページにも届けるため lineups スコープを含める
-		schedule: { tieIds: [params.id], scopes: ['tie_header', 'lineups'] }
-	});
+	liveChanges.tieDetailsChanged(params.id);
 }

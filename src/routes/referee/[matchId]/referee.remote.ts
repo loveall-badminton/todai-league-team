@@ -1,22 +1,20 @@
-import { isConfirmableMatchStatus, isTerminalMatchStatus } from '#lib/domain/matchStatus.ts';
+import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
 import { command, form, getRequestEvent } from '$app/server';
 import { otherSide } from '#lib/domain/scoring.ts';
 import { LetReasonSchema, SideSchema } from '#lib/domain/schemas.ts';
 import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import { requireRefereeMatchAccess } from '#lib/server/auth/access.ts';
-import { notifyLiveBoard, notifyScoreChange } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import {
 	getMatchPlayers,
 	getMatchWithPlayers,
 	getMatchState,
-	getTieContextForMatch,
 	updateMatchResultVerification
 } from '#lib/server/repositories/matchRepository.ts';
 import {
 	applyMatchActionWithRealtime,
 	type MatchActionRealtimeResult
 } from '#lib/server/services/matchRealtimeActionService.ts';
-import { getScheduleTieData } from '#lib/server/services/livePageService.ts';
 import { cancelMatchRubber } from '#lib/server/services/tieCancellationService.ts';
 import {
 	MATCH_ACTION_CONFLICT_MESSAGE,
@@ -78,7 +76,7 @@ async function applyAction(
 		return { error: message };
 	}
 
-	await broadcastScoreUpdate(matchId, primary.scorePayload);
+	await liveChanges.scoreChanged(matchId, primary.scorePayload);
 	// クライアントはこの payload をローカル適用する(load 再実行を避ける)
 	return { scorePayload: primary.scorePayload };
 }
@@ -215,7 +213,7 @@ async function cutoffHandler() {
 	}
 	const afterState = await getMatchState(matchId);
 	const scorePayload = { state: afterState, event: { type: 'cutoff' } as const };
-	await broadcastScoreUpdate(matchId, scorePayload);
+	await liveChanges.scoreChanged(matchId, scorePayload);
 	return { scorePayload };
 }
 
@@ -259,7 +257,7 @@ export const confirmWinner = form(async () => {
 		updatedAt: new Date().toISOString()
 	});
 	const afterState = await getMatchState(matchId);
-	await broadcastScoreUpdate(matchId, {
+	await liveChanges.scoreChanged(matchId, {
 		state: afterState,
 		event: { type: 'winner_confirmed' } as const
 	});
@@ -283,40 +281,11 @@ export const unconfirmWinner = form(async () => {
 		updatedAt: new Date().toISOString()
 	});
 	const afterState = await getMatchState(matchId);
-	await broadcastScoreUpdate(matchId, {
+	await liveChanges.scoreChanged(matchId, {
 		state: afterState,
 		event: { type: 'winner_unconfirmed' } as const
 	});
 });
-
-async function broadcastScoreUpdate(
-	matchId: string,
-	score:
-		| MatchActionRealtimeResult['scorePayload']
-		| { state: MatchState; event: { type: 'cutoff' | 'winner_confirmed' | 'winner_unconfirmed' } }
-) {
-	notifyScoreChange(matchId, ['score'], { score });
-	// 試合が終局すると tie の対戦スコアや順位が変わるため、score を購読しない
-	// ボード・順位表ページにも refresh を促す。payload なしだと全クライアントが
-	// 一斉 refresh するため、tie を特定して関係ページだけに絞る
-	if (isTerminalMatchStatus(score.state.status)) {
-		const context = await getTieContextForMatch(matchId).catch(() => null);
-		if (context) {
-			const scheduleTie = await getScheduleTieData(context.tieId).catch(() => null);
-			notifyLiveBoard(['schedule', 'standings'], {
-				schedule: {
-					tieIds: [context.tieId],
-					phases: [context.phase],
-					scopes: ['tie_header', 'rubbers'],
-					...(scheduleTie ? { ties: [scheduleTie] } : {})
-				},
-				standings: { tieIds: [context.tieId] }
-			});
-		} else {
-			notifyLiveBoard(['schedule', 'standings']);
-		}
-	}
-}
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 

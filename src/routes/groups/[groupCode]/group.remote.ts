@@ -1,7 +1,6 @@
 import { command, form, getRequestEvent, query } from '$app/server';
-import { groupPhaseFor } from '#lib/domain/tokyoLeague.ts';
 import { requireAdmin } from '#lib/server/auth/access.ts';
-import { notifyLiveBoard } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { emptyToNull } from '#lib/utils/validation.ts';
 import {
 	getTeamWithPlayers,
@@ -82,10 +81,7 @@ export const generateRoundRobin = command(async () => {
 		scoringRuleId,
 		now: new Date().toISOString()
 	});
-	notifyLiveBoard(['standings', 'schedule'], {
-		standings: { groupCodes: [groupCode] },
-		schedule: { phases: [groupPhaseFor(groupCode)] }
-	});
+	liveChanges.groupTiesGenerated(groupCode);
 	return { message: `${created}件の対戦を生成しました` };
 });
 
@@ -100,7 +96,7 @@ export const setManualRank = form(setManualRankSchema, async ({ teamId, manualRa
 		reason: emptyToNull(reason),
 		now: new Date().toISOString()
 	});
-	notifyLiveBoard(['standings'], { standings: { groupCodes: [groupCode] } });
+	liveChanges.standingsChanged(groupCode);
 	return { message: '手動順位を保存しました' };
 });
 
@@ -131,10 +127,7 @@ export const createTiebreaker = form(
 			reason,
 			now: new Date().toISOString()
 		});
-		notifyLiveBoard(['standings', 'schedule'], {
-			standings: { groupCodes: [groupCode] },
-			schedule: { phases: ['ranking_tiebreaker'] }
-		});
+		liveChanges.tiebreakerCreated(groupCode);
 		return { message: `順位決定再試合を作成しました: ${result.matchId}` };
 	}
 );
@@ -144,7 +137,7 @@ export const syncTiebreaker = command(v.object({ matchId: v.string() }), async (
 	requireAdmin();
 	const groupCode = parseGroupCode(event.params.groupCode!);
 	await syncRankingTiebreakerResult(matchId, new Date().toISOString());
-	notifyLiveBoard(['standings', 'score'], { standings: { groupCodes: [groupCode] } });
+	liveChanges.tiebreakerResultSynced(groupCode);
 });
 
 export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ ids }) => {
@@ -152,7 +145,5 @@ export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ 
 	requireAdmin();
 	const groupCode = parseGroupCode(event.params.groupCode!);
 	await reorderTies(ids, new Date().toISOString());
-	notifyLiveBoard(['schedule'], {
-		schedule: { tieIds: ids, phases: [groupPhaseFor(groupCode)] }
-	});
+	liveChanges.tieOrderChanged(ids, groupCode);
 });

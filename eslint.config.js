@@ -71,6 +71,25 @@ export default defineConfig(
 		}
 	},
 	{
+		// ライブ画面への通知は liveChanges.ts の関数で送る(何が変わったか→どのトピック・範囲かをそこで決める)
+		files: ['src/**/*.ts', 'src/**/*.svelte'],
+		ignores: ['src/lib/server/realtime/liveChanges.ts', 'src/lib/server/realtime/*.test.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							group: ['**/realtime/broadcast', '**/realtime/broadcast.ts'],
+							message:
+								'#lib/server/realtime/liveChanges.ts の関数で通知してください(トピックと範囲はそこで決める)。'
+						}
+					]
+				}
+			]
+		}
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}

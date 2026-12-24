@@ -58,7 +58,7 @@ src/lib/domain/         # Pure functions, no DB/server deps (types, scoring, ser
 src/lib/server/db/      # Drizzle schema, auth schema, DB client
 src/lib/server/repositories/  # DB queries (matchRepo, scoreEventRepo, tournamentRepo, teamRepo, tieRepo, officiatingRepo, groupRankingRepo, leagueSettingsRepo; tokyoLeagueRepository re-exports the last five)
 src/lib/server/services/      # Orchestration (matchActionCore, tieOperationService / tieResultService / tieCancellationService, rubberMatchFactory, lineupService, etc.)
-src/lib/server/realtime/      # WebSocket broadcast helpers (notifyLiveBoard, notifyMatch)
+src/lib/server/realtime/      # liveChanges (what changed → which topics), broadcast (sending), liveSocket
 src/lib/realtime/       # Shared (client+server) channel types, WebSocket client wrapper
 src/lib/components/     # Domain-specific shared components (TieEditForm, RealtimeSync, etc.)
 src/lib/components/ui/  # Generic UI primitives (AppButton, Card, Badge, PageHeader, etc.)
@@ -100,7 +100,7 @@ All score changes go through `applyMatchActionWithRealtime()` (`matchRealtimeAct
    - Apply domain logic via `applyScoreEvent()`
    - Batch-write: `score_events` insert, `matches` update, `match_snapshots` upsert, `match_service_states` upsert
    - If tied to a rubber, recalculate tie result
-3. Broadcast via WebSocket (notifyScoreChange / notifyLiveBoard)
+3. Broadcast via WebSocket (`liveChanges.scoreChanged`)
 
 **Never** directly update `matches.currentScoreA` without going through this path.
 
@@ -114,7 +114,8 @@ The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-leagu
 - `workers/realtime/src/MatchActionCoordinator.ts` — serializes score-event writes per match (one instance per matchId). Writes to the same D1 as the app.
 - `workers/realtime/src/index.ts` exports them as `RealtimeLiveBoard` / `RealtimeMatchActionCoordinator`. The app binds them as `LIVE_BOARD` / `MATCH_ACTION_COORDINATOR`. Do not name a binding `LiveBoard` or `MatchActionCoordinator`: the app once deleted its own Durable Object classes with those names, and Cloudflare rejects a binding with the same name as a deleted class.
 - partyserver reads the room name from `ctx.id.name`, which does not cross processes locally (dev registry). Every request to `LiveBoard` therefore also carries the `x-partykit-room` header (`partyRoomHeader` in `src/lib/server/realtime/partyRoom.ts`); keep it on new callers.
-- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard(topics)` / `notifyMatch(matchId)` / `notifyScoreChange(matchId, topics)` called from server actions after mutations; reaches the DO via `env.LIVE_BOARD.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
+- `src/lib/server/realtime/liveChanges.ts` — after a mutation, call the function for the kind of change (`scoreChanged`, `tieResultChanged`, `tieDetailsChanged`, `finalsGenerated`, …). It alone decides which topics, channels and scopes to send. Add a function there for a new kind of change; do not call `broadcast.ts` from routes or services.
+- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard` / `notifyTie` / `notifyMatch` / `notifyScoreChange` send a message to channels; reaches the DO via `env.LIVE_BOARD.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
