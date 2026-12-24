@@ -1,5 +1,7 @@
 /**
- * データを変えたあとに、ライブ画面へ「何が変わったか」を知らせる。
+ * データを変えたあとに、ライブ画面へ「何が変わったか」を知らせる。節目の変更(試合の終了や
+ * ゲームの区切り、対戦・オーダー・日程の変更)では、緊急バックアップの作り直しも頼む
+ * (requestBackup)。試合中の1点ごとには頼まない。
  *
  * 変更系の remote 関数・サービスは、ここの関数を変更の種類で選んで呼ぶ。どのトピック・
  * チャンネル・範囲(scopes)に送るかは、ここだけで決める。新しい変更系を足すときは、
@@ -9,6 +11,7 @@
  * 取り直すよう、対戦・リーグ・フェーズを特定して送る。
  */
 import { isTerminalMatchStatus } from '#lib/domain/matchStatus.ts';
+import { requestBackup } from '#lib/server/backup/backupWorker.ts';
 import { groupPhaseFor, type TiePhase } from '#lib/domain/tokyoLeague.ts';
 import type { LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
 import type { MatchState } from '#lib/domain/types.ts';
@@ -33,6 +36,8 @@ export type ScoreChange =
  */
 export async function scoreChanged(matchId: string, score: ScoreChange): Promise<void> {
 	notifyScoreChange(matchId, ['score'], { score });
+	// 試合中(playing)の1点ごとには作らない。ゲームの区切り(interval)、中断、開始前の変更、終局で作る
+	if (score.state.status !== 'playing') requestBackup();
 	if (!isTerminalMatchStatus(score.state.status)) return;
 
 	const context = await getTieContextForMatch(matchId).catch(() => null);
@@ -55,11 +60,13 @@ export async function scoreChanged(matchId: string, score: ScoreChange): Promise
 
 /** 対戦の打ち切りで止まった試合。対戦側の変更は tieResultChanged で別に知らせる */
 export function matchCutOff(matchId: string, state: MatchState): void {
+	requestBackup();
 	notifyScoreChange(matchId, ['score'], { score: { state, event: { type: 'cutoff' } } });
 }
 
 /** 対戦を開始した・開始を取り消した。開始でオーダーが公開されるので lineups も含める */
 export function tieStarted(tieId: string): void {
+	requestBackup();
 	notifyTie(tieId, ['score', 'schedule'], {
 		schedule: { tieIds: [tieId], scopes: ['tie_header', 'rubbers', 'lineups'] }
 	});
@@ -67,6 +74,7 @@ export function tieStarted(tieId: string): void {
 
 /** 対戦の結果・存在が変わった(確定、打ち切り、削除)。順位と決勝トーナメントにも響く */
 export function tieResultChanged(tieId: string): void {
+	requestBackup();
 	notifyTie(tieId, ['standings', 'schedule', 'finals'], {
 		standings: { tieIds: [tieId] },
 		schedule: { tieIds: [tieId], scopes: ['tie_header'] },
@@ -79,6 +87,7 @@ export function tieResultChanged(tieId: string): void {
  * 提出期限はオーダー入力ページにも出るので lineups を含める。
  */
 export function tieDetailsChanged(tieId: string): void {
+	requestBackup();
 	notifyTie(tieId, ['schedule'], {
 		schedule: { tieIds: [tieId], scopes: ['tie_header', 'lineups'] }
 	});
@@ -86,11 +95,13 @@ export function tieDetailsChanged(tieId: string): void {
 
 /** 対戦を作った */
 export function tieCreated(tieId: string, phase: TiePhase): void {
+	requestBackup();
 	notifyLiveBoard(['schedule'], { schedule: { tieIds: [tieId], phases: [phase] } });
 }
 
 /** 対戦の並び順を変えた。リーグの画面から並べ替えたときはそのフェーズだけに絞る */
 export function tieOrderChanged(tieIds: string[], groupCode?: GroupCode): void {
+	requestBackup();
 	notifyLiveBoard(['schedule'], {
 		schedule: groupCode ? { tieIds, phases: [groupPhaseFor(groupCode)] } : { tieIds }
 	});
@@ -98,6 +109,7 @@ export function tieOrderChanged(tieIds: string[], groupCode?: GroupCode): void {
 
 /** リーグの総当たり対戦を作った */
 export function groupTiesGenerated(groupCode: GroupCode): void {
+	requestBackup();
 	notifyLiveBoard(['standings', 'schedule'], {
 		standings: { groupCodes: [groupCode] },
 		schedule: { phases: [groupPhaseFor(groupCode)] }
@@ -106,11 +118,13 @@ export function groupTiesGenerated(groupCode: GroupCode): void {
 
 /** リーグの順位が変わった(手動順位) */
 export function standingsChanged(groupCode: GroupCode): void {
+	requestBackup();
 	notifyLiveBoard(['standings'], { standings: { groupCodes: [groupCode] } });
 }
 
 /** 順位決定戦を作った */
 export function tiebreakerCreated(groupCode: GroupCode): void {
+	requestBackup();
 	notifyLiveBoard(['standings', 'schedule'], {
 		standings: { groupCodes: [groupCode] },
 		schedule: { phases: ['ranking_tiebreaker'] }
@@ -119,11 +133,13 @@ export function tiebreakerCreated(groupCode: GroupCode): void {
 
 /** 順位決定戦の結果を順位に取り込んだ */
 export function tiebreakerResultSynced(groupCode: GroupCode): void {
+	requestBackup();
 	notifyLiveBoard(['standings', 'score'], { standings: { groupCodes: [groupCode] } });
 }
 
 /** 決勝トーナメントの対戦を作った(準決勝、5位決定戦、決勝・3位決定戦) */
 export function finalsGenerated(): void {
+	requestBackup();
 	notifyLiveBoard(['finals', 'schedule'], {
 		finals: { phases: [...FINAL_PHASES] },
 		schedule: { phases: [...FINAL_PHASES] }

@@ -1,6 +1,6 @@
 import { BACKUP_WORKER_URL, BACKUP_DOWNLOAD_TOKEN } from '$app/env/private';
 import { requireAdmin } from '#lib/server/auth/access.ts';
-import { fetchBackupWorker } from './backupClient.server';
+import { fetchBackupWorker } from '#lib/server/backup/backupWorker.ts';
 import type { PageServerLoad } from './$types';
 import * as v from 'valibot';
 

@@ -134,7 +134,7 @@ Each Worker has one `cloudflare.config.ts` (cf CLI): the app at the root (read b
 
 ## Emergency backup (BCP)
 
-`workers/backup/` is an independent Hono worker (`todai-league-backup`) that generates the emergency paper-ops packet (emergency.html/pdf/md, state.json, scores.csv, event-log.ndjson) from D1 into the `todai-league-backups` R2 bucket on a cron, and serves it via token-protected download URLs. See `workers/backup/README.md` and `BCP.md`. Admin UI: `/settings/backup` (needs `BACKUP_WORKER_URL` / `BACKUP_SECRET` / `BACKUP_DOWNLOAD_TOKEN` env vars on the main app). The global event number (`lastEventId`) is `MAX(score_events.rowid)` scoped to the tournament.
+`workers/backup/` is an independent Hono worker (`todai-league-backup`) that generates the emergency paper-ops packet (emergency.html/md, state.json, scores.csv, event-log.ndjson; the PDF only on a manual run) from D1 into the `todai-league-backups` R2 bucket and serves it via token-protected download URLs. It builds the packet only when something changed: `liveChanges` calls `requestBackup()` (`src/lib/server/backup/backupWorker.ts`) at milestones, and the worker's `BackupScheduler` Durable Object runs once two minutes later; a 30-minute cron runs only if a cheap change marker moved. Never poll D1 on a short cron again: the old 2-minute cron used up D1's free daily reads. The headquarters PC keeps the copy that survives a Cloudflare outage (`scripts/fetch-backup.sh`). See `workers/backup/README.md`. Admin UI: `/settings/backup` (needs `BACKUP_WORKER_URL` / `BACKUP_SECRET` / `BACKUP_DOWNLOAD_TOKEN` env vars on the main app). The global event number (`lastEventId`) is `MAX(score_events.rowid)` scoped to the tournament.
 
 ## Domain terminology
 

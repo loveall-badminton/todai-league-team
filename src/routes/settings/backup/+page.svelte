@@ -36,9 +36,9 @@
 	}
 
 	const procedureSteps = [
-		'本部PCの ~/tournament-backup/emergency.html を開く。',
+		'本部PCの ~/tournament-backup/latest/emergency.html を開く(前の版は history/ にある)。',
 		'開けない場合は下の「緊急HTMLを開く」のURL(要ブックマーク)を開く。',
-		'emergency.pdf または emergency.html を印刷する。',
+		'emergency.html を印刷する(PDF は「今すぐ生成」したときだけ作られる)。',
 		'各コートに該当する紙スコアシートを配布する。',
 		'各コートでは以後の得点を紙に記録する。',
 		'本部は団体戦進行表に勝敗を転記する。',
@@ -124,8 +124,10 @@
 			<h2 class="font-semibold text-default">本部PC用スクリプト</h2>
 		{/snippet}
 		<p class="text-sm text-muted-foreground">
-			5分ごとに最新バックアップをローカル保存するには、リポジトリの
-			<code>scripts/fetch-backup.sh</code> を使います。
+			緊急パケットは、試合の終了や対戦・オーダーの変更があったときに数分以内に作り直されます。
+			本部PCに控えを置くには、リポジトリの <code>scripts/fetch-backup.sh</code>
+			を1分ごとに動かします。 変わったときだけ取り、<code>~/tournament-backup/latest/</code> と
+			<code>history/</code>(これまでの版)に保存します。
 		</p>
 		<pre
 			class="mt-2 overflow-x-auto rounded bg-muted p-3 text-xs">BACKUP_BASE_URL="{data.workerUrl}" \

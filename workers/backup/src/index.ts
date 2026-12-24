@@ -1,11 +1,25 @@
-import { Hono } from 'hono';
-import {
-	CURRENT_TOURNAMENT_KEY,
-	generateEmergencyBackup,
-	latestPrefix,
-	snapshotsPrefix
-} from './backup';
+import { exports } from 'cloudflare:workers';
+import { Hono, type Context } from 'hono';
+import { CURRENT_TOURNAMENT_KEY, latestPrefix, snapshotsPrefix } from './backup';
 import type { Env } from './types';
+
+import { SAFETY_NET_CRON, type BackupScheduler } from './scheduler';
+
+// 入口のモジュールからは、Worker の入口になるもの(ハンドラーと Durable Object)だけを export する。
+// 定数などを export すると workerd が起動しない
+export { BackupScheduler } from './scheduler';
+
+/**
+ * 生成はすべて1つの BackupScheduler を通す(scheduler.ts)。同じ Worker の Durable Object は
+ * バインディングでなく exports から呼ぶ。exports の型は Cloudflare.GlobalProps で付けられるが、
+ * アプリの型(.cloudflare/types)とぶつかるので、ここで付ける
+ */
+function scheduler(): DurableObjectStub<BackupScheduler> {
+	const namespaces = exports as unknown as {
+		BackupScheduler: DurableObjectNamespace<BackupScheduler>;
+	};
+	return namespaces.BackupScheduler.getByName('default');
+}
 
 const DOWNLOADABLE_FILES: Record<string, { contentType: string; disposition: string }> = {
 	'emergency.html': {
@@ -66,13 +80,22 @@ app.use('*', async (c, next) => {
 	return next();
 });
 
-app.post('/backup-now', async (c) => {
+function isAuthorized(c: Context<{ Bindings: Env }>): boolean {
 	const auth = c.req.header('authorization') ?? '';
-	if (!c.env.BACKUP_SECRET || !timingSafeEqual(auth, `Bearer ${c.env.BACKUP_SECRET}`)) {
-		return c.text('Unauthorized', 401);
-	}
+	return Boolean(c.env.BACKUP_SECRET) && timingSafeEqual(auth, `Bearer ${c.env.BACKUP_SECRET}`);
+}
+
+// アプリが節目(試合の終了、対戦の確定、オーダーの提出など)に呼ぶ。少し待ってまとめて作る
+app.post('/backup-request', async (c) => {
+	if (!isAuthorized(c)) return c.text('Unauthorized', 401);
+	const scheduledAt = await scheduler().request();
+	return c.json({ ok: true, scheduledAt: new Date(scheduledAt).toISOString() }, 202);
+});
+
+app.post('/backup-now', async (c) => {
+	if (!isAuthorized(c)) return c.text('Unauthorized', 401);
 	try {
-		const result = await generateEmergencyBackup(c.env, { withPdf: true });
+		const result = await scheduler().generateNow();
 		return c.json({ ok: true, ...result });
 	} catch (error) {
 		console.error('manual backup failed', error);
@@ -112,13 +135,17 @@ app.get('/:file', async (c) => {
 		? `${snapshotsPrefix(tournamentId)}/${snapshot}`
 		: latestPrefix(tournamentId);
 
-	const object = await c.env.BACKUP_BUCKET.get(`${dir}/${file}`);
+	// If-None-Match を付けて取りに来たら(本部PCの取得スクリプト)、変わっていなければ 304 で返す
+	const object = await c.env.BACKUP_BUCKET.get(`${dir}/${file}`, { onlyIf: c.req.raw.headers });
 	if (!object) return c.text('Backup not found', 404);
+	if (!('body' in object)) {
+		return new Response(null, { status: 304, headers: { etag: object.httpEtag } });
+	}
 
 	const headers = new Headers();
 	object.writeHttpMetadata(headers);
 	headers.set('etag', object.httpEtag);
-	headers.set('cache-control', 'no-store');
+	headers.set('cache-control', 'no-cache');
 	headers.set('content-type', meta.contentType);
 	headers.set('content-disposition', meta.disposition);
 
@@ -128,11 +155,17 @@ app.get('/:file', async (c) => {
 export default {
 	fetch: app.fetch,
 
-	// 定期生成は止めている(2026-12-24)。2分ごとに大会全体を読み直していて、終わった大会でも
-	// D1 の無料枠(1日500万行)を使い切ったため。cloudflare.config.ts の triggers を空にしても
-	// デプロイ済みの cron が残ったので、届いても何もしない。変化があったときだけ作る仕組みに置き換える。
-	// 手動の生成(POST /backup-now)はそのまま使える。
-	async scheduled(controller: ScheduledController) {
-		console.log('scheduled backup is disabled', controller.cron);
+	// 安全網の見回り。前回の生成から変わっていたときだけ作る(scheduler.ts)。デプロイ済みの
+	// 古い cron(*/2)が残っていても、それでは何もしない
+	async scheduled(controller: ScheduledController, _env: Env, ctx: ExecutionContext) {
+		if (controller.cron !== SAFETY_NET_CRON) {
+			console.log('ignored cron', controller.cron);
+			return;
+		}
+		ctx.waitUntil(
+			scheduler()
+				.checkForChanges()
+				.catch((error: unknown) => console.error('backup check failed', error))
+		);
 	}
 } satisfies ExportedHandler<Env>;

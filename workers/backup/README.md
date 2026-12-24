@@ -26,25 +26,32 @@ backups/
 `lastEventId` は score_events の rowid の最大値(大会全体の通し番号)。
 紙運用に切り替えたら `lastEventId + 1` から手書きの通し番号を振る。
 
-## スケジュール
+## いつ作るか
 
-- `*/2 * * * *` — HTML / MD / JSON / CSV / NDJSON
-- `*/30 * * * *` — 上記 + PDF (Browser Run)
+何かが変わったときだけ作る(`src/scheduler.ts` の Durable Object `BackupScheduler`)。
 
-PDF 生成には Cloudflare Browser Run (旧 Browser Rendering) を使う。
-Free プランでも利用可能 (ブラウザ実行時間 10分/日・同時3ブラウザまで) だが、
-上限を超えると PDF 生成のみ失敗する (HTML 等のバックアップは影響を受けない)。
-このため PDF の cron は30分間隔にしている。手動の「今すぐ緊急パケット生成」
-は常に PDF 込みで実行される。確実に高頻度の PDF が必要なら Paid プラン
-(10時間/月) にして cron を狭める。
+- アプリが節目(試合のゲームの区切りと終了、対戦の開始・確定・打ち切り、オーダーの提出、日程の変更、
+  決勝の生成など。`src/lib/server/realtime/liveChanges.ts`)に `POST /backup-request` で知らせる。
+  知らせが来たら2分後に1回だけ作り、その間の知らせはまとめる。試合中の1点ごとには作らない。
+- 知らせが届かなかったときの見回りとして、cron(`*/30 * * * *`)が安い目印(score_events の
+  rowid の最大値と、対戦・試合・オーダー・チームの更新時刻)を見て、前回から変わっていれば作る。
+- 大会のない日はほとんど D1 を読まない。以前は2分ごとに大会全体を読み直していて、終わった大会でも
+  D1 の無料枠(1日500万行)を使い切った(2026-12-24)。1回の生成で読むのは数千行
+  (`src/lib/server/backup/backupSnapshot.cf.test.ts` が score_events の読み方を確かめている)。
+- PDF は管理画面の「今すぐ緊急パケット生成」(`POST /backup-now`)のときだけ作る。自動の生成では
+  作らず、古い PDF は `latest/` から消す(HTML より古い内容を印刷しないため)。印刷は HTML から行う。
+- R2 の履歴(`snapshots/`)は直近100回分だけ残す。手元の控えは本部PCが持つ(下の「本部PC」)。
+
+アプリの `BACKUP_WORKER_URL` と `BACKUP_SECRET` が未設定の環境(staging、手元)では知らせない。
 
 ## エンドポイント
 
-| Method | Path                             | 認証                                    | 用途                                    |
-| ------ | -------------------------------- | --------------------------------------- | --------------------------------------- |
-| POST   | `/backup-now`                    | `Authorization: Bearer <BACKUP_SECRET>` | 今すぐ緊急パケット生成 (PDF込み)        |
-| GET    | `/emergency.html` ほか各ファイル | `?token=<DOWNLOAD_TOKEN>`               | 最新版の取得。`&snapshot=<ts>` で履歴版 |
-| GET    | `/snapshots`                     | `?token=<DOWNLOAD_TOKEN>`               | 生成履歴の一覧                          |
+| Method | Path                             | 認証                                    | 用途                                                                                                      |
+| ------ | -------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| POST   | `/backup-request`                | `Authorization: Bearer <BACKUP_SECRET>` | 作り直しの依頼 (2分後にまとめて生成)                                                                      |
+| POST   | `/backup-now`                    | `Authorization: Bearer <BACKUP_SECRET>` | 今すぐ緊急パケット生成 (PDF込み)                                                                          |
+| GET    | `/emergency.html` ほか各ファイル | `?token=<DOWNLOAD_TOKEN>`               | 最新版の取得。`&snapshot=<ts>` で履歴版。`If-None-Match` に前回の ETag を付けると、変わっていなければ 304 |
+| GET    | `/snapshots`                     | `?token=<DOWNLOAD_TOKEN>`               | 生成履歴の一覧                                                                                            |
 
 R2 bucket は private のまま。`state.json` / `event-log.ndjson` を含め、
 すべてトークン必須で配信する。トークンは絶対にコミットしないこと。
@@ -89,12 +96,8 @@ BACKUP_DOWNLOAD_TOKEN=<DOWNLOAD_TOKEN と同じ値>
 
 ## 本部PC
 
-`scripts/fetch-backup.sh` で最新パケットを `~/tournament-backup/` に保存できる。
-5分ごとの自動実行は `scripts/fetch-backup.plist` (macOS launchd) を使う。
-
-**大会前チェックリスト:**
-
-1. `/settings/backup` から「今すぐ緊急パケット生成」を実行
-2. emergency.html を開いて A4 印刷テスト
-3. 本部PCで fetch-backup.sh の自動実行を確認
-4. 緊急HTMLのURLを本部PC・責任者スマホにブックマーク
+Cloudflare やアプリが落ちたときに頼れるのは、本部PCの控えだけ(R2 も同じアカウントにある)。
+`scripts/fetch-backup.sh` は `manifest.json` を `If-None-Match` 付きで取り、変わっていたときだけ
+全ファイルを `~/tournament-backup/history/<生成時刻>/` に保存して、`~/tournament-backup/latest/` を
+差し替える(古い版は新しい方から200個まで残す)。変わっていなければ 304 が返るだけなので、
+1分ごとに動かしてよい。macOS では `scripts/fetch-backup.plist`(launchd)で自動実行する。
