@@ -187,6 +187,17 @@ Coverage thresholds: 90% statements, 80% branches, 90% functions, 90% lines. Sch
 - Seed (wipes and re-creates tournament data): the seed signs accounts up through the public sign-up API, so open it only for the run. `echo true | node scripts/cf.mjs workers secrets update ALLOW_PUBLIC_SIGNUP --worker todai-league-staging --type secret_text`, then `set -a; . ./.staging-secrets.local; set +a; pnpm db:seed:staging`, then `node scripts/cf.mjs workers secrets delete ALLOW_PUBLIC_SIGNUP --worker todai-league-staging --force`.
 - Remote seeds require `SEED_ADMIN_PASSWORD` / `SEED_TEAM_PASSWORD` / `SEED_PARTICIPANT_PASSWORD`, because the URL is public. The staging values are in `.staging-secrets.local` (gitignored). Never print or commit them.
 
+## Design system
+
+The rules live in `src/routes/layout.css` (`@theme`); `/settings/design` (admin only) shows every token and component. `src/lib/designRules.test.ts` fails on anything outside the rules.
+
+- **Colour by role, never by palette name.** Use `success` / `warning` / `danger` / `info` / `accent` / `court-a` / `court-b`, each with five steps: `X` (text), `X-bg`, `X-soft` (badge), `X-border`, `X-solid` (under white text). `bg-amber-100` and the like are rejected; zinc stays as the neutral ramp, with `text-default` / `text-muted-emphasis` / `text-muted-foreground` / `text-muted` for text.
+- **Status colours come from `statusTone`** (`#lib/utils/statusTone.ts`): every tie, rubber, match and lineup status maps to one of six tones (upcoming, waiting, attention, live, done, danger). Use `StatusBadge`, `statusBadgeProps`, `statusTextClass` or `statusDotClass`; do not map statuses to colours on a screen. Status names come from `tieStatusLabel` and the other label functions.
+- **Type and radius.** `text-2xs` (11px) is the smallest size; no `text-[10px]`. Radius is `rounded-container` (cards, dialogs), `rounded-element` (rows, inputs, buttons), `rounded-control` (small buttons, options) or `rounded-full`.
+- **Components** (`src/lib/components/ui/`): `AppButton` (`buttonStyles`), `Badge` (`tone`, `variant`), `Notice` for messages that stay on the page (toasts for one-off results), `LinkCard` for a card row that links to another screen, `Card`, `EmptyState`, `ConfirmDialog`. Use these before writing classes by hand.
+- `cn()` and `tv()` (`#lib/utils/tv.ts`) share `twMergeConfig`; add a new theme step there too, or tailwind-merge will not let classes override it.
+- Keyboard focus shows a blue outline (`--color-focus`) on every interactive element; do not remove it with `outline-none` on buttons or links.
+
 ## Tailwind v4
 
 Uses `@tailwindcss/vite` (Tailwind CSS v4). No `tailwind.config.js` — configure directly in CSS with `@theme` and `@import "tailwindcss"`.
