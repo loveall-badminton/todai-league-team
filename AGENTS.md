@@ -45,7 +45,7 @@ The cf CLI does not read `.env`. With several Cloudflare accounts, run cf throug
 
 **Stack**: SvelteKit (Svelte 5 runes) + Cloudflare Workers + D1 (SQLite via Drizzle) + Durable Objects (partyserver)
 
-**Auth**: `better-auth` with three roles — `admin`, `team`, `participant`. `src/hooks.server.ts` injects `locals.auth`, `locals.session`, `locals.user`, `locals.authProfile` and redirects unauthenticated requests to `/auth/login`. Guard functions live in `src/lib/server/auth/access.ts`: `requireAdmin()`, `requireUser()`, `requireTeamLineupAccess(teamId)`, `requireRefereeMatchAccess(matchId)`.
+**Auth**: `better-auth` with three roles — `admin`, `team`, `participant`. `src/hooks.server.ts` chains small handles with `sequence()` (security headers, static cache, private cache, auth, live socket; they live in `src/lib/server/hooks/` and `liveSocket.ts`). `handleAuth` injects `locals.auth`, `locals.session`, `locals.user`, `locals.authProfile` and redirects unauthenticated requests to `/auth/login`. Reads trust better-auth's signed cookie cache (5 min, re-issued through the `sveltekitCookies` plugin) and do not read D1; writes check the session in D1. Do not add another session cache on top. Guard functions live in `src/lib/server/auth/access.ts`: `requireAdmin()`, `requireUser()`, `requireTeamLineupAccess(teamId)`, `requireRefereeMatchAccess(matchId)`.
 
 **Database access**: `getRequestDb()` from `#lib/server/db/request.ts` returns a Drizzle client bound to the D1 `DB` binding. Call it from server-side code (load functions, `.remote.ts`).
 
@@ -119,7 +119,7 @@ The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-leagu
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.
-- WebSocket routing: browsers connect to `/parties/live-board/<channel>` on the app's own origin. `hooks.server.ts` checks the session like any other route (401 without one), then `forwardLiveSocket` (`src/lib/server/realtime/liveSocket.ts`) hands WebSocket upgrades to the `LiveBoard` DO with partyserver's `routePartykitRequest`. Only `LiveBoard` and only WebSocket upgrades are exposed.
+- WebSocket routing: browsers connect to `/parties/live-board/<channel>` on the app's own origin. `handleAuth` checks the session like any other route (401 without one), then `handleLiveSocket` calls `forwardLiveSocket` (`src/lib/server/realtime/liveSocket.ts`) hands WebSocket upgrades to the `LiveBoard` DO with partyserver's `routePartykitRequest`. Only `LiveBoard` and only WebSocket upgrades are exposed.
 - Deploy order: the realtime Worker first, then the app (`scripts/deploy.mjs` does this in every flow). Locally the realtime Worker runs in its own `cf dev` process and the app finds it through the dev registry; `scripts/local.mjs` gives both the same registry and the same local state.
 
 ## Cloudflare configs (cf CLI)

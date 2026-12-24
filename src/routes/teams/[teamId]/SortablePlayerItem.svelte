@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { GripVertical, Pencil } from '@lucide/svelte';
 	import { createSortable } from '@dnd-kit/svelte/sortable';
 	import { genderLabel } from '#lib/domain/tokyoLeagueLabels.ts';
@@ -112,7 +113,7 @@
 							isEditing = false;
 						}
 					} catch (error) {
-						const message = error instanceof Error ? error.message : '選手情報の更新に失敗しました';
+						const message = errorMessage(error, '選手情報の更新に失敗しました');
 						toast.error(message);
 					}
 				})}

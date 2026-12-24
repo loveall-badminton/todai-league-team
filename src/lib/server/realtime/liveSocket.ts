@@ -1,3 +1,4 @@
+import type { Handle } from '@sveltejs/kit/hooks';
 import { env } from 'cloudflare:workers';
 import { routePartykitRequest } from 'partyserver';
 import { partyRoomHeader } from '#lib/server/realtime/partyRoom.ts';
@@ -16,7 +17,7 @@ let liveBoardOnlyEnv: Cloudflare.Env | undefined;
 
 /**
  * ブラウザの WebSocket(/parties/live-board/<channel>)をリアルタイム用 Worker の LiveBoard に渡す。
- * セッションの確認は hooks.server.ts が済ませてから呼ぶこと。WebSocket 以外は通さない
+ * セッションの確認は handleAuth(hooks/auth.ts)が済ませてから呼ぶこと。WebSocket 以外は通さない
  * (LiveBoard の HTTP はサーバー内部からのブロードキャストとキャッシュ用)。
  */
 export async function forwardLiveSocket(request: Request): Promise<Response> {
@@ -34,3 +35,13 @@ export async function forwardLiveSocket(request: Request): Promise<Response> {
 	});
 	return response ?? new Response('Not found', { status: 404 });
 }
+
+/**
+ * ライブ更新の WebSocket をリアルタイム用 Worker に渡す handle。hooks.server.ts で handleAuth の
+ * 後ろに置く(ログインしていない接続は handleAuth が 401 で止める)。
+ */
+export const handleLiveSocket: Handle = async ({ event, resolve }) => {
+	if (!isPartyPath(event.url.pathname)) return resolve(event);
+	if (!event.locals.user) return new Response('Unauthorized', { status: 401 });
+	return forwardLiveSocket(event.request);
+};

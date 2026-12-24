@@ -11,6 +11,8 @@ import {
 import type { LiveMessage, LiveUpdateData } from '#lib/realtime/channels.ts';
 import { now as nowIso } from '#lib/utils/now.ts';
 import { partyRoomHeader } from '#lib/server/realtime/partyRoom.ts';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
+import { sleep } from '#lib/utils/sleep.ts';
 
 function emit(
 	label: string,
@@ -66,10 +68,6 @@ export function notifyScoreChange<TTopics extends readonly LiveTopic[]>(
 const DISPATCH_MAX_ATTEMPTS = 3;
 const DISPATCH_RETRY_DELAY_MS = 150;
 
-async function sleep(ms: number): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, ms));
-}
-
 async function dispatchWithRetry(
 	stub: ReturnType<Env['LIVE_BOARD']['getByName']>,
 	channel: string,
@@ -98,7 +96,7 @@ async function dispatchWithRetry(
 	console.error('[broadcast] dispatch failed after retries', {
 		channel,
 		attempts: DISPATCH_MAX_ATTEMPTS,
-		error: lastError instanceof Error ? lastError.message : String(lastError),
+		error: errorMessage(lastError, String(lastError)),
 		at: nowIso()
 	});
 }
@@ -122,7 +120,7 @@ function dispatch(channel: string, message: LiveMessage): void {
 	} catch (err) {
 		console.error('[broadcast] dispatch exception', {
 			channel,
-			error: err instanceof Error ? err.message : String(err),
+			error: errorMessage(err, String(err)),
 			at: nowIso()
 		});
 	}

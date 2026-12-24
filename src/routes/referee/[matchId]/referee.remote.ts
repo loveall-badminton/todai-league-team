@@ -23,6 +23,7 @@ import {
 	isMatchActionRetryableError
 } from '#lib/server/services/matchActionConflict.ts';
 import * as v from 'valibot';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 const sideSchema = SideSchema;
 
@@ -64,7 +65,7 @@ async function applyAction(
 			players
 		});
 	} catch (err) {
-		const message = err instanceof Error ? err.message : '操作に失敗しました';
+		const message = errorMessage(err, '操作に失敗しました');
 		if (isMatchActionConflictError(message)) {
 			return { error: MATCH_ACTION_CONFLICT_MESSAGE, conflict: true };
 		}
@@ -208,7 +209,7 @@ async function cutoffHandler() {
 	try {
 		await cancelMatchRubber(matchId);
 	} catch (err) {
-		return { error: err instanceof Error ? err.message : '操作に失敗しました' };
+		return { error: errorMessage(err, '操作に失敗しました') };
 	}
 	const afterState = await getMatchState(matchId);
 	const scorePayload = { state: afterState, event: { type: 'cutoff' } as const };

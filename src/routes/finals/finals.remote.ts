@@ -11,6 +11,7 @@ import {
 import { calculateGroupStandings } from '#lib/server/services/standingService.ts';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 const finalPhases = ['semifinal', 'fifth_place', 'third_place', 'final'] as const;
 
@@ -60,7 +61,7 @@ export const generateSemifinals = command(semifinalSelectionSchema, async (selec
 		liveChanges.finalsGenerated();
 		return { message: `${changed}件の準決勝を生成しました。` };
 	} catch (err) {
-		error(400, err instanceof Error ? err.message : '生成に失敗しました');
+		error(400, errorMessage(err, '生成に失敗しました'));
 	}
 });
 
@@ -71,7 +72,7 @@ export const generateFifthPlace = command(fifthPlaceSelectionSchema, async (sele
 		liveChanges.finalsGenerated();
 		return { message: `${changed}件の5位決定戦を生成しました。` };
 	} catch (err) {
-		error(400, err instanceof Error ? err.message : '生成に失敗しました');
+		error(400, errorMessage(err, '生成に失敗しました'));
 	}
 });
 
@@ -82,6 +83,6 @@ export const generateFinals = command(async () => {
 		liveChanges.finalsGenerated();
 		return { message: `${changed}件の決勝・3位決定戦を生成しました。` };
 	} catch (err) {
-		error(400, err instanceof Error ? err.message : '生成に失敗しました');
+		error(400, errorMessage(err, '生成に失敗しました'));
 	}
 });

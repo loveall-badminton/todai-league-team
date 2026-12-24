@@ -9,9 +9,11 @@
 	},
 	"dependencies": {
 		"@cloudflare/puppeteer": "^3.0.0",
-		"hono": "^4.13.27"
+		"hono": "^4.13.27",
+		"papaparse": "^5.7.2"
 	},
 	"devDependencies": {
+		"@types/papaparse": "^5.5.3",
 		"cf": "^1.3.0",
 		"wrangler": "^4.176.1"
 	}

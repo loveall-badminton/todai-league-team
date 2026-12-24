@@ -1,3 +1,4 @@
+import { error } from '@sveltejs/kit';
 // $state を使うクラスなので client(ブラウザ)プロジェクトで動かす(*.svelte.test.ts)
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ScoreSender, type ActionMeta, type SendOutcome } from './scoreSender.svelte';
@@ -156,9 +157,7 @@ describe('ScoreSender', () => {
 
 	test('reads the message of an HTTP error thrown by a remote function', async () => {
 		const { sender } = createSender({ retryDelaysMs: [] });
-		await sender.send('A 得点', async () => {
-			throw { status: 500, body: { message: 'Internal Error' } };
-		});
+		await sender.send('A 得点', async () => error(500, 'Internal Error'));
 		expect(sender.pending?.lastError).toBe('Internal Error');
 	});
 });

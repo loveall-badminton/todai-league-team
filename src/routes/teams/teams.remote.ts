@@ -10,81 +10,12 @@ import {
 import { redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { createTeamSchema, importTeamsSchema } from './teams.schema';
-
-const CsvRow = v.object({
-	teamName: v.pipe(v.string(), v.trim(), v.nonEmpty()),
-	playerName: v.pipe(v.string(), v.trim(), v.nonEmpty()),
-	gender: v.picklist(['male', 'female', 'unknown'])
-});
-
-const genderLabelMap: Record<string, 'male' | 'female' | 'unknown'> = {
-	男性: 'male',
-	女性: 'female',
-	未設定: 'unknown'
-};
-
-function parseCsvLine(line: string): string[] {
-	const result: string[] = [];
-	let current = '';
-	let inQuotes = false;
-
-	for (let i = 0; i < line.length; i++) {
-		const ch = line[i];
-		if (inQuotes) {
-			if (ch === '"' && line[i + 1] === '"') {
-				current += '"';
-				i++;
-			} else if (ch === '"') {
-				inQuotes = false;
-			} else {
-				current += ch;
-			}
-		} else if (ch === '"') {
-			inQuotes = true;
-		} else if (ch === ',') {
-			result.push(current);
-			current = '';
-		} else {
-			current += ch;
-		}
-	}
-	result.push(current);
-	return result;
-}
+import { parseTeamCsv } from './teamCsv';
 
 export const importTeams = form(importTeamsSchema, async ({ file }) => {
 	requireAdmin();
 
-	const csvText = await file.text();
-	const cleanText = csvText.replace(/^\uFEFF/, '');
-	const lines = cleanText
-		.split(/\r?\n/)
-		.map((l) => l.trim())
-		.filter((l) => l.length > 0);
-
-	if (lines.length < 2) throw new Error('データがありません');
-
-	const entries: v.InferOutput<typeof CsvRow>[] = [];
-	const errors: string[] = [];
-
-	for (let i = 1; i < lines.length; i++) {
-		const parts = parseCsvLine(lines[i]);
-		const teamName = parts[0]?.trim() ?? '';
-		const playerName = parts[3]?.trim() ?? '';
-		const genderStr = parts[4]?.trim() ?? '';
-
-		if (!teamName || !playerName) continue;
-
-		const gender = genderLabelMap[genderStr] ?? 'unknown';
-
-		const result = v.safeParse(CsvRow, { teamName, playerName, gender });
-		if (!result.success) {
-			errors.push(`${i + 1}行目: ${result.issues.map((issue) => issue.message).join(', ')}`);
-			continue;
-		}
-
-		entries.push(result.output);
-	}
+	const { entries, errors } = parseTeamCsv(await file.text());
 
 	if (entries.length === 0 && errors.length > 0) {
 		throw new Error(errors.join('\n'));

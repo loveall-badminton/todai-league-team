@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -104,7 +105,7 @@
 			try {
 				await reorder({ ids });
 			} catch (e) {
-				toast.error(e instanceof Error ? e.message : '並び替えに失敗しました');
+				toast.error(errorMessage(e, '並び替えに失敗しました'));
 			} finally {
 				await tiesQuery.refresh();
 			}

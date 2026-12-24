@@ -1,3 +1,5 @@
+import { errorMessage } from '#lib/utils/errorMessage.ts';
+
 /**
  * 審判画面の得点操作を送る。通信が途切れても二重に記録しないことと、
  * 記録されたか分からない操作を審判に見せることを受け持つ。
@@ -115,7 +117,7 @@ export class ScoreSender<T extends SendOutcome = SendOutcome> {
 			outcome = await run();
 		} catch (err) {
 			// 通信が途切れた・サーバーが 500 を返したなど。記録されたかどうか分からない
-			outcome = { error: errorMessage(err), retryable: true };
+			outcome = { error: errorMessage(err, '通信できませんでした'), retryable: true };
 		} finally {
 			clearTimeout(this.#slowTimer);
 			this.#slow = false;
@@ -162,15 +164,4 @@ export class ScoreSender<T extends SendOutcome = SendOutcome> {
 		clearTimeout(this.#slowTimer);
 		this.#slow = false;
 	}
-}
-
-function errorMessage(err: unknown): string {
-	if (typeof err === 'object' && err !== null && 'body' in err) {
-		const body = (err as { body: unknown }).body;
-		if (typeof body === 'object' && body !== null && 'message' in body) {
-			return String((body as { message: unknown }).message);
-		}
-	}
-	if (err instanceof Error && err.message) return err.message;
-	return '通信できませんでした';
 }

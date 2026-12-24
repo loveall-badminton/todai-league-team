@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { toast } from 'svelte-sonner';
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import AppSelect from '#lib/components/ui/AppSelect.svelte';
 	import type { SelectItem } from '#lib/types/ui.ts';
@@ -74,39 +75,9 @@
 	}
 
 	function toastError(error: unknown) {
-		const message = errorMessage(error);
+		const message = errorMessage(error, 'エラーが発生しました');
 		const [title, ...details] = message.split('\n');
 		toast.error(title || 'エラーが発生しました', { description: details.join('\n') || undefined });
-	}
-
-	function hasBodyMessage(error: unknown): error is { body?: { message?: string } } {
-		return (
-			typeof error === 'object' &&
-			error !== null &&
-			'body' in error &&
-			typeof error.body === 'object' &&
-			error.body !== null &&
-			(!('message' in error.body) || typeof error.body.message === 'string')
-		);
-	}
-
-	function hasMessage(error: unknown): error is { message?: string } {
-		return (
-			typeof error === 'object' &&
-			error !== null &&
-			(!('message' in error) || typeof error.message === 'string')
-		);
-	}
-
-	function errorMessage(error: unknown) {
-		if (error instanceof Error && error.message) return error.message;
-		if (hasBodyMessage(error) && error.body?.message) {
-			return error.body.message;
-		}
-		if (hasMessage(error) && error.message) {
-			return error.message;
-		}
-		return 'エラーが発生しました';
 	}
 </script>
 

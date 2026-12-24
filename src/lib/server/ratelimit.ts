@@ -36,3 +36,17 @@ export async function checkRateLimit(
 		return { allowed: true, retryAfterSeconds: 0 };
 	}
 }
+
+/** 制限を超えていれば 429 の応答を返す。キーは接続元 IP */
+export async function rateLimitResponse(
+	limiter: RateLimiter | undefined,
+	request: Request
+): Promise<Response | null> {
+	const ip = request.headers.get('cf-connecting-ip') ?? 'unknown';
+	const check = await checkRateLimit(limiter, ip);
+	if (check.allowed) return null;
+	return new Response('Too Many Requests', {
+		status: 429,
+		headers: { 'retry-after': String(check.retryAfterSeconds) }
+	});
+}
