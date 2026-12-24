@@ -20,7 +20,7 @@ vi.mock('#lib/server/repositories/scoreEventRepository.ts', () => ({
 
 const mockRecalculateTieResult = vi.hoisted(() => vi.fn());
 
-vi.mock('#lib/server/services/tieOperationService.ts', () => ({
+vi.mock('#lib/server/services/tieResultService.ts', () => ({
 	recalculateTieResult: mockRecalculateTieResult
 }));
 

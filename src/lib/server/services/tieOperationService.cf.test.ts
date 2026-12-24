@@ -25,15 +25,9 @@ vi.mock('#lib/server/db/request.ts', () => ({
 	}
 }));
 
-import {
-	cancelMatchRubber,
-	confirmTie,
-	cutoffTie,
-	recalculateTieResult,
-	startTie,
-	syncRubberResultFromMatch,
-	unstartTie
-} from './tieOperationService';
+import { cancelMatchRubber, cutoffTie } from './tieCancellationService';
+import { confirmTie, startTie, unstartTie } from './tieOperationService';
+import { recalculateTieResult, syncRubberResultFromMatch } from './tieResultService';
 import { ensureDefaultSettings, resetTournamentEnsured } from './tokyoLeagueSetupService';
 
 let cfTestDb: CfTestDb;

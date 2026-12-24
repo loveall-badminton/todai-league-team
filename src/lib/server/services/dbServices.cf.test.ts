@@ -41,15 +41,10 @@ import {
 	validateLineupRules
 } from './lineupService';
 import { createRankingTiebreaker } from './rankingTiebreakerService';
-import {
-	confirmTie,
-	createMatchFromRubber,
-	cutoffTie,
-	recalculateTieResult,
-	startTie,
-	syncRubberResultFromMatch,
-	unstartTie
-} from './tieOperationService';
+import { createMatchFromRubber } from './rubberMatchFactory';
+import { cutoffTie } from './tieCancellationService';
+import { confirmTie, startTie, unstartTie } from './tieOperationService';
+import { recalculateTieResult, syncRubberResultFromMatch } from './tieResultService';
 import {
 	createTieWithRubbers,
 	ensureRubbersForTie,

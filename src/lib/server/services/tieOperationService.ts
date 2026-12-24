@@ -1,37 +1,20 @@
+// 対抗戦(tie)の開始・開始の取り消し・確定。
+// 試合の作成は rubberMatchFactory、結果の再計算は tieResultService、
+// 打ち切りとキャンセルは tieCancellationService にある。
 import { now as nowIso } from '#lib/utils/now.ts';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { batchAll } from '#lib/server/db/utils.ts';
-import {
-	buildCreateMatchWithPlayersStatements,
-	createMatchWithPlayers
-} from '#lib/server/repositories/matchRepository.ts';
-import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
-import {
-	lineupItems,
-	lineupSubmissions,
-	matchSnapshots,
-	matches,
-	rubbers,
-	scoringRules,
-	teamPlayers,
-	teams,
-	ties
-} from '#lib/server/db/schema.ts';
-import { MatchStateSchema } from '#lib/domain/schemas.ts';
-import { isTerminalRubberStatus } from '#lib/domain/matchStatus.ts';
-import { calculateTieResult, rubberStatusFromMatchResultStatus } from '#lib/domain/tieProgress.ts';
-import { applyMatchCancellation } from '#lib/domain/scoring.ts';
-import * as v from 'valibot';
-import {
-	INTERNAL_TOURNAMENT_ID,
-	ensureInternalTournament,
-	scoringConfigFromRule
-} from './tokyoLeagueSetupService';
+import { buildCreateMatchWithPlayersStatements } from '#lib/server/repositories/matchRepository.ts';
+import { lineupSubmissions, matches, rubbers, scoringRules, ties } from '#lib/server/db/schema.ts';
+import { ensureInternalTournament } from './tokyoLeagueSetupService';
 import { buildRevealLineupsStatements } from './lineupService';
+import { buildRubberMatchInput, loadRubberPlayers } from './rubberMatchFactory';
+import { recalculateTieResult } from './tieResultService';
 
+/** 両チームのオーダー承認後に対抗戦を始める。オーダーを公開し、未作成の試合を作る */
 export async function startTie(tieId: string, options: { force?: boolean; now?: string } = {}) {
-	const db = await getRequestDbOrThrow();
+	const db = getRequestDb();
 	const now = options.now ?? nowIso();
 	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
 	if (!tie) throw new Error('対戦が見つかりません');
@@ -53,67 +36,21 @@ export async function startTie(tieId: string, options: { force?: boolean; now?: 
 		statements.push(...buildRevealLineupsStatements(db, tieId, submissions, now));
 	}
 
-	const submissionIds = submissions.map((submission) => submission.id);
-	const lineupRows =
-		submissionIds.length > 0
-			? await db.select().from(lineupItems).where(inArray(lineupItems.submissionId, submissionIds))
-			: [];
-	const playerIds = [...new Set(lineupRows.flatMap((row) => [row.player1Id, row.player2Id]))];
-	const teamIds = [...new Set(submissions.map((submission) => submission.teamId))];
-	const playerRows =
-		playerIds.length > 0
-			? await db.select().from(teamPlayers).where(inArray(teamPlayers.id, playerIds))
-			: [];
-	const teamRows =
-		teamIds.length > 0 ? await db.select().from(teams).where(inArray(teams.id, teamIds)) : [];
+	const resolvePlayers = await loadRubberPlayers(db, submissions);
 	const scoringRuleIds = [...new Set(allRubbers.map((rubber) => rubber.scoringRuleId))];
 	const scoringRuleRows =
 		scoringRuleIds.length > 0
 			? await db.select().from(scoringRules).where(inArray(scoringRules.id, scoringRuleIds))
 			: [];
-	const playerById = new Map(playerRows.map((player) => [player.id, player]));
-	const teamNameById = new Map(teamRows.map((team) => [team.id, team.name]));
 	const scoringRuleById = new Map(scoringRuleRows.map((rule) => [rule.id, rule]));
-	const submissionBySide = new Map(submissions.map((submission) => [submission.side, submission]));
-	const lineupBySubmissionIdAndCode = new Map(
-		lineupRows.map((row) => [`${row.submissionId}:${row.rubberCode}`, row])
-	);
 
 	for (const rubber of allRubbers) {
 		if (rubber.matchId) continue;
-		const sideAPlayers = buildMatchPlayersForRubber({
-			rubberCode: rubber.code,
-			side: 'A',
-			submissionBySide,
-			lineupBySubmissionIdAndCode,
-			playerById,
-			teamNameById
-		});
-		const sideBPlayers = buildMatchPlayersForRubber({
-			rubberCode: rubber.code,
-			side: 'B',
-			submissionBySide,
-			lineupBySubmissionIdAndCode,
-			playerById,
-			teamNameById
-		});
 		const scoringRule = scoringRuleById.get(rubber.scoringRuleId);
 		if (!scoringRule) throw new Error('Scoring rule not found');
 
-		const createInput = {
-			tournamentId: INTERNAL_TOURNAMENT_ID,
-			courtId: null,
-			discipline: rubber.discipline,
-			eventName: tie.tieCode,
-			category: tie.roundLabel,
-			roundName: rubber.code,
-			rubberId: rubber.id,
-			scoringRuleId: rubber.scoringRuleId,
-			scoring: scoringConfigFromRule(scoringRule),
-			players: [...sideAPlayers, ...sideBPlayers],
-			now
-		};
-		const prepared = buildCreateMatchWithPlayersStatements(db, createInput);
+		const input = buildRubberMatchInput({ tie, rubber, scoringRule, resolvePlayers, now });
+		const prepared = buildCreateMatchWithPlayersStatements(db, input);
 		statements.push(...prepared.statements);
 		statements.push(
 			db
@@ -137,7 +74,7 @@ export async function startTie(tieId: string, options: { force?: boolean; now?: 
 // startTie の取り消し。まだ得点が入っていない(全ラバー scheduled のまま)場合に限り、
 // 作成済み match を削除してオーダー承認済み(lineup_submitted)の状態まで巻き戻す。
 export async function unstartTie(tieId: string, now = nowIso()) {
-	const db = await getRequestDbOrThrow();
+	const db = getRequestDb();
 	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
 	if (!tie) throw new Error('対戦が見つかりません');
 	if (tie.status !== 'playing') throw new Error('開始済みの対戦のみ取り消せます');
@@ -189,280 +126,8 @@ export async function unstartTie(tieId: string, now = nowIso()) {
 	await batchAll(db, statements);
 }
 
-function buildMatchPlayersForRubber(params: {
-	rubberCode: string;
-	side: 'A' | 'B';
-	submissionBySide: Map<'A' | 'B', typeof lineupSubmissions.$inferSelect>;
-	lineupBySubmissionIdAndCode: Map<string, typeof lineupItems.$inferSelect>;
-	playerById: Map<string, typeof teamPlayers.$inferSelect>;
-	teamNameById: Map<string, string>;
-}) {
-	const submission = params.submissionBySide.get(params.side);
-	if (!submission) {
-		throw new Error(`${params.side}側のオーダーがありません`);
-	}
-	const lineup = params.lineupBySubmissionIdAndCode.get(`${submission.id}:${params.rubberCode}`);
-	const [player1, player2] = resolveRubberLineupPlayers({
-		rubberCode: params.rubberCode,
-		lineup,
-		player1: lineup ? params.playerById.get(lineup.player1Id) : undefined,
-		player2: lineup ? params.playerById.get(lineup.player2Id) : undefined
-	});
-	const teamName = params.teamNameById.get(submission.teamId) ?? null;
-	return [
-		{ side: params.side, order: 1 as const, name: player1.name, teamName },
-		{ side: params.side, order: 2 as const, name: player2.name, teamName }
-	];
-}
-
-function resolveRubberLineupPlayers(params: {
-	rubberCode: string;
-	lineup: typeof lineupItems.$inferSelect | undefined;
-	player1: typeof teamPlayers.$inferSelect | undefined;
-	player2: typeof teamPlayers.$inferSelect | undefined;
-}) {
-	if (!params.lineup) {
-		throw new Error(`${params.rubberCode}のオーダーがありません`);
-	}
-	if (!params.player1 || !params.player2) {
-		throw new Error('選手が見つかりません');
-	}
-	return [params.player1, params.player2] as const;
-}
-
-export async function createMatchFromRubber(rubberId: string, now = nowIso()): Promise<string> {
-	const db = await getRequestDbOrThrow();
-
-	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, rubberId) });
-	if (!rubber) throw new Error('種目が見つかりません');
-	if (rubber.matchId) return rubber.matchId;
-	const rubberCode = rubber.code;
-
-	const [tie, submissions, scoringRule] = await db.batch([
-		db.query.ties.findFirst({ where: eq(ties.id, rubber.tieId) }),
-		db.select().from(lineupSubmissions).where(eq(lineupSubmissions.tieId, rubber.tieId)),
-		db.query.scoringRules.findFirst({ where: eq(scoringRules.id, rubber.scoringRuleId) })
-	]);
-
-	if (!tie) throw new Error('Tie not found');
-	if (!tie.lineupsRevealedAt) throw new Error('オーダー公開後にmatchを作成できます');
-	if (!scoringRule) throw new Error('Scoring rule not found');
-
-	const submissionIds = submissions.map((s) => s.id);
-	const teamIds = [...new Set(submissions.map((s) => s.teamId))];
-
-	const [lineupRows, teamRows] = await db.batch([
-		submissionIds.length > 0
-			? db.select().from(lineupItems).where(inArray(lineupItems.submissionId, submissionIds))
-			: db.select().from(lineupItems).where(eq(lineupItems.submissionId, '__none__')),
-		db.select().from(teams).where(inArray(teams.id, teamIds))
-	]);
-
-	const playerIds = [...new Set(lineupRows.flatMap((row) => [row.player1Id, row.player2Id]))];
-	const playerRows =
-		playerIds.length > 0
-			? await db.select().from(teamPlayers).where(inArray(teamPlayers.id, playerIds))
-			: [];
-
-	const playerById = new Map(playerRows.map((p) => [p.id, p]));
-	const teamNameById = new Map(teamRows.map((t) => [t.id, t.name]));
-	const submissionBySide = new Map(
-		submissions.filter((s) => s.status === 'revealed').map((s) => [s.side, s])
-	);
-	const lineupBySubmissionIdAndCode = new Map(
-		lineupRows.map((r) => [`${r.submissionId}:${r.rubberCode}`, r])
-	);
-
-	function buildPlayersForSide(side: 'A' | 'B') {
-		if (!submissionBySide.has(side)) throw new Error(`${side}側のオーダーが公開されていません`);
-		return buildMatchPlayersForRubber({
-			rubberCode,
-			side,
-			submissionBySide,
-			lineupBySubmissionIdAndCode,
-			playerById,
-			teamNameById
-		});
-	}
-
-	await ensureInternalTournament(now);
-
-	const matchId = await createMatchWithPlayers({
-		tournamentId: INTERNAL_TOURNAMENT_ID,
-		courtId: null,
-		discipline: rubber.discipline,
-		eventName: tie.tieCode,
-		category: tie.roundLabel,
-		roundName: rubber.code,
-		rubberId: rubber.id,
-		scoringRuleId: rubber.scoringRuleId,
-		scoring: scoringConfigFromRule(scoringRule),
-		players: [...buildPlayersForSide('A'), ...buildPlayersForSide('B')],
-		now
-	});
-
-	await db
-		.update(rubbers)
-		.set({ matchId, status: 'scheduled', updatedAt: now })
-		.where(eq(rubbers.id, rubber.id));
-	return matchId;
-}
-
-export async function syncRubberResultFromMatch(matchId: string, now = nowIso()) {
-	const db = await getRequestDbOrThrow();
-	const match = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
-	if (!match?.rubberId) return;
-	const rubberStatus = rubberStatusFromMatchResultStatus(match.status);
-	if (!rubberStatus || !match.winnerSide) return;
-
-	await db
-		.update(rubbers)
-		.set({
-			status: rubberStatus,
-			winnerSide: match.winnerSide,
-			updatedAt: now
-		})
-		.where(eq(rubbers.id, match.rubberId));
-
-	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, match.rubberId) });
-	if (rubber) await recalculateTieResult(rubber.tieId, now);
-}
-
-export async function recalculateTieResult(tieId: string, now = nowIso(), dbParam?: RequestDb) {
-	const db = await getRequestDbOrThrow(dbParam);
-	const [tie, rubberRows] = await db.batch([
-		db.query.ties.findFirst({ where: eq(ties.id, tieId) }),
-		db.select().from(rubbers).where(eq(rubbers.tieId, tieId)).orderBy(asc(rubbers.displayOrder))
-	]);
-	if (!tie) throw new Error('Tie not found');
-	const result = calculateTieResult(tie, rubberRows);
-
-	await db
-		.update(ties)
-		.set({
-			teamScoreA: result.teamScoreA,
-			teamScoreB: result.teamScoreB,
-			winnerTeamId: result.winnerTeamId,
-			status: result.status,
-			actualEndAt: result.decided ? (tie.actualEndAt ?? now) : tie.actualEndAt,
-			updatedAt: now
-		})
-		.where(eq(ties.id, tieId));
-}
-
-export async function cutoffTie(tieId: string, now = nowIso()) {
-	const db = await getRequestDbOrThrow();
-	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
-	if (!tie) throw new Error('対戦が見つかりません');
-	if (tie.status === 'confirmed') throw new Error('確定済みの対戦は打ち切りできません');
-
-	const rubberRows = await db
-		.select()
-		.from(rubbers)
-		.where(eq(rubbers.tieId, tieId))
-		.orderBy(asc(rubbers.displayOrder));
-	const currentResult = calculateTieResult(tie, rubberRows);
-	if (!currentResult.winnerTeamId) {
-		throw new Error('3勝到達後にのみ打ち切りできます');
-	}
-
-	const remainingRubbers = rubberRows.filter((rubber) => !isTerminalRubberStatus(rubber.status));
-	if (remainingRubbers.length === 0) {
-		throw new Error('打ち切りできる残りの種目がありません');
-	}
-
-	const ops: Parameters<typeof db.batch>[0][number][] = [];
-	const affectedMatchIds: string[] = [];
-	for (const rubber of remainingRubbers) {
-		if (rubber.matchId) {
-			affectedMatchIds.push(rubber.matchId);
-			const { ops: matchOps } = await buildCancelMatchRubberOps(db, rubber.matchId, now);
-			ops.push(...matchOps);
-			continue;
-		}
-
-		ops.push(
-			db
-				.update(rubbers)
-				.set({
-					status: 'cancelled',
-					winnerSide: null,
-					updatedAt: now
-				})
-				.where(eq(rubbers.id, rubber.id))
-		);
-	}
-
-	// 残り種目すべての更新を1つのバッチにまとめることで、途中の1件が失敗しても
-	// 一部だけキャンセル済みという中途半端な状態を残さない
-	await batchAll(db, ops);
-	await recalculateTieResult(tieId, now, db);
-	return { affectedMatchIds };
-}
-
-async function buildCancelMatchRubberOps(db: RequestDb, matchId: string, now: string) {
-	const [match, snapshot] = await db.batch([
-		db.query.matches.findFirst({ where: eq(matches.id, matchId) }),
-		db.query.matchSnapshots.findFirst({ where: eq(matchSnapshots.matchId, matchId) })
-	]);
-	if (!match?.rubberId) throw new Error('この試合は種目と紐づいていません');
-
-	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, match.rubberId) });
-	if (!rubber) throw new Error('種目が見つかりません');
-	if (isTerminalRubberStatus(rubber.status)) {
-		throw new Error('すでに終了している種目は打ち切りできません');
-	}
-	let nextSeqNo = 0;
-	let stateJson = '{}';
-
-	if (snapshot) {
-		const state = applyMatchCancellation(
-			v.parse(MatchStateSchema, JSON.parse(snapshot.stateJson)),
-			now
-		);
-		nextSeqNo = state.lastSeqNo;
-		stateJson = JSON.stringify(state);
-	}
-
-	const ops: ReturnType<typeof db.batch>[0] = [
-		db.update(matches).set({ status: 'cancelled', updatedAt: now }).where(eq(matches.id, matchId)),
-		db
-			.update(rubbers)
-			.set({ status: 'cancelled', updatedAt: now })
-			.where(eq(rubbers.id, match.rubberId))
-	];
-
-	if (snapshot) {
-		ops.push(
-			db
-				.update(matchSnapshots)
-				.set({
-					stateJson,
-					seqNo: nextSeqNo,
-					updatedAt: now
-				})
-				.where(eq(matchSnapshots.matchId, matchId))
-		);
-	}
-
-	return { ops, tieId: rubber.tieId };
-}
-
-export async function cancelMatchRubber(matchId: string, now = nowIso()) {
-	const db = await getRequestDbOrThrow();
-	const { ops, tieId } = await buildCancelMatchRubberOps(db, matchId, now);
-
-	await db.batch(ops);
-	await recalculateTieResult(tieId, now);
-}
-
 export async function confirmTie(tieId: string, now = nowIso()) {
-	const db = await getRequestDbOrThrow();
+	const db = getRequestDb();
 	await recalculateTieResult(tieId, now);
 	await db.update(ties).set({ status: 'confirmed', updatedAt: now }).where(eq(ties.id, tieId));
-}
-
-async function getRequestDbOrThrow(dbParam?: RequestDb): Promise<RequestDb> {
-	if (dbParam) return dbParam;
-	return getRequestDb();
 }
