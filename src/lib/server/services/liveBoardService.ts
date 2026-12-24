@@ -17,7 +17,6 @@ import {
 } from '#lib/server/db/schema.ts';
 import {
 	createPublicRubberSummaries,
-	groupBy,
 	type PublicGameScoreInput,
 	type PublicRubberSummary
 } from './publicRubberSummary';
@@ -174,8 +173,8 @@ export async function getBatchedPublicRubbers(
 		: [];
 
 	// Group per tie
-	const rubbersByTieId = groupBy(allRubbers, (rubber) => rubber.tieId);
-	const submissionsByTieId = groupBy(allSubmissions, (submission) => submission.tieId);
+	const rubbersByTieId = Map.groupBy(allRubbers, (rubber) => rubber.tieId);
+	const submissionsByTieId = Map.groupBy(allSubmissions, (submission) => submission.tieId);
 	return tieIds.map((tieId) => {
 		return createPublicRubberSummaries({
 			rubbers: rubbersByTieId.get(tieId) ?? [],

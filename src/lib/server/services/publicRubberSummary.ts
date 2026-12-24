@@ -74,7 +74,7 @@ export function createPublicRubberSummaries<TRubber extends PublicRubberInput>(p
 	const sideB = params.submissions.find((s) => s.side === 'B');
 	const gameScores = params.gameScores ?? [];
 	const matchById = new Map(params.matches.map((match) => [match.id, match]));
-	const gameScoresByMatchId = groupBy(gameScores, (score) => score.matchId);
+	const gameScoresByMatchId = Map.groupBy(gameScores, (score) => score.matchId);
 	const playerNameById = new Map(params.players.map((player) => [player.id, player.name]));
 	const lineupItemBySubmissionAndRubber = new Map(
 		params.items.map((item) => [`${item.submissionId}:${item.rubberCode}`, item])
@@ -194,15 +194,4 @@ function lineupNames(
 	const first = playerNameById.get(item.player1Id) ?? '';
 	const second = playerNameById.get(item.player2Id) ?? '';
 	return [first, second].filter(Boolean).join(' / ') || null;
-}
-
-export function groupBy<T, K>(items: T[], keyFor: (item: T) => K) {
-	const map = new Map<K, T[]>();
-	for (const item of items) {
-		const key = keyFor(item);
-		const group = map.get(key);
-		if (group) group.push(item);
-		else map.set(key, [item]);
-	}
-	return map;
 }

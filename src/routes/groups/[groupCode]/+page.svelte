@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { page } from '$app/state';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
@@ -48,7 +49,7 @@
 			try {
 				await reorder({ ids });
 			} catch (e) {
-				toast.error(e instanceof Error ? e.message : '並び替えに失敗しました');
+				toast.error(errorMessage(e, '並び替えに失敗しました'));
 			} finally {
 				await groupPageQuery.refresh();
 			}
@@ -80,7 +81,7 @@
 				toast.success(String((result as { message: string }).message));
 			}
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : '失敗');
+			toast.error(errorMessage(e, '失敗'));
 		}
 	}
 </script>

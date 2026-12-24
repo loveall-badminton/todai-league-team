@@ -13,7 +13,7 @@ import {
 } from '#lib/server/auth/accountManagement.ts';
 import { normalizeAccountId } from '#lib/server/auth/accountIds.ts';
 import { accountPermissionsChanged } from '#lib/server/auth/accountPermissions.ts';
-import { actionErrorMessage } from '#lib/server/errors.ts';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export const createAccount = form(
 	createAccountSchema,
@@ -31,7 +31,7 @@ export const createAccount = form(
 			});
 			return { message: 'アカウントを発行しました。' };
 		} catch (err) {
-			error(400, actionErrorMessage(err, 'アカウント発行に失敗しました。'));
+			error(400, errorMessage(err, 'アカウント発行に失敗しました。'));
 		}
 	}
 );
@@ -73,7 +73,7 @@ export const updateAccount = form(
 			}
 			return { message: 'アカウントを更新しました。' };
 		} catch (err) {
-			error(400, actionErrorMessage(err, 'アカウント更新に失敗しました。'));
+			error(400, errorMessage(err, 'アカウント更新に失敗しました。'));
 		}
 	}
 );
@@ -95,7 +95,7 @@ export const resetPassword = form(resetPasswordSchema, async ({ userId, password
 		}
 		return { message: 'パスワードを更新しました。' };
 	} catch (err) {
-		error(400, actionErrorMessage(err, 'パスワード更新に失敗しました。'));
+		error(400, errorMessage(err, 'パスワード更新に失敗しました。'));
 	}
 });
 
@@ -113,7 +113,7 @@ export const deleteAccount = command(
 			await deleteAuthProfile(userId);
 			invalidateAuthProfile(userId);
 		} catch (err) {
-			error(400, actionErrorMessage(err, 'アカウント削除に失敗しました。'));
+			error(400, errorMessage(err, 'アカウント削除に失敗しました。'));
 		}
 	}
 );
