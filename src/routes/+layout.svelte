@@ -24,7 +24,7 @@
 	import Footer from '#lib/components/Footer.svelte';
 	import Logout from './logout.svelte';
 	import { Toaster } from 'svelte-sonner';
-	import { onDestroy } from 'svelte';
+	import { onDestroy, onMount } from 'svelte';
 	import { createPersistentLiveConnectionManager } from '#lib/realtime/persistentLiveConnectionManager.svelte.ts';
 	import { setRealtimeConnectionManager } from '#lib/realtime/realtimeConnectionContext.ts';
 	import { cn } from '#lib/utils/cn.ts';
@@ -34,6 +34,12 @@
 	const realtimeConnectionManager = createPersistentLiveConnectionManager();
 	setRealtimeConnectionManager(realtimeConnectionManager);
 	onDestroy(() => realtimeConnectionManager.closeAll());
+
+	// hydration が終わった目印。hydration 前に入力した値は初期値に戻されるので、
+	// e2e は入力の前にこれを待つ(e2e/hydration.ts)。ルートの onMount はページの部品より後に呼ばれる
+	onMount(() => {
+		document.documentElement.dataset.hydrated = '';
+	});
 
 	// resolve() はルートの型ごとに引数が決まるので、ルートの union をまとめて渡せない。
 	// 定義する時点で 1 つずつ resolve して、解決済みのパスを持たせる。
