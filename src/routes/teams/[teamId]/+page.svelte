@@ -76,8 +76,8 @@
 				await goto(resolve('teams'));
 			}}
 			triggerLabel="チームを削除"
-			triggerClass="text-xs text-red-500 hover:text-red-700 hover:underline"
-			triggerVariant="ghost"
+			triggerVariant="dangerLink"
+			triggerSize="sm"
 			title="チームを削除しますか？"
 			description={`「${data.team.name}」と所属選手のデータをすべて削除します。この操作は取り消せません。`}
 			confirmVariant="danger"

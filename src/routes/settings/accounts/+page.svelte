@@ -128,8 +128,8 @@
 											}
 										}}
 										triggerLabel="削除"
-										triggerClass="text-xs text-red-500 hover:text-red-700 hover:underline"
-										triggerVariant="ghost"
+										triggerVariant="dangerLink"
+										triggerSize="sm"
 										title="アカウントを削除しますか"
 										description={`${account.accountId} はログインできなくなります。`}
 										confirmVariant="danger"

@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import AppButton from './AppButton.svelte';
+	import { toast } from 'svelte-sonner';
 	import { cn } from '#lib/utils/cn.ts';
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import type { HTMLFormAttributes } from 'svelte/elements';
-
-	type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'success' | 'warning' | 'violet';
-	type Size = 'sm' | 'md' | 'lg';
+	import { buttonStyles, type ButtonSize, type ButtonVariant } from './buttonStyles';
 
 	let {
 		formObj = undefined,
@@ -31,15 +31,15 @@
 		onConfirm?: ((payload?: unknown) => void | Promise<void>) | undefined;
 		confirmPayload?: (() => unknown | Promise<unknown>) | undefined;
 		triggerLabel: string;
-		triggerVariant?: Variant;
-		triggerSize?: Size;
+		triggerVariant?: ButtonVariant;
+		triggerSize?: ButtonSize;
 		triggerFullWidth?: boolean;
 		triggerClass?: string;
 		disabled?: boolean;
 		title: string;
 		description?: string;
 		confirmLabel?: string;
-		confirmVariant?: Variant;
+		confirmVariant?: ButtonVariant;
 		confirmClass?: string;
 		children?: import('svelte').Snippet;
 	} = $props();
@@ -51,7 +51,13 @@
 		const payload = confirmPayload ? await confirmPayload() : undefined;
 		open = false;
 		if (onConfirm) {
-			await onConfirm(payload);
+			// 失敗したら理由を出す(サーバーが error(400, '…') で断ったときなど)。
+			// 呼び出し側で扱った失敗はここまで届かない
+			try {
+				await onConfirm(payload);
+			} catch (err) {
+				toast.error(errorMessage(err, '操作に失敗しました'));
+			}
 			return;
 		}
 		formEl?.requestSubmit();
@@ -64,31 +70,9 @@
 		};
 	}
 
-	const triggerBase =
-		'inline-flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed';
-
-	const triggerVariants = {
-		primary: 'rounded-xl bg-zinc-950 font-medium text-white hover:bg-zinc-800',
-		secondary: 'rounded-xl border border-border bg-white font-medium text-zinc-700 hover:bg-muted',
-		ghost: 'font-medium text-zinc-700 hover:text-default',
-		danger: 'rounded-xl bg-red-600 font-bold text-white shadow-sm hover:bg-red-700',
-		success: 'rounded-xl bg-emerald-700 font-medium text-white hover:bg-emerald-800',
-		warning: 'rounded-xl bg-amber-100 font-medium text-amber-800 hover:bg-amber-200',
-		violet:
-			'rounded-xl border border-violet-200 bg-violet-50 font-medium text-violet-700 hover:bg-violet-100'
-	} as const;
-
-	const triggerSizes = {
-		sm: 'px-3 py-3 text-xs',
-		md: 'px-4 py-3 text-sm',
-		lg: 'px-6 py-3.5 text-sm'
-	} as const;
-
 	let triggerStyles = $derived(
 		cn(
-			triggerBase,
-			triggerVariants[triggerVariant],
-			triggerSizes[triggerSize],
+			buttonStyles({ variant: triggerVariant, size: triggerSize }),
 			triggerFullWidth && 'w-full',
 			triggerClass
 		)

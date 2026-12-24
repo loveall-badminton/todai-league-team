@@ -35,6 +35,7 @@
 	import { LiveCollection } from '#lib/live/index.ts';
 	import { createRealtimeQueryFlow } from '#lib/realtime/queryFlow.ts';
 	import { hasScoreUpdate } from '#lib/realtime/channels.ts';
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { buildRubberScorePatch } from '#lib/realtime/scorePatch.ts';
 	import {
 		shouldRefreshTieHeaderData,
@@ -131,8 +132,8 @@
 		try {
 			await fn();
 			await refreshAdminPage();
-		} catch {
-			toast.error('操作に失敗しました');
+		} catch (err) {
+			toast.error(errorMessage(err, '操作に失敗しました'));
 		}
 	}
 
@@ -253,8 +254,8 @@
 				goto(resolve('ties'));
 			}}
 			triggerLabel="対戦を削除"
-			triggerClass="text-xs text-red-500 hover:text-red-700 hover:underline"
-			triggerVariant="ghost"
+			triggerVariant="dangerLink"
+			triggerSize="sm"
 			title="対戦を削除しますか？"
 			description={`「${tie.tieCode}」を削除します。種目やオーダーのデータもすべて削除されます。この操作は取り消せません。`}
 			confirmVariant="danger"

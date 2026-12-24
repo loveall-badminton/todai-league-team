@@ -3,6 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ConfirmDialog from './ConfirmDialog.svelte';
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock('svelte-sonner', () => ({ toast: { error: toastError } }));
+
 describe('ConfirmDialog.svelte', () => {
 	it('renders trigger button with label', async () => {
 		render(ConfirmDialog, {
@@ -118,5 +121,33 @@ describe('ConfirmDialog.svelte', () => {
 		const trigger = page.getByRole('button', { name: '削除' });
 		await trigger.click({ force: true });
 		await expect.element(page.getByText('確認')).not.toBeInTheDocument();
+	});
+});
+
+describe('ConfirmDialog.svelte failures', () => {
+	async function confirmIn(onConfirm: () => Promise<void>) {
+		render(ConfirmDialog, {
+			props: { triggerLabel: '運営承認', title: '確認', confirmLabel: '運営承認する', onConfirm }
+		});
+		await page.getByRole('button', { name: '運営承認', exact: true }).click();
+		await page.getByRole('button', { name: '運営承認する' }).click();
+	}
+
+	it('shows why the action failed', async () => {
+		toastError.mockClear();
+		await confirmIn(async () => {
+			throw new Error('試合確定には審判名、勝者確認、運営承認の3点が必要です');
+		});
+		await expect
+			.poll(() => toastError.mock.calls[0]?.[0])
+			.toBe('試合確定には審判名、勝者確認、運営承認の3点が必要です');
+	});
+
+	it('shows nothing when the action succeeds', async () => {
+		toastError.mockClear();
+		const onConfirm = vi.fn(async () => {});
+		await confirmIn(onConfirm);
+		await expect.poll(() => onConfirm.mock.calls.length).toBe(1);
+		expect(toastError).not.toHaveBeenCalled();
 	});
 });
