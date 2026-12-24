@@ -45,6 +45,16 @@ backups/
 
 アプリの `BACKUP_WORKER_URL` と `BACKUP_SECRET` が未設定の環境(staging、手元)では知らせない。
 
+## コードの構成
+
+- `src/snapshot.ts` — D1 からの読み出し。アプリと同じ Drizzle スキーマ(`src/lib/server/db/schema.ts`)で
+  読むので、列の名前や型が変わると `pnpm backup:check` が型エラーで知らせる。
+- `src/render/view.ts` — 読んだ行を、パケットに載せる形(表の行、スコアシート)に組み立てる。
+- `src/render/page/` — emergency.html の部品(hono/jsx)。値は JSX が自動でエスケープする。
+  `src/render/scoresheetBlocks.ts` がスコアシートの得点欄の中身を作る。
+- `src/render/steps.ts` — 障害時と復旧後の手順。emergency.html と emergency.md の両方に載せる。
+- `src/render/markdown.ts` / `csv.ts` / `ndjson.ts` — ほかの形式。
+
 ## エンドポイント
 
 | Method | Path                             | 認証                                    | 用途                                                                                                      |

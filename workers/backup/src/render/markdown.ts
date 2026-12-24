@@ -1,3 +1,4 @@
+import { PROCEDURE_STEPS, REENTRY_STEPS } from './steps';
 import type { EmergencyView } from './view';
 import { RUBBER_ORDER } from './view';
 
@@ -69,13 +70,11 @@ export function renderEmergencyMarkdown(view: EmergencyView): string {
 
 	lines.push('## 障害時の運営手順');
 	lines.push('');
-	lines.push('1. このファイルまたは emergency.html を開く。');
-	lines.push('2. 必要なページを印刷する。');
-	lines.push('3. 各コートに紙スコアシートを配布する。');
-	lines.push('4. 以後のスコアは紙に記録する。');
-	lines.push(
-		'5. 復旧後、紙で終えた試合の勝敗とゲームスコアを、対戦画面の「紙の結果を入力」から入力する。'
-	);
+	PROCEDURE_STEPS.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
+	lines.push('');
+	lines.push('## 復旧後の再入力手順');
+	lines.push('');
+	REENTRY_STEPS.forEach((step, i) => lines.push(`${i + 1}. ${step}`));
 	lines.push('');
 
 	return lines.join('\n');
