@@ -68,8 +68,25 @@ export function isGameWon(score: GameScore, side: Side, config: ScoringConfig): 
 	const own = scoreOfSide(score, side);
 	const other = scoreOfSide(score, otherSide(side));
 	if (own < config.pointsToWin) return false;
-	if (own === config.maxPoints) return true;
+	// 上限点に先に届いた側が勝つ(相手も上限点なら、どちらも勝っていない不正なスコア)
+	if (own === config.maxPoints) return other < config.maxPoints;
 	return own - other >= config.winBy;
+}
+
+/**
+ * 得点ルールの組み合わせの誤り。正しければ null。
+ * 最大ゲーム数は「必要ゲーム数 × 2 − 1」に限る。ファイナルゲーム(エンドチェンジのあるゲーム)は
+ * currentGameNo === maxGames で判定するので、それより多いと最後のゲームを見誤る。
+ */
+export function scoringConfigError(config: ScoringConfig): string | null {
+	if (config.pointsToWin > config.maxPoints) return '勝利点は上限点以下にしてください。';
+	if (config.maxGames !== config.gamesToWin * 2 - 1) {
+		return `最大ゲーム数は、必要ゲーム数 × 2 − 1（${config.gamesToWin * 2 - 1}）にしてください。`;
+	}
+	if (config.midGameIntervalPoint > config.pointsToWin) {
+		return 'インターバルの点数は勝利点以下にしてください。';
+	}
+	return null;
 }
 
 export function isMatchWon(
@@ -130,10 +147,15 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
 				['playing', 'interval'],
 				'Match can be suspended only while playing or during interval'
 			);
-			return { ...state, status: 'suspended' };
+			return { ...state, status: 'suspended', suspendedFromStatus: state.status };
 		case 'match_resumed':
 			assertStatusIn(state, ['suspended'], 'Match can be resumed only from suspended');
-			return { ...state, status: 'playing' };
+			// インターバル中に中断したなら、インターバルに戻す(次のゲームは game_started で始める)
+			return {
+				...state,
+				status: state.suspendedFromStatus ?? 'playing',
+				suspendedFromStatus: null
+			};
 		case 'side_forfeited':
 			assertStatusIn(
 				state,
@@ -229,6 +251,12 @@ function startGame(
 ): MatchState {
 	assertStatusIn(state, ['interval'], 'Game can be started only from interval');
 	if (gameNo !== state.currentGameNo) throw new Error('Game number does not match current game');
+	// 次のゲームは、前のゲームに勝った側がサーブする(BWF 競技規則 10.1)
+	const previousWinner = state.games.find((game) => game.gameNo === gameNo - 1)?.winnerSide;
+	const serverSide = players.find((player) => player.id === initialServerPlayerId)?.side;
+	if (previousWinner && serverSide !== previousWinner) {
+		throw new Error('次のゲームは、前のゲームに勝った側がサーブします');
+	}
 	return {
 		...state,
 		status: 'playing',
@@ -325,6 +353,10 @@ function applyServiceAfterRally(
 	return applySinglesServiceAfterRally({ before: service, scoreAfter, rallyWinner, players });
 }
 
+/**
+ * 進行中のゲームのスコアを直す。直せるのは、まだ勝敗が決まっていないスコアだけ。
+ * ゲームや試合の決着は rally_won で記録する(修正で決着させると、勝者やゲーム数が食い違う)。
+ */
 function applyCorrection(
 	state: MatchState,
 	gameNo: number,
@@ -332,6 +364,11 @@ function applyCorrection(
 	gamesWon: { A: number; B: number } | undefined,
 	service: ServiceState | null | undefined
 ): MatchState {
+	assertStatusIn(
+		state,
+		['playing', 'suspended'],
+		'スコアを修正できるのは、ゲームの進行中か中断中だけです'
+	);
 	if (score.A < 0 || score.B < 0) throw new Error('Scores must be non-negative');
 	if (score.A > state.scoring.maxPoints || score.B > state.scoring.maxPoints) {
 		throw new Error('Scores cannot exceed maxPoints');
@@ -339,11 +376,36 @@ function applyCorrection(
 	if (gameNo !== state.currentGameNo) {
 		throw new Error('MVP correction supports only the current game');
 	}
+	if (isGameWon(score, 'A', state.scoring) || isGameWon(score, 'B', state.scoring)) {
+		throw new Error(
+			'勝敗が決まるスコアには修正できません。最後の得点はラリーとして記録してください'
+		);
+	}
+	if (score.A === state.scoring.maxPoints && score.B === state.scoring.maxPoints) {
+		throw new Error('Both sides cannot reach maxPoints');
+	}
+	// 取ったゲーム数は、終わったゲームの勝者から決まる。修正で変えると食い違う
+	if (gamesWon && (gamesWon.A !== state.gamesWon.A || gamesWon.B !== state.gamesWon.B)) {
+		throw new Error('取ったゲーム数は修正できません');
+	}
 
+	const reachedInterval =
+		score.A >= state.scoring.midGameIntervalPoint || score.B >= state.scoring.midGameIntervalPoint;
+	const isFinalGame = state.currentGameNo === state.scoring.maxGames;
 	return {
 		...state,
-		games: state.games.map((game) => (game.gameNo === gameNo ? { ...game, score } : game)),
-		gamesWon: gamesWon ?? state.gamesWon,
+		games: state.games.map((game) =>
+			game.gameNo === gameNo
+				? {
+						...game,
+						score,
+						// インターバルとファイナルゲームのエンドチェンジは、直したスコアから決め直す
+						midGameIntervalTaken: reachedInterval,
+						changeEndsRequired: isFinalGame && reachedInterval,
+						changeEndsCompleted: isFinalGame && reachedInterval && game.changeEndsCompleted
+					}
+				: game
+		),
 		service: service === undefined ? state.service : service
 	};
 }

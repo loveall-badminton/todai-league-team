@@ -1,135 +1,19 @@
 import { describe, expect, test } from 'vitest';
-import { findLastUndoableEvent, undoLabel, playerOptions } from './refereeUtils';
-
-const UNDOABLE = [
-	'rally_won',
-	'correction_applied',
-	'match_suspended',
-	'match_resumed',
-	'match_started',
-	'game_started'
-];
-
-// ─── findLastUndoableEvent ────────────────────────────────────────────────────
-
-describe('findLastUndoableEvent', () => {
-	test('returns null for empty event list', () => {
-		expect(findLastUndoableEvent([], UNDOABLE)).toBeNull();
-	});
-
-	test('returns null when no events match undoable types', () => {
-		const events = [
-			{ eventType: 'undo_applied', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'match_confirmed', seqNo: 2, targetSeqNo: null }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)).toBeNull();
-	});
-
-	test('returns the most recent undoable event', () => {
-		const events = [
-			{ eventType: 'match_started', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 2, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 3, targetSeqNo: null }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(3);
-	});
-
-	test('skips events that have already been undone', () => {
-		const events = [
-			{ eventType: 'rally_won', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 2, targetSeqNo: null },
-			{ eventType: 'undo_applied', seqNo: 3, targetSeqNo: 2 } // undoes seqNo=2
-		];
-		// seqNo=2 is undone; should return seqNo=1
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(1);
-	});
-
-	test('skips multiple already-undone events', () => {
-		const events = [
-			{ eventType: 'match_started', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 2, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 3, targetSeqNo: null },
-			{ eventType: 'undo_applied', seqNo: 4, targetSeqNo: 3 },
-			{ eventType: 'undo_applied', seqNo: 5, targetSeqNo: 2 }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(1);
-	});
-
-	test('returns null when all undoable events have been undone', () => {
-		const events = [
-			{ eventType: 'rally_won', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'undo_applied', seqNo: 2, targetSeqNo: 1 }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)).toBeNull();
-	});
-
-	test('does not treat undo_applied itself as undoable', () => {
-		const events = [{ eventType: 'undo_applied', seqNo: 1, targetSeqNo: null }];
-		expect(findLastUndoableEvent(events, UNDOABLE)).toBeNull();
-	});
-
-	test('works with all undoable event types', () => {
-		for (const eventType of UNDOABLE) {
-			const events = [{ eventType, seqNo: 1, targetSeqNo: null }];
-			expect(findLastUndoableEvent(events, UNDOABLE)?.eventType).toBe(eventType);
-		}
-	});
-
-	test('sequential undo: undo most recent, then undo next most recent', () => {
-		const events: { eventType: string; seqNo: number; targetSeqNo: number | null }[] = [
-			{ eventType: 'rally_won', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 2, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 3, targetSeqNo: null }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(3);
-		events.push({ eventType: 'undo_applied', seqNo: 4, targetSeqNo: 3 });
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(2);
-		events.push({ eventType: 'undo_applied', seqNo: 5, targetSeqNo: 2 });
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(1);
-		events.push({ eventType: 'undo_applied', seqNo: 6, targetSeqNo: 1 });
-		expect(findLastUndoableEvent(events, UNDOABLE)).toBeNull();
-	});
-
-	test('undo across mixed event types respects LIFO order', () => {
-		const events: { eventType: string; seqNo: number; targetSeqNo: number | null }[] = [
-			{ eventType: 'match_started', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 2, targetSeqNo: null },
-			{ eventType: 'match_suspended', seqNo: 3, targetSeqNo: null },
-			{ eventType: 'match_resumed', seqNo: 4, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 5, targetSeqNo: null },
-			{ eventType: 'correction_applied', seqNo: 6, targetSeqNo: null }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(6);
-		events.push({ eventType: 'undo_applied', seqNo: 7, targetSeqNo: 6 });
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(5);
-		events.push({ eventType: 'undo_applied', seqNo: 8, targetSeqNo: 5 });
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(4);
-		events.push({ eventType: 'undo_applied', seqNo: 9, targetSeqNo: 4 });
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(3);
-	});
-
-	test('undo_applied with null targetSeqNo does not affect filtering', () => {
-		const events = [
-			{ eventType: 'rally_won', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'undo_applied', seqNo: 2, targetSeqNo: null }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(1);
-	});
-
-	test('returns most recent undoable event ignoring non-undoable in between', () => {
-		const events = [
-			{ eventType: 'rally_won', seqNo: 1, targetSeqNo: null },
-			{ eventType: 'let_called', seqNo: 2, targetSeqNo: null },
-			{ eventType: 'let_called', seqNo: 3, targetSeqNo: null },
-			{ eventType: 'rally_won', seqNo: 4, targetSeqNo: null }
-		];
-		expect(findLastUndoableEvent(events, UNDOABLE)?.seqNo).toBe(4);
-	});
-});
+import { undoLabel, playerOptions } from './refereeUtils';
 
 // ─── undoLabel ───────────────────────────────────────────────────────────────
 
 describe('undoLabel', () => {
+	test('formats a retirement and a forfeit with the side name', () => {
+		const base = { seqNo: 9, targetSeqNo: null, side: 'B', scoreAAfter: 12, scoreBAfter: 10 };
+		expect(undoLabel({ ...base, eventType: 'side_retired' }, 'チームA', 'チームB')).toBe(
+			'チームB リタイア'
+		);
+		expect(undoLabel({ ...base, eventType: 'side_forfeited' }, 'チームA', 'チームB')).toBe(
+			'チームB 棄権'
+		);
+	});
+
 	test('formats rally_won for side A with score', () => {
 		const event = {
 			eventType: 'rally_won',

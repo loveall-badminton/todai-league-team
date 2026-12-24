@@ -105,6 +105,7 @@ export const MatchStateSchema = v.object({
 	service: v.nullable(ServiceStateSchema),
 	lastSeqNo: v.number(),
 	confirmedFromStatus: v.optional(v.nullable(MatchStatusSchema)),
+	suspendedFromStatus: v.optional(v.nullable(MatchStatusSchema)),
 	createdAt: v.string(),
 	updatedAt: v.string()
 });

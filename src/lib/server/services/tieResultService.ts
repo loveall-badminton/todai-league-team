@@ -22,7 +22,11 @@ export async function recalculateTieResult(tieId: string, now = nowIso(), dbPara
 			teamScoreB: result.teamScoreB,
 			winnerTeamId: result.winnerTeamId,
 			status: result.status,
-			actualEndAt: result.decided ? (tie.actualEndAt ?? now) : tie.actualEndAt,
+			actualEndAt: result.decided
+				? (tie.actualEndAt ?? now)
+				: result.status === 'playing'
+					? null
+					: tie.actualEndAt,
 			updatedAt: now
 		})
 		.where(eq(ties.id, tieId));

@@ -101,12 +101,32 @@ describe('matchStateStore', () => {
 		});
 	});
 
-	test('buildRubberUpdate returns null before match starts and updates active rubbers', () => {
+	test('buildRubberUpdate returns the rubber to scheduled when the start is undone', () => {
 		const { db, calls } = createDbMock();
 
-		expect(buildRubberUpdate(db, 'rubber-1', createBaseState(), '2026-06-20T00:00:00.000Z')).toBe(
-			null
-		);
+		buildRubberUpdate(db, 'rubber-1', createBaseState(), '2026-06-20T00:00:00.000Z');
+
+		expect(calls.at(-1)).toMatchObject({
+			kind: 'update',
+			set: { status: 'scheduled', winnerSide: null }
+		});
+	});
+
+	test('buildRubberUpdate leaves cancelled rubbers to the cancellation', () => {
+		const { db } = createDbMock();
+
+		expect(
+			buildRubberUpdate(
+				db,
+				'rubber-1',
+				createBaseState({ status: 'cancelled' }),
+				'2026-06-20T00:00:00.000Z'
+			)
+		).toBe(null);
+	});
+
+	test('buildRubberUpdate updates active rubbers', () => {
+		const { db, calls } = createDbMock();
 
 		const activeState = createBaseState({ status: 'playing', winnerSide: 'A' });
 		buildRubberUpdate(db, 'rubber-1', activeState, '2026-06-20T00:05:00.000Z');

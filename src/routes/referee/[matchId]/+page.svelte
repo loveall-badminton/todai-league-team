@@ -24,13 +24,9 @@
 	import RefereeStartGameCard from './RefereeStartGameCard.svelte';
 	import { CourtEnds } from './courtEnds.svelte';
 	import { rallyWonCommand, undoCommand } from './referee.remote';
-	import {
-		hasFormError,
-		undoLabel as buildUndoLabel,
-		findLastUndoableEvent,
-		playerOptions
-	} from './refereeUtils';
+	import { hasFormError, undoLabel as buildUndoLabel, playerOptions } from './refereeUtils';
 	import { Undo2 } from '@lucide/svelte';
+	import { findUndoTarget } from '#lib/domain/undo.ts';
 
 	let { data }: PageProps = $props();
 
@@ -96,8 +92,8 @@
 	let isScoringLocked = $derived(isLocked || !!data.match.winnerConfirmedAt);
 	let scoreActionPending = $derived(rallyWonCommand.pending > 0 || undoCommand.pending > 0);
 
-	const undoableEventTypes = ['rally_won', 'match_started', 'game_started'];
-	let lastUndoableEvent = $derived(findLastUndoableEvent(matchEvents, undoableEventTypes));
+	// サーバーと同じ規則で、直前の操作だけを取り消しの対象にする(棄権のあとなら棄権を取り消す)
+	let lastUndoableEvent = $derived(findUndoTarget(matchEvents));
 
 	function undoLabel(e: (typeof matchEvents)[number]): string {
 		return buildUndoLabel(e, sideAName, sideBName, { left: leftSide, right: rightSide });
@@ -125,15 +121,20 @@
 	let previousGameWinner = $derived(
 		matchState.games.find((g) => g.gameNo === matchState.currentGameNo - 1)?.winnerSide
 	);
+	// 2ゲーム目からは、前のゲームに勝った側が最初にサーブする(BWF 競技規則 10.1)
 	let allPlayerItems = $derived(
-		previousGameWinner === 'B'
-			? [...playerOptions(sideBPlayers), ...playerOptions(sideAPlayers)]
-			: [...playerOptions(sideAPlayers), ...playerOptions(sideBPlayers)]
+		previousGameWinner === 'A'
+			? playerOptions(sideAPlayers)
+			: previousGameWinner === 'B'
+				? playerOptions(sideBPlayers)
+				: [...playerOptions(sideAPlayers), ...playerOptions(sideBPlayers)]
 	);
 	let bFirstPlayerItems = $derived(
-		previousGameWinner === 'B'
-			? [...playerOptions(sideAPlayers), ...playerOptions(sideBPlayers)]
-			: [...playerOptions(sideBPlayers), ...playerOptions(sideAPlayers)]
+		previousGameWinner === 'A'
+			? playerOptions(sideBPlayers)
+			: previousGameWinner === 'B'
+				? playerOptions(sideAPlayers)
+				: [...playerOptions(sideBPlayers), ...playerOptions(sideAPlayers)]
 	);
 
 	// エンド(コートの左右)。端末ごとに localStorage に保存する

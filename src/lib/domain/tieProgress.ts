@@ -53,7 +53,10 @@ export function calculateTieResult(tie: TieResultInput, rubberRows: RubberResult
 				? 'playing'
 				: decided
 					? 'finished'
-					: tie.status;
+					: // 勝敗が決まっていないのに finished なのは、結果が取り消されたとき。進行中に戻す
+						tie.status === 'finished'
+						? 'playing'
+						: tie.status;
 	return {
 		teamScoreA,
 		teamScoreB,

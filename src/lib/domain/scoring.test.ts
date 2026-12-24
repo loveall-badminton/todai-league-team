@@ -6,6 +6,7 @@ import {
 	createInitialMatchState,
 	getCurrentGame,
 	isGameWon,
+	scoringConfigError,
 	isMatchWon
 } from './scoring';
 import type { MatchPlayer, MatchState, ScoreEventInput, ScoringConfig, Side } from './types';
@@ -427,6 +428,10 @@ describe('isGameWon: deuce and maxPoints boundary', () => {
 		expect(isGameWon({ A: 21, B: 21 }, 'A', bwf)).toBe(false);
 		expect(isGameWon({ A: 21, B: 21 }, 'B', bwf)).toBe(false);
 	});
+	test('30-30 is not a win for either side', () => {
+		expect(isGameWon({ A: 30, B: 30 }, 'A', bwf)).toBe(false);
+		expect(isGameWon({ A: 30, B: 30 }, 'B', bwf)).toBe(false);
+	});
 });
 
 // ─── match_started preconditions ────────────────────────────────────────────
@@ -514,8 +519,8 @@ describe('game_started preconditions', () => {
 					type: 'game_started',
 					idempotencyKey: 'g2',
 					gameNo: 2,
-					initialServerPlayerId: 'b1',
-					initialReceiverPlayerId: 'a1'
+					initialServerPlayerId: 'a1',
+					initialReceiverPlayerId: 'b1'
 				},
 				singlesPlayers
 			)
@@ -534,12 +539,28 @@ describe('game_started preconditions', () => {
 					type: 'game_started',
 					idempotencyKey: 'g3',
 					gameNo: 3, // wrong — should be 2
+					initialServerPlayerId: 'a1',
+					initialReceiverPlayerId: 'b1'
+				},
+				singlesPlayers
+			)
+		).toThrow('does not match');
+	});
+
+	test('rejects a first server from the side that lost the previous game', () => {
+		expect(() =>
+			step(
+				buildIntervalState(),
+				{
+					type: 'game_started',
+					idempotencyKey: 'g2',
+					gameNo: 2,
 					initialServerPlayerId: 'b1',
 					initialReceiverPlayerId: 'a1'
 				},
 				singlesPlayers
 			)
-		).toThrow('does not match');
+		).toThrow('前のゲームに勝った側がサーブします');
 	});
 
 	test('succeeds when status is interval and gameNo matches', () => {
@@ -550,8 +571,8 @@ describe('game_started preconditions', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -689,6 +710,43 @@ describe('match_suspended and match_resumed', () => {
 		).toThrow('suspended');
 	});
 
+	test('a match suspended during the interval resumes into the interval', () => {
+		let s = playRallies(buildPlayingState(), 'B', 21, singlesPlayers);
+		expect(s.status).toBe('interval');
+		s = step(
+			s,
+			{ type: 'match_suspended', idempotencyKey: 'sus', reason: 'weather' },
+			singlesPlayers
+		);
+		s = step(s, { type: 'match_resumed', idempotencyKey: 'res' }, singlesPlayers);
+		expect(s).toMatchObject({ status: 'interval', service: null, suspendedFromStatus: null });
+
+		// 次のゲームはサーブを決めて始める
+		s = step(
+			s,
+			{
+				type: 'game_started',
+				idempotencyKey: 'g2',
+				gameNo: 2,
+				initialServerPlayerId: 'b1',
+				initialReceiverPlayerId: 'a1'
+			},
+			singlesPlayers
+		);
+		expect(s.status).toBe('playing');
+		expect(s.service?.servingSide).toBe('B');
+	});
+
+	test('a suspended state saved before suspendedFromStatus existed resumes into playing', () => {
+		const suspended = { ...buildPlayingState(), status: 'suspended' as const };
+		const resumed = step(
+			suspended,
+			{ type: 'match_resumed', idempotencyKey: 'res1' },
+			singlesPlayers
+		);
+		expect(resumed.status).toBe('playing');
+	});
+
 	test('score and service are preserved across suspend/resume', () => {
 		let s = buildPlayingState();
 		s = step(s, { type: 'rally_won', side: 'A', idempotencyKey: 'r1' }, singlesPlayers);
@@ -793,8 +851,8 @@ describe('match_confirmed', () => {
 					type: 'game_started',
 					idempotencyKey: 'g2',
 					gameNo: 2,
-					initialServerPlayerId: 'b1',
-					initialReceiverPlayerId: 'a1'
+					initialServerPlayerId: 'a1',
+					initialReceiverPlayerId: 'b1'
 				},
 				singlesPlayers
 			);
@@ -954,8 +1012,8 @@ describe('match completion transitions to finished', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -1002,8 +1060,8 @@ describe('3-game match: A wins G1, B wins G2, A wins G3', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -1016,8 +1074,8 @@ describe('3-game match: A wins G1, B wins G2, A wins G3', () => {
 				type: 'game_started',
 				idempotencyKey: 'g3',
 				gameNo: 3,
-				initialServerPlayerId: 'a1',
-				initialReceiverPlayerId: 'b1'
+				initialServerPlayerId: 'b1',
+				initialReceiverPlayerId: 'a1'
 			},
 			singlesPlayers
 		);
@@ -1097,8 +1155,8 @@ describe('mid-game interval and change-ends flags', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -1109,8 +1167,8 @@ describe('mid-game interval and change-ends flags', () => {
 				type: 'game_started',
 				idempotencyKey: 'g3',
 				gameNo: 3,
-				initialServerPlayerId: 'a1',
-				initialReceiverPlayerId: 'b1'
+				initialServerPlayerId: 'b1',
+				initialReceiverPlayerId: 'a1'
 			},
 			singlesPlayers
 		);
@@ -1222,7 +1280,24 @@ describe('correction validation', () => {
 		expect(after.games[0].score).toEqual({ A: 10, B: 9 });
 	});
 
-	test('correction with gamesWon override updates gamesWon', () => {
+	test('correction rejects a change to the games won', () => {
+		expect(() =>
+			step(
+				buildPlayingState(),
+				{
+					type: 'correction',
+					idempotencyKey: 'c1',
+					gameNo: 1,
+					score: { A: 5, B: 3 },
+					gamesWon: { A: 1, B: 0 },
+					reason: 'test'
+				},
+				singlesPlayers
+			)
+		).toThrow('取ったゲーム数は修正できません');
+	});
+
+	test('correction accepts the games won when they are unchanged', () => {
 		const after = step(
 			buildPlayingState(),
 			{
@@ -1230,12 +1305,80 @@ describe('correction validation', () => {
 				idempotencyKey: 'c1',
 				gameNo: 1,
 				score: { A: 5, B: 3 },
-				gamesWon: { A: 1, B: 0 },
+				gamesWon: { A: 0, B: 0 },
 				reason: 'test'
 			},
 			singlesPlayers
 		);
-		expect(after.gamesWon).toEqual({ A: 1, B: 0 });
+		expect(after.gamesWon).toEqual({ A: 0, B: 0 });
+	});
+
+	test.each([
+		[{ A: 21, B: 5 }, 'a score that wins the game'],
+		[{ A: 30, B: 29 }, 'a score at maxPoints'],
+		[{ A: 30, B: 30 }, 'both sides at maxPoints']
+	])('correction rejects %o (%s)', (score) => {
+		expect(() =>
+			step(
+				buildPlayingState(),
+				{ type: 'correction', idempotencyKey: 'c1', gameNo: 1, score, reason: 'test' },
+				singlesPlayers
+			)
+		).toThrow();
+	});
+
+	test('correction to 29-29 lets the next rally decide the game at 30', () => {
+		let s = step(
+			buildPlayingState(),
+			{
+				type: 'correction',
+				idempotencyKey: 'c1',
+				gameNo: 1,
+				score: { A: 29, B: 29 },
+				reason: 'test'
+			},
+			singlesPlayers
+		);
+		s = step(s, { type: 'rally_won', idempotencyKey: 'r1', side: 'B' }, singlesPlayers);
+		expect(s.games[0]).toMatchObject({ score: { A: 29, B: 30 }, winnerSide: 'B' });
+	});
+
+	test('correction recomputes the interval flags from the corrected score', () => {
+		let s = buildPlayingState();
+		s = playRallies(s, 'A', 11, singlesPlayers);
+		expect(getCurrentGame(s).midGameIntervalTaken).toBe(true);
+		s = step(
+			s,
+			{
+				type: 'correction',
+				idempotencyKey: 'c1',
+				gameNo: 1,
+				score: { A: 9, B: 0 },
+				reason: 'test'
+			},
+			singlesPlayers
+		);
+		expect(getCurrentGame(s).midGameIntervalTaken).toBe(false);
+		expect(getCurrentGame(s).changeEndsRequired).toBe(false);
+	});
+
+	test('correction is rejected during the interval and after the match', () => {
+		let s = buildPlayingState();
+		s = playRallies(s, 'A', 21, singlesPlayers);
+		expect(s.status).toBe('interval');
+		expect(() =>
+			step(
+				s,
+				{
+					type: 'correction',
+					idempotencyKey: 'c1',
+					gameNo: 2,
+					score: { A: 1, B: 0 },
+					reason: 'test'
+				},
+				singlesPlayers
+			)
+		).toThrow('スコアを修正できるのは');
 	});
 
 	test('correction with null service clears service', () => {
@@ -1339,8 +1482,8 @@ describe('match_unconfirmed', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -1419,8 +1562,8 @@ describe('confirmed match rejects mutations', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -1600,8 +1743,8 @@ describe('correction preserves non-target games', () => {
 				type: 'game_started',
 				idempotencyKey: 'g2',
 				gameNo: 2,
-				initialServerPlayerId: 'b1',
-				initialReceiverPlayerId: 'a1'
+				initialServerPlayerId: 'a1',
+				initialReceiverPlayerId: 'b1'
 			},
 			singlesPlayers
 		);
@@ -1622,5 +1765,30 @@ describe('correction preserves non-target games', () => {
 		const game2 = after.games.find((g) => g.gameNo === 2)!;
 		expect(game1.score).toEqual({ A: 21, B: 0 });
 		expect(game2.score).toEqual({ A: 10, B: 8 });
+	});
+});
+
+describe('scoringConfigError', () => {
+	const bwf = {
+		maxGames: 3,
+		gamesToWin: 2,
+		pointsToWin: 21,
+		winBy: 2,
+		maxPoints: 30,
+		midGameIntervalPoint: 11
+	};
+
+	test('accepts the BWF rule and a one-game rule', () => {
+		expect(scoringConfigError(bwf)).toBeNull();
+		expect(scoringConfigError({ ...bwf, maxGames: 1, gamesToWin: 1 })).toBeNull();
+	});
+
+	test.each([
+		[{ maxGames: 3, gamesToWin: 3 }, '最大ゲーム数'],
+		[{ maxGames: 5, gamesToWin: 2 }, '最大ゲーム数'],
+		[{ midGameIntervalPoint: 22 }, 'インターバル'],
+		[{ pointsToWin: 31 }, '勝利点']
+	])('rejects %o', (change, message) => {
+		expect(scoringConfigError({ ...bwf, ...change })).toContain(message);
 	});
 });

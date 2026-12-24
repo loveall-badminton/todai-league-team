@@ -7,13 +7,13 @@ vi.mock('#lib/server/db/request.ts', () => ({
 }));
 
 const mockGetScoreEventByIdempotencyKey = vi.hoisted(() => vi.fn());
-const mockGetLastUndoableScoreEvent = vi.hoisted(() => vi.fn());
+const mockGetLastEffectiveScoreEvent = vi.hoisted(() => vi.fn());
 const mockGetScoreEventBySeqNo = vi.hoisted(() => vi.fn());
 const mockHasUndoLink = vi.hoisted(() => vi.fn());
 
 vi.mock('#lib/server/repositories/scoreEventRepository.ts', () => ({
 	getScoreEventByIdempotencyKey: mockGetScoreEventByIdempotencyKey,
-	getLastUndoableScoreEvent: mockGetLastUndoableScoreEvent,
+	getLastEffectiveScoreEvent: mockGetLastEffectiveScoreEvent,
 	getScoreEventBySeqNo: mockGetScoreEventBySeqNo,
 	hasUndoLink: mockHasUndoLink
 }));
@@ -118,7 +118,7 @@ describe('applyMatchActionWithDb – undo fallback for rally_won', () => {
 		};
 
 		mockGetScoreEventByIdempotencyKey.mockResolvedValue(null);
-		mockGetLastUndoableScoreEvent.mockResolvedValue(rallyWonEvent);
+		mockGetLastEffectiveScoreEvent.mockResolvedValue(rallyWonEvent);
 		// First call fetches prev event (seqNo 1) for fallback beforeState
 		mockGetScoreEventBySeqNo.mockResolvedValue(prevEvent);
 		mockHasUndoLink.mockResolvedValue(false);
@@ -193,7 +193,7 @@ describe('applyMatchActionWithDb – undo fallback for rally_won', () => {
 
 	test('rejects undo when there is no target event', async () => {
 		mockGetScoreEventByIdempotencyKey.mockResolvedValue(null);
-		mockGetLastUndoableScoreEvent.mockResolvedValue(null);
+		mockGetLastEffectiveScoreEvent.mockResolvedValue(null);
 
 		await expect(
 			applyMatchActionWithDb(buildDb() as never, {
@@ -208,6 +208,61 @@ describe('applyMatchActionWithDb – undo fallback for rally_won', () => {
 				now: '2026-01-01T00:00:04.000Z'
 			})
 		).rejects.toThrow('Undo target event not found');
+	});
+
+	test('undoes only the retirement and keeps the rally before it', async () => {
+		const beforeRetire = makeState({ A: 12, B: 10 }, 23);
+		const retired = { ...beforeRetire, status: 'retired' as const, winnerSide: 'B' as const };
+		mockGetScoreEventByIdempotencyKey.mockResolvedValue(null);
+		mockGetLastEffectiveScoreEvent.mockResolvedValue({
+			id: 'ev-24',
+			matchId: 'match-1',
+			seqNo: 24,
+			eventType: 'side_retired',
+			payloadJson: JSON.stringify({ beforeState: beforeRetire, afterState: retired }),
+			scoreAAfter: 12,
+			scoreBAfter: 10,
+			idempotencyKey: 'ik-retire',
+			createdAt: '2026-01-01T00:00:03.000Z'
+		});
+		mockHasUndoLink.mockResolvedValue(false);
+		mockGetScoreEventBySeqNo.mockResolvedValue({ id: 'ev-24' });
+
+		const result = await applyMatchActionWithDb(buildDb() as never, {
+			matchId: 'match-1',
+			input: { type: 'undo', observedSeqNo: 24, idempotencyKey: 'ik-undo' },
+			beforeState: { ...retired, lastSeqNo: 24 },
+			players: [],
+			now: '2026-01-01T00:00:04.000Z'
+		});
+
+		expect(result.afterState).toMatchObject({ status: 'playing', winnerSide: null });
+		expect(result.afterState.games[0].score).toEqual({ A: 12, B: 10 });
+	});
+
+	test('rejects undo of an event that is not the last one', async () => {
+		mockGetScoreEventByIdempotencyKey.mockResolvedValue(null);
+		mockGetLastEffectiveScoreEvent.mockResolvedValue({
+			id: 'ev-3',
+			matchId: 'match-1',
+			seqNo: 3,
+			eventType: 'side_retired',
+			payloadJson: '{}',
+			scoreAAfter: 1,
+			scoreBAfter: 1,
+			idempotencyKey: 'ik-retire',
+			createdAt: '2026-01-01T00:00:03.000Z'
+		});
+
+		await expect(
+			applyMatchActionWithDb(buildDb() as never, {
+				matchId: 'match-1',
+				input: { type: 'undo', targetSeqNo: 2, observedSeqNo: 3, idempotencyKey: 'ik-undo' },
+				beforeState: makeState({ A: 1, B: 1 }, 3),
+				players: [],
+				now: '2026-01-01T00:00:04.000Z'
+			})
+		).rejects.toThrow('取り消せるのは直前の操作だけです');
 	});
 });
 

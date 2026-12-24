@@ -1,5 +1,6 @@
 import { applyScoreEvent } from '#lib/domain/scoring.ts';
 import { isActiveMatchStatus, isTerminalMatchStatus } from '#lib/domain/matchStatus.ts';
+import { isUndoableEventType } from '#lib/domain/undo.ts';
 import { MatchStateSchema, ScoreEventInputSchema } from '#lib/domain/schemas.ts';
 import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
@@ -14,7 +15,7 @@ import {
 	type RequestDb
 } from '#lib/server/repositories/matchStateStore.ts';
 import {
-	getLastUndoableScoreEvent,
+	getLastEffectiveScoreEvent,
 	getScoreEventByIdempotencyKey,
 	getScoreEventBySeqNo,
 	hasUndoLink
@@ -202,21 +203,20 @@ async function prepareUndoInput(
 ): Promise<ScoreEventInput> {
 	if (input.type !== 'undo') return input;
 
+	// 取り消しは対象の直前の状態に戻すので、対象は「状態を変えた最後のイベント」に限る。
+	// それより前を指すと、後のイベント(棄権など)までまとめて消えてしまう。
+	// 棄権のあとに取り消すと、棄権だけが消えて直前の得点は残る。
+	const lastEvent = await getLastEffectiveScoreEvent(matchId, db);
+	if (!lastEvent) throw new Error('Undo target event not found');
+	if (input.targetSeqNo !== undefined && input.targetSeqNo !== lastEvent.seqNo) {
+		throw new Error('取り消せるのは直前の操作だけです');
+	}
 	const targetEvent =
 		input.targetSeqNo === undefined
-			? await getLastUndoableScoreEvent(matchId, db)
+			? lastEvent
 			: await getScoreEventBySeqNo(matchId, input.targetSeqNo, db);
 	if (!targetEvent) throw new Error('Undo target event not found');
-	if (
-		![
-			'rally_won',
-			'correction_applied',
-			'match_suspended',
-			'match_resumed',
-			'match_started',
-			'game_started'
-		].includes(targetEvent.eventType)
-	) {
+	if (!isUndoableEventType(targetEvent.eventType)) {
 		throw new Error('Event cannot be undone');
 	}
 	if (

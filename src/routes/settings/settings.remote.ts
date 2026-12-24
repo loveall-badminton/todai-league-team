@@ -1,4 +1,5 @@
 import { form } from '$app/server';
+import { scoringConfigError } from '#lib/domain/scoring.ts';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import {
 	updateLeagueSettings,
@@ -51,8 +52,15 @@ export const updateScoringRule = form(
 		midGameIntervalPoint
 	}) => {
 		requireAdmin();
-		if (pointsToWin > maxPoints) error(400, '勝利点は上限点以下にしてください。');
-		if (gamesToWin > maxGames) error(400, '必要ゲーム数は最大ゲーム数以下にしてください。');
+		const ruleError = scoringConfigError({
+			maxGames,
+			gamesToWin,
+			pointsToWin,
+			winBy,
+			maxPoints,
+			midGameIntervalPoint
+		});
+		if (ruleError) error(400, ruleError);
 		try {
 			await updateScoringRuleRepo({
 				id,

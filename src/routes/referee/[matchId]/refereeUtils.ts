@@ -16,26 +16,6 @@ type DisplaySideOrder = {
 };
 
 /**
- * イベントリストから「まだ取り消されていない最後の取り消し可能イベント」を返す。
- * 取り消し済みのイベント（undo_applied の targetSeqNo に一致するもの）は除外する。
- */
-export function findLastUndoableEvent<T extends ScoreEvent>(
-	events: T[],
-	undoableTypes: string[]
-): T | null {
-	const undoneSeqNos = new Set(
-		events
-			.filter((e) => e.eventType === 'undo_applied' && e.targetSeqNo != null)
-			.map((e) => e.targetSeqNo!)
-	);
-	return (
-		[...events]
-			.reverse()
-			.find((e) => undoableTypes.includes(e.eventType) && !undoneSeqNos.has(e.seqNo)) ?? null
-	);
-}
-
-/**
  * アンドゥ対象イベントのラベルを返す。審判画面の「取り消し」ボタン表示用。
  */
 export function undoLabel(
@@ -55,6 +35,10 @@ export function undoLabel(
 	if (event.eventType === 'match_suspended') return '中断';
 	if (event.eventType === 'match_resumed') return '再開';
 	if (event.eventType === 'correction_applied') return '訂正';
+	if (event.eventType === 'side_retired' || event.eventType === 'side_forfeited') {
+		const name = event.side === 'A' ? sideAName : event.side === 'B' ? sideBName : '?';
+		return `${name} ${event.eventType === 'side_retired' ? 'リタイア' : '棄権'}`;
+	}
 	return event.eventType;
 }
 

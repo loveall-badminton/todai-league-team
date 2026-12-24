@@ -42,7 +42,7 @@ import {
 	listTournaments
 } from './tournamentRepository';
 import {
-	getLastUndoableScoreEvent,
+	getLastEffectiveScoreEvent,
 	getScoreEventByIdempotencyKey,
 	getScoreEventBySeqNo,
 	getScoreEvents,
@@ -247,7 +247,7 @@ describe('scoreEventRepository integration queries', () => {
 		const events = await getScoreEvents(matchId);
 		const eventBySeq = await getScoreEventBySeqNo(matchId, 1);
 		const eventByIdempotency = await getScoreEventByIdempotencyKey(matchId, 'idem-rally');
-		const lastUndoable = await getLastUndoableScoreEvent(matchId);
+		const lastUndoable = await getLastEffectiveScoreEvent(matchId);
 		const undoLinked = await hasUndoLink(matchId, 1);
 
 		expect(events.map((event) => [event.seqNo, event.eventType])).toEqual([
@@ -260,7 +260,7 @@ describe('scoreEventRepository integration queries', () => {
 		expect(undoLinked).toBe(true);
 	});
 
-	test('getLastUndoableScoreEvent skips already-undone events and returns next', async () => {
+	test('getLastEffectiveScoreEvent skips already-undone events and returns next', async () => {
 		const { matchId } = await seedTournamentMatch();
 		const state = await getMatchState(matchId);
 
@@ -311,10 +311,10 @@ describe('scoreEventRepository integration queries', () => {
 			createdAt: now
 		});
 
-		expect((await getLastUndoableScoreEvent(matchId))?.seqNo).toBe(1);
+		expect((await getLastEffectiveScoreEvent(matchId))?.seqNo).toBe(1);
 	});
 
-	test('getLastUndoableScoreEvent returns null when all undoable events are undone', async () => {
+	test('getLastEffectiveScoreEvent returns null when all undoable events are undone', async () => {
 		const { matchId } = await seedTournamentMatch();
 		const state = await getMatchState(matchId);
 
@@ -354,10 +354,10 @@ describe('scoreEventRepository integration queries', () => {
 			createdAt: now
 		});
 
-		expect(await getLastUndoableScoreEvent(matchId)).toBeNull();
+		expect(await getLastEffectiveScoreEvent(matchId)).toBeNull();
 	});
 
-	test('getLastUndoableScoreEvent handles progressive sequential undos correctly', async () => {
+	test('getLastEffectiveScoreEvent handles progressive sequential undos correctly', async () => {
 		const { matchId } = await seedTournamentMatch();
 		const state = await getMatchState(matchId);
 		let nextSeqNo = 0;
@@ -396,7 +396,7 @@ describe('scoreEventRepository integration queries', () => {
 			createdAt: now
 		});
 
-		expect((await getLastUndoableScoreEvent(matchId))?.seqNo).toBe(3);
+		expect((await getLastEffectiveScoreEvent(matchId))?.seqNo).toBe(3);
 
 		await insertScoreEvent({
 			id: 'uev-1',
@@ -422,7 +422,7 @@ describe('scoreEventRepository integration queries', () => {
 			targetSeqNo: 3,
 			createdAt: now
 		});
-		expect((await getLastUndoableScoreEvent(matchId))?.seqNo).toBe(2);
+		expect((await getLastEffectiveScoreEvent(matchId))?.seqNo).toBe(2);
 
 		await insertScoreEvent({
 			id: 'uev-2',
@@ -448,7 +448,7 @@ describe('scoreEventRepository integration queries', () => {
 			targetSeqNo: 2,
 			createdAt: now
 		});
-		expect((await getLastUndoableScoreEvent(matchId))?.seqNo).toBe(1);
+		expect((await getLastEffectiveScoreEvent(matchId))?.seqNo).toBe(1);
 
 		await insertScoreEvent({
 			id: 'uev-3',
@@ -474,7 +474,7 @@ describe('scoreEventRepository integration queries', () => {
 			targetSeqNo: 1,
 			createdAt: now
 		});
-		expect(await getLastUndoableScoreEvent(matchId)).toBeNull();
+		expect(await getLastEffectiveScoreEvent(matchId)).toBeNull();
 		void nextSeqNo;
 	});
 });
