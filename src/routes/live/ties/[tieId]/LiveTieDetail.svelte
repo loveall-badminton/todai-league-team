@@ -6,6 +6,7 @@
 		courtDisplayLabel,
 		phaseLabel,
 		rubberLabel,
+		rubberShortLabel,
 		rubberStatusLabel
 	} from '#lib/domain/tokyoLeagueLabels.ts';
 	import AppTabs from '#lib/components/ui/AppTabs.svelte';
@@ -178,8 +179,11 @@
 			)}
 			onclick={() => toggleRubber(rubber.id)}
 		>
-			<span class="w-16 shrink-0 font-medium text-muted-foreground">{rubberLabel(rubber.code)}</span
-			>
+			<!-- スマートフォンでは「女子ダブル/ス」と折り返すので短い表記にする -->
+			<span class="w-12 shrink-0 font-medium text-muted-foreground sm:w-24">
+				<span class="sm:hidden">{rubberShortLabel(rubber.code)}</span>
+				<span class="hidden sm:inline">{rubberLabel(rubber.code)}</span>
+			</span>
 			<div class="min-w-0 flex-1">
 				{@render playerNames(rubber.sideAPlayers ?? '', 'A', rubber.winnerSide)}
 			</div>

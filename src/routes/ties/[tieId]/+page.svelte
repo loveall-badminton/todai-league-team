@@ -211,61 +211,41 @@
 <!-- Workflow progress -->
 <Card class="p-0"><TieWorkflowStepper {currentStep} /></Card>
 <!-- Action buttons -->
-<div class="flex flex-wrap items-center gap-2">
-	{#if canStart}
-		<AppButton onclick={() => run(() => startTie())}>対戦を開始</AppButton>
-	{/if}
+{#if canStart || canUnstart || canConfirm || canCutoffTie}
+	<div class="flex flex-wrap items-center gap-2">
+		{#if canStart}
+			<AppButton onclick={() => run(() => startTie())}>対戦を開始</AppButton>
+		{/if}
 
-	{#if canUnstart}
-		<ConfirmDialog
-			onConfirm={() => run(() => unstartTie())}
-			triggerLabel="対戦開始を取り消す"
-			triggerVariant="secondary"
-			title="対戦開始を取り消しますか？"
-			description="オーダー公開と作成済みの試合を取り消し、オーダー承認済みの状態に戻します。この操作はまだ得点が入力されていない対戦にのみ行えます。"
-			confirmLabel="開始を取り消す"
-			confirmVariant="warning"
-		/>
-	{/if}
+		{#if canUnstart}
+			<ConfirmDialog
+				onConfirm={() => run(() => unstartTie())}
+				triggerLabel="対戦開始を取り消す"
+				triggerVariant="secondary"
+				title="対戦開始を取り消しますか？"
+				description="オーダー公開と作成済みの試合を取り消し、オーダー承認済みの状態に戻します。この操作はまだ得点が入力されていない対戦にのみ行えます。"
+				confirmLabel="開始を取り消す"
+				confirmVariant="warning"
+			/>
+		{/if}
 
-	{#if canConfirm}
-		<AppButton variant="success" onclick={() => run(() => confirmTie())}>結果を確定</AppButton>
-	{/if}
+		{#if canConfirm}
+			<AppButton variant="success" onclick={() => run(() => confirmTie())}>結果を確定</AppButton>
+		{/if}
 
-	{#if canCutoffTie}
-		<ConfirmDialog
-			onConfirm={() => run(() => cutoffTie())}
-			triggerLabel="残り種目を打ち切る"
-			triggerVariant="warning"
-			title="残りの種目をまとめて打ち切りますか？"
-			description="3勝が確定しているため、未終了の種目をすべて中止し、対戦を終了状態にします。この操作は取り消せません。"
-			confirmLabel="打ち切って終了する"
-			confirmVariant="danger"
-		/>
-	{/if}
-
-	<span class="ml-auto">
-		<ConfirmDialog
-			confirmPayload={() => forceDelete}
-			onConfirm={async (payload) => {
-				await deleteTie({ force: Boolean(payload) });
-				forceDelete = false;
-				goto(resolve('ties'));
-			}}
-			triggerLabel="対戦を削除"
-			triggerVariant="dangerLink"
-			triggerSize="sm"
-			title="対戦を削除しますか？"
-			description={`「${tie.tieCode}」を削除します。種目やオーダーのデータもすべて削除されます。この操作は取り消せません。`}
-			confirmVariant="danger"
-			confirmLabel="削除する"
-		>
-			<div class="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-3">
-				<AppCheckbox bind:checked={forceDelete} label="強制削除する" variant="danger" />
-			</div>
-		</ConfirmDialog>
-	</span>
-</div>
+		{#if canCutoffTie}
+			<ConfirmDialog
+				onConfirm={() => run(() => cutoffTie())}
+				triggerLabel="残り種目を打ち切る"
+				triggerVariant="warning"
+				title="残りの種目をまとめて打ち切りますか？"
+				description="3勝が確定しているため、未終了の種目をすべて中止し、対戦を終了状態にします。この操作は取り消せません。"
+				confirmLabel="打ち切って終了する"
+				confirmVariant="danger"
+			/>
+		{/if}
+	</div>
+{/if}
 
 <!-- Info / edit panel -->
 <Card>
@@ -344,6 +324,29 @@
 	teamBName={teamB?.name ?? null}
 	rubbers={rubbers.map(toRubberRow)}
 />
+
+<!-- 取り返しのつかない操作は、ほかの操作から離して一番下に置く -->
+<div class="flex justify-end border-t border-border-subtle pt-4">
+	<ConfirmDialog
+		confirmPayload={() => forceDelete}
+		onConfirm={async (payload) => {
+			await deleteTie({ force: Boolean(payload) });
+			forceDelete = false;
+			goto(resolve('ties'));
+		}}
+		triggerLabel="対戦を削除"
+		triggerVariant="dangerLink"
+		triggerSize="sm"
+		title="対戦を削除しますか？"
+		description={`「${tie.tieCode}」を削除します。種目やオーダーのデータもすべて削除されます。この操作は取り消せません。`}
+		confirmVariant="danger"
+		confirmLabel="削除する"
+	>
+		<div class="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-3">
+			<AppCheckbox bind:checked={forceDelete} label="強制削除する" variant="danger" />
+		</div>
+	</ConfirmDialog>
+</div>
 
 {#snippet lineupPanel(side: 'A' | 'B', team: TeamOption | null, teamId: string | null)}
 	<TieLineupPanel
