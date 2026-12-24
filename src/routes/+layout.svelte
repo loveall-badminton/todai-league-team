@@ -137,7 +137,7 @@
 		<span class="text-base font-bold text-default">東大リーグ団体戦</span>
 		<button
 			type="button"
-			class="rounded-lg p-1.5 text-muted-emphasis hover:bg-zinc-100"
+			class="rounded-control p-1.5 text-muted-emphasis hover:bg-zinc-100"
 			onclick={() => (drawerOpen = true)}
 			aria-label="メニューを開く"
 		>
@@ -163,7 +163,7 @@
 			<span class="text-base font-bold text-default">メニュー</span>
 			<button
 				type="button"
-				class="rounded-lg p-1.5 text-muted-foreground hover:bg-zinc-100"
+				class="rounded-control p-1.5 text-muted-foreground hover:bg-zinc-100"
 				onclick={closeDrawer}
 				aria-label="メニューを閉じる"
 			>
@@ -188,7 +188,7 @@
 					href={item.href}
 					onclick={closeDrawer}
 					class={cn(
-						'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+						'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-medium transition-colors',
 						isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
 					)}
 				>
@@ -226,7 +226,7 @@
 					<a
 						href={item.href}
 						class={cn(
-							'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+							'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-medium transition-colors',
 							isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
 						)}
 					>

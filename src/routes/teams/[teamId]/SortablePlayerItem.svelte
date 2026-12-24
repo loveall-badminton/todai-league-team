@@ -70,7 +70,7 @@
 			<button
 				type="button"
 				onclick={startEditing}
-				class="-mx-1 flex flex-1 items-center gap-3 rounded-lg px-1 text-left transition-colors hover:bg-zinc-50"
+				class="-mx-1 flex flex-1 items-center gap-3 rounded-control px-1 text-left transition-colors hover:bg-zinc-50"
 			>
 				<span
 					class={cn(

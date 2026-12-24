@@ -42,7 +42,7 @@
 	<div class="max-h-72 space-y-1.5 overflow-auto">
 		{#each reversedEvents as event (event.id)}
 			<div
-				class="grid grid-cols-[3rem_1fr_auto] items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2 text-sm"
+				class="grid grid-cols-[3rem_1fr_auto] items-center gap-3 rounded-element bg-zinc-50 px-3 py-2 text-sm"
 			>
 				<span class="text-muted tabular-nums">#{event.seqNo}</span>
 				<span class="text-zinc-700">{eventLabel(event.eventType)}</span>

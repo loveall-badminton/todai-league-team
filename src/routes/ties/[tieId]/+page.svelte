@@ -162,7 +162,7 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<StatusBadge status={tie.status} />
 				{#if tie.scheduleChanged}
-					<Badge color="amber">変更あり</Badge>
+					<Badge tone="warning">変更あり</Badge>
 				{/if}
 			</div>
 			<RealtimeSync
@@ -184,7 +184,7 @@
 						Icon={Award}
 						label="勝者"
 						value={winnerName(tie.winnerTeamId)!}
-						class="mt-1 text-[11px] font-medium text-emerald-700"
+						class="mt-1 text-2xs font-medium text-emerald-700"
 						iconClass="size-3 shrink-0"
 					/>
 				{/if}
@@ -342,7 +342,7 @@
 		confirmVariant="danger"
 		confirmLabel="削除する"
 	>
-		<div class="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-3">
+		<div class="mt-4 rounded-element border border-red-200 bg-red-50/60 p-3">
 			<AppCheckbox bind:checked={forceDelete} label="強制削除する" variant="danger" />
 		</div>
 	</ConfirmDialog>

@@ -8,7 +8,7 @@
 
 <Dialog.Close
 	aria-label="閉じる"
-	class={cn('rounded-lg p-1.5 text-muted hover:bg-zinc-100 hover:text-zinc-700', className)}
+	class={cn('rounded-control p-1.5 text-muted hover:bg-zinc-100 hover:text-zinc-700', className)}
 >
 	<X class="size-4" />
 </Dialog.Close>

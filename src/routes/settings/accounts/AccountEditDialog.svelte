@@ -29,7 +29,7 @@
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
 		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl outline-none"
+			class="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-container bg-white p-6 shadow-xl outline-none"
 		>
 			{#if editAccount}
 				{#key editAccount.id}
@@ -39,7 +39,7 @@
 					<div class="mb-5 flex items-start justify-between gap-3">
 						<div class="flex items-center gap-3">
 							<div
-								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-muted-emphasis"
+								class="flex h-9 w-9 shrink-0 items-center justify-center rounded-element bg-zinc-100 text-muted-emphasis"
 							>
 								<Icon class="h-4 w-4" />
 							</div>

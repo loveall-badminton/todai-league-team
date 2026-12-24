@@ -9,19 +9,52 @@
 		'LINE Seed JP', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
 		'Segoe UI Symbol', 'Noto Color Emoji';
 
-	--color-success: var(--color-emerald-600);
+	/* ── 色: 役割で指定する。画面では bg-amber-100 のような色の名前を使わない ──
+	   各トーンは5段: 文字・アイコン(X)、淡い背景(X-bg)、バッジの背景(X-soft)、
+	   枠線(X-border)、塗りつぶし(X-solid、上に白い文字) */
+	--color-success: var(--color-emerald-700);
 	--color-success-bg: var(--color-emerald-50);
-	--color-danger: var(--color-red-600);
-	--color-danger-bg: var(--color-red-50);
-	--color-warning: var(--color-amber-600);
-	--color-warning-bg: var(--color-amber-50);
-	--color-info: var(--color-blue-600);
-	--color-info-bg: var(--color-blue-50);
+	--color-success-soft: var(--color-emerald-100);
+	--color-success-border: var(--color-emerald-200);
+	--color-success-solid: var(--color-emerald-600);
 
-	--color-court-a: var(--color-pink-500);
+	--color-warning: var(--color-amber-800);
+	--color-warning-bg: var(--color-amber-50);
+	--color-warning-soft: var(--color-amber-100);
+	--color-warning-border: var(--color-amber-300);
+	--color-warning-solid: var(--color-amber-600);
+
+	--color-danger: var(--color-red-700);
+	--color-danger-bg: var(--color-red-50);
+	--color-danger-soft: var(--color-red-100);
+	--color-danger-border: var(--color-red-200);
+	--color-danger-solid: var(--color-red-600);
+
+	--color-info: var(--color-blue-700);
+	--color-info-bg: var(--color-blue-50);
+	--color-info-soft: var(--color-blue-100);
+	--color-info-border: var(--color-blue-200);
+	--color-info-solid: var(--color-blue-600);
+
+	/* Bリーグなど、状態ではない区別に使う色 */
+	--color-accent: var(--color-violet-700);
+	--color-accent-bg: var(--color-violet-50);
+	--color-accent-soft: var(--color-violet-100);
+	--color-accent-border: var(--color-violet-200);
+	--color-accent-solid: var(--color-violet-600);
+
+	/* コートの左右(A側・B側)。審判画面・ライブのグラフ・コート図で同じ色にする */
+	--color-court-a: var(--color-pink-600);
 	--color-court-a-bg: var(--color-pink-50);
-	--color-court-b: var(--color-cyan-500);
+	--color-court-a-border: var(--color-pink-300);
+	--color-court-a-solid: var(--color-pink-600);
+	--color-court-b: var(--color-cyan-700);
 	--color-court-b-bg: var(--color-cyan-50);
+	--color-court-b-border: var(--color-cyan-300);
+	--color-court-b-solid: var(--color-cyan-600);
+
+	/* キーボード操作で、いまどこにいるかを示す枠 */
+	--color-focus: var(--color-blue-600);
 
 	/* zinc-400 (~2.9:1 on white) fails WCAG AA for text; bumped a step so all three
 	   tiers stay readable outdoors/courtside while preserving their relative hierarchy. */
@@ -32,8 +65,37 @@
 	--color-border: var(--color-zinc-200);
 	--color-border-subtle: var(--color-zinc-100);
 
-	--radius-element: 0.75rem;
+	/* ── 文字サイズ: text-xs(12px)より小さいのは text-2xs(11px)だけ。
+	   10px 以下は屋外で読めないので使わない */
+	--text-2xs: 0.6875rem;
+	--text-2xs--line-height: 1rem;
+
+	/* ── 角の丸み: 3段と、丸いラベルの rounded-full だけを使う
+	   container: カード・ダイアログなど外側の枠
+	   element:   枠の中の行・入力欄・ボタン
+	   control:   小さいボタン・選択肢・小さな印 */
 	--radius-container: 1rem;
+	--radius-element: 0.75rem;
+	--radius-control: 0.5rem;
+}
+
+/* キーボードで移動したときだけ、操作できる要素に枠を出す(マウス・タップでは出ない)。
+   入力欄は focus:ring で別に示しているので含めない */
+@layer base {
+	:where(
+		a[href],
+		button,
+		summary,
+		[role='button'],
+		[role='tab'],
+		[role='checkbox'],
+		[role='switch'],
+		[role='option'],
+		[tabindex]:not([tabindex='-1'])
+	):focus-visible {
+		outline: 2px solid var(--color-focus);
+		outline-offset: 2px;
+	}
 }
 
 body,

@@ -2,7 +2,6 @@
 	import { resolve } from '$app/paths';
 	import { AlarmClock, ArrowRight, Clock, Shield, UserRound } from '@lucide/svelte';
 	import AppTabs from '#lib/components/ui/AppTabs.svelte';
-	import Badge from '#lib/components/ui/Badge.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
@@ -69,7 +68,7 @@
 						<div class="flex flex-wrap items-center gap-1.5">
 							<p class="text-base font-bold text-zinc-900">{tie.tieCode}</p>
 							{#if hasPlayingRubber}
-								<Badge color="emerald">進行中</Badge>
+								<StatusBadge status="playing" />
 							{/if}
 						</div>
 						<div class="mt-0.5 flex flex-wrap items-center gap-3">

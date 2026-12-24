@@ -95,7 +95,7 @@
 								<span class="relative inline-flex size-2 rounded-full bg-emerald-500"></span>
 							</span>
 							<div class="min-w-0 flex-1">
-								<p class="text-[11px] font-semibold text-zinc-500">{tie.tieCode}</p>
+								<p class="text-2xs font-semibold text-zinc-500">{tie.tieCode}</p>
 								<p class="truncate text-sm font-semibold text-zinc-900">
 									{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 								</p>

@@ -89,7 +89,7 @@
 
 		{#if leftCA && rightCA}
 			<div
-				class="grid grid-cols-[1fr_2rem_1fr] overflow-hidden rounded-xl border-2 border-zinc-300"
+				class="grid grid-cols-[1fr_2rem_1fr] overflow-hidden rounded-element border-2 border-zinc-300"
 			>
 				<div class="col-start-1 row-start-1">
 					{@render playerCell(leftCA.left, leftAccent, true)}
@@ -98,7 +98,7 @@
 					class="col-start-2 row-span-2 row-start-1 flex items-center justify-center border-x-2 border-zinc-400 bg-zinc-100"
 				>
 					<span
-						class="text-[10px] font-medium tracking-widest text-muted"
+						class="text-2xs font-medium tracking-widest text-muted"
 						style="writing-mode: vertical-rl">ネット</span
 					>
 				</div>
@@ -116,14 +116,14 @@
 			{const leftPlayer = $derived(leftSidePlayers[0])}
 			{const rightPlayer = $derived(rightSidePlayers[0])}
 			<div
-				class="grid grid-cols-[1fr_2rem_1fr] overflow-hidden rounded-xl border-2 border-zinc-300"
+				class="grid grid-cols-[1fr_2rem_1fr] overflow-hidden rounded-element border-2 border-zinc-300"
 			>
 				{#if leftPlayer}
 					<div>{@render playerCell(leftPlayer.id, leftAccent, false)}</div>
 				{/if}
 				<div class="flex items-center justify-center border-x-2 border-zinc-400 bg-zinc-100">
 					<span
-						class="text-[10px] font-medium tracking-widest text-muted"
+						class="text-2xs font-medium tracking-widest text-muted"
 						style="writing-mode: vertical-rl">NET</span
 					>
 				</div>

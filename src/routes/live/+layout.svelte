@@ -49,7 +49,7 @@
 
 {#if showBanner}
 	<div
-		class="mb-2 flex items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800"
+		class="mb-2 flex items-center justify-between gap-3 rounded-element border border-amber-200 bg-amber-50 px-4 py-2 text-sm text-amber-800"
 	>
 		<div class="flex items-center gap-2">
 			<AlarmClock class="size-3.5 shrink-0 text-amber-600" />
@@ -107,11 +107,11 @@
 {/if}
 
 {#if showTabs}
-	<nav class="mb-4 flex w-fit gap-0.5 rounded-lg bg-zinc-100 p-0.5">
+	<nav class="mb-4 flex w-fit gap-0.5 rounded-control bg-zinc-100 p-0.5">
 		<a
 			href={livePath}
 			class={cn(
-				'rounded-md px-4 py-1.5 text-sm font-medium',
+				'rounded-control px-4 py-1.5 text-sm font-medium',
 				isTabActive(livePath)
 					? 'bg-white text-zinc-900 shadow-sm'
 					: 'text-muted hover:bg-zinc-50 hover:text-default'
@@ -120,7 +120,7 @@
 		<a
 			href={standingsPath}
 			class={cn(
-				'rounded-md px-4 py-1.5 text-sm font-medium',
+				'rounded-control px-4 py-1.5 text-sm font-medium',
 				isTabActive(standingsPath)
 					? 'bg-white text-zinc-900 shadow-sm'
 					: 'text-muted hover:bg-zinc-50 hover:text-default'

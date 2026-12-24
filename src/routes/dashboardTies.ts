@@ -1,14 +1,13 @@
 /** 運営ホームに並べる対戦の分け方 */
 
+import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+
 export interface DashboardTie {
 	status: string;
 }
 
-/** 運営が対応しないと進まない状態と、その理由。対戦管理の「要対応」と同じ */
-const ACTION_REASONS: Record<string, string> = {
-	finished: '結果確認待ち',
-	lineup_submitted: 'オーダー承認待ち'
-};
+/** 運営が対応しないと進まない状態。対戦管理の「要対応」と同じ */
+const ACTION_STATUSES = ['finished', 'lineup_submitted'];
 
 /** まだ始まっていない状態(運営の対応待ちは除く) */
 const UPCOMING_STATUSES = ['scheduled', 'lineup_pending'];
@@ -17,7 +16,7 @@ const UPCOMING_STATUSES = ['scheduled', 'lineup_pending'];
 export const UPCOMING_LIMIT = 10;
 
 export function actionReason(status: string): string | null {
-	return ACTION_REASONS[status] ?? null;
+	return ACTION_STATUSES.includes(status) ? tieStatusLabel(status) : null;
 }
 
 /**

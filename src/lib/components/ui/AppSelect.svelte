@@ -64,7 +64,7 @@
 		{@attach keepValueOnFormReset}
 		aria-invalid={ariaInvalid}
 		class={cn(
-			'flex w-full items-center justify-between rounded-xl border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 disabled:opacity-50',
+			'flex w-full items-center justify-between rounded-element border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 disabled:opacity-50',
 			invalid ? 'border-red-400 focus:ring-red-500' : 'border-border focus:ring-zinc-950',
 			className
 		)}
@@ -75,7 +75,7 @@
 		<ChevronDown class="h-4 w-4 shrink-0 text-muted" />
 	</Select.Trigger>
 	<Select.Content
-		class="z-50 min-w-32 overflow-hidden rounded-xl border border-border bg-white shadow-md"
+		class="z-50 min-w-32 overflow-hidden rounded-element border border-border bg-white shadow-md"
 		sideOffset={4}
 	>
 		<!-- 項目が多いときは高さを抑えてスクロールさせる(上限なしだと画面外に切れて選べなくなる) -->
@@ -86,7 +86,7 @@
 				<Select.Item
 					value={item.value}
 					label={item.label}
-					class="relative flex cursor-default items-center rounded-lg px-3 py-2 text-sm text-zinc-700 outline-none select-none data-highlighted:bg-zinc-100 data-selected:font-medium data-selected:text-default"
+					class="relative flex cursor-default items-center rounded-control px-3 py-2 text-sm text-zinc-700 outline-none select-none data-highlighted:bg-zinc-100 data-selected:font-medium data-selected:text-default"
 				>
 					{item.label}
 				</Select.Item>

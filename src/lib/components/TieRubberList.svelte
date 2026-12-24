@@ -32,7 +32,7 @@
 				</div>
 			{/each}
 			{#if isLoser && rubber.loserLabel}
-				<p class="text-[10px] text-zinc-400">{rubber.loserLabel}</p>
+				<p class="text-2xs text-zinc-400">{rubber.loserLabel}</p>
 			{/if}
 		</div>
 	{:else}
@@ -62,7 +62,7 @@
 					isPlaying && g.gameNo === rubber.gameDetails.length
 						? 'font-medium text-emerald-500'
 						: 'text-zinc-400',
-					variant === 'compact' ? 'text-[10px]' : 'text-[11px]'
+					variant === 'compact' ? 'text-2xs' : 'text-2xs'
 				)}
 			>
 				{g.scoreA}–{g.scoreB}
@@ -80,7 +80,7 @@
 	<div class="overflow-x-auto">
 		<div class="min-w-88">
 			<div
-				class="grid grid-cols-[4rem_1fr_5rem_1fr] items-center gap-x-2 px-4 py-1 text-[10px] font-medium tracking-wider text-zinc-300"
+				class="grid grid-cols-[4rem_1fr_5rem_1fr] items-center gap-x-2 px-4 py-1 text-2xs font-medium tracking-wider text-zinc-300"
 			>
 				<span></span>
 				<span class="truncate">{teamAName}</span>
@@ -110,17 +110,17 @@
 			<thead>
 				<tr class="border-b border-zinc-100">
 					<th
-						class="w-24 px-2 py-3 text-left text-[10px] font-medium text-zinc-400 sm:w-32 sm:px-4 sm:text-xs"
+						class="w-24 px-2 py-3 text-left text-2xs font-medium text-zinc-400 sm:w-32 sm:px-4 sm:text-xs"
 						>種目</th
 					>
-					<th class="px-2 py-3 text-left text-[10px] font-medium text-zinc-400 sm:px-4 sm:text-xs"
+					<th class="px-2 py-3 text-left text-2xs font-medium text-zinc-400 sm:px-4 sm:text-xs"
 						>{teamAName}</th
 					>
 					<th
-						class="w-20 px-2 py-3 text-center text-[10px] font-medium text-zinc-400 sm:w-24 sm:px-4 sm:text-xs"
+						class="w-20 px-2 py-3 text-center text-2xs font-medium text-zinc-400 sm:w-24 sm:px-4 sm:text-xs"
 						>スコア</th
 					>
-					<th class="px-2 py-3 text-left text-[10px] font-medium text-zinc-400 sm:px-4 sm:text-xs"
+					<th class="px-2 py-3 text-left text-2xs font-medium text-zinc-400 sm:px-4 sm:text-xs"
 						>{teamBName}</th
 					>
 					{@render extraHead?.()}

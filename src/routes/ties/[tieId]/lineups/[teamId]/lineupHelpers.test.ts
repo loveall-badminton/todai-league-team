@@ -1,32 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import {
-	lineupStatusBadgeClass,
-	filteredPlayers,
-	slotLabel,
-	savedPlayerValue,
-	type LineupItem
-} from './lineupHelpers';
-
-// ─── lineupStatusBadgeClass ───────────────────────────────────────────────────
-
-describe('lineupStatusBadgeClass', () => {
-	test.each([
-		['draft', 'bg-zinc-100 text-zinc-600'],
-		['submitted', 'bg-blue-100 text-blue-700'],
-		['locked', 'bg-violet-100 text-violet-700'],
-		['revealed', 'bg-emerald-100 text-emerald-700']
-	])('status=%s returns correct class', (status, expected) => {
-		expect(lineupStatusBadgeClass(status)).toBe(expected);
-	});
-
-	test('null → muted zinc class', () => {
-		expect(lineupStatusBadgeClass(null)).toBe('bg-zinc-100 text-zinc-400');
-	});
-
-	test('unknown status → zinc fallback with slightly darker text', () => {
-		expect(lineupStatusBadgeClass('pending')).toBe('bg-zinc-100 text-zinc-500');
-	});
-});
+import { filteredPlayers, slotLabel, savedPlayerValue, type LineupItem } from './lineupHelpers';
 
 // ─── filteredPlayers ──────────────────────────────────────────────────────────
 

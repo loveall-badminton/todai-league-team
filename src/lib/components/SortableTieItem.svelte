@@ -41,7 +41,7 @@
 <div
 	{@attach sortable.attach}
 	class={cn(
-		'overflow-hidden rounded-xl border border-zinc-200 bg-white',
+		'overflow-hidden rounded-element border border-zinc-200 bg-white',
 		sortable.isDragging && 'opacity-40'
 	)}
 >
@@ -102,7 +102,7 @@
 									label="勝者"
 									value={(tie.winnerTeamId === tie.teamAId ? tie.teamAName : tie.teamBName) ??
 										'未定'}
-									class="text-[10px] font-medium text-emerald-700"
+									class="text-2xs font-medium text-emerald-700"
 									iconClass="size-3 shrink-0"
 								/>
 							{/if}

@@ -130,7 +130,7 @@
 			<code>history/</code>(これまでの版)に保存します。
 		</p>
 		<pre
-			class="mt-2 overflow-x-auto rounded bg-muted p-3 text-xs">BACKUP_BASE_URL="{data.workerUrl}" \
+			class="mt-2 overflow-x-auto rounded-control bg-muted p-3 text-xs">BACKUP_BASE_URL="{data.workerUrl}" \
 BACKUP_DOWNLOAD_TOKEN="&lt;トークン&gt;" \
 ./scripts/fetch-backup.sh</pre>
 		<p class="mt-2 text-xs text-muted-foreground">

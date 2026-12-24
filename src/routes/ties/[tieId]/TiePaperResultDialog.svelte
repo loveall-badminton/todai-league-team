@@ -64,14 +64,14 @@
 
 <Dialog.Root bind:open {onOpenChange}>
 	<Dialog.Trigger
-		class="cursor-pointer rounded-lg border border-border bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-muted"
+		class="cursor-pointer rounded-control border border-border bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 hover:bg-muted"
 	>
 		紙の結果を入力
 	</Dialog.Trigger>
 	<Dialog.Portal>
 		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/40 backdrop-blur-sm" />
 		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-2xl bg-white p-6 shadow-xl outline-none"
+			class="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-container bg-white p-6 shadow-xl outline-none"
 		>
 			<div class="mb-4 flex items-start justify-between gap-3">
 				<div>

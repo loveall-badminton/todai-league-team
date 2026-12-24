@@ -31,13 +31,13 @@
 		<div class="grid grid-cols-2 gap-2">
 			<div
 				class={cn(
-					'flex min-w-0 flex-col gap-0.5 rounded-xl border px-3 py-2',
+					'flex min-w-0 flex-col gap-0.5 rounded-element border px-3 py-2',
 					accentLeft === 'pink' ? 'border-pink-200 bg-pink-50' : 'border-cyan-200 bg-cyan-50'
 				)}
 			>
 				<p
 					class={cn(
-						'text-[11px] font-semibold tracking-wide',
+						'text-2xs font-semibold tracking-wide',
 						accentLeft === 'pink' ? 'text-pink-700' : 'text-cyan-700'
 					)}
 				>
@@ -55,13 +55,13 @@
 
 			<div
 				class={cn(
-					'flex min-w-0 flex-col items-end gap-0.5 rounded-xl border px-3 py-2 text-right',
+					'flex min-w-0 flex-col items-end gap-0.5 rounded-element border px-3 py-2 text-right',
 					accentRight === 'cyan' ? 'border-cyan-200 bg-cyan-50' : 'border-pink-200 bg-pink-50'
 				)}
 			>
 				<p
 					class={cn(
-						'text-[11px] font-semibold tracking-wide',
+						'text-2xs font-semibold tracking-wide',
 						accentRight === 'cyan' ? 'text-cyan-700' : 'text-pink-700'
 					)}
 				>

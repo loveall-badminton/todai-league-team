@@ -4,14 +4,14 @@
 
 	let { accountType }: { accountType: string } = $props();
 
-	let color: ComponentProps<typeof Badge>['color'] = $derived(
-		accountType === 'admin' ? 'red' : accountType === 'team' ? 'blue' : 'zinc'
+	let tone: ComponentProps<typeof Badge>['tone'] = $derived(
+		accountType === 'admin' ? 'danger' : accountType === 'team' ? 'info' : 'neutral'
 	);
 	let label = $derived(
 		accountType === 'admin' ? '運営' : accountType === 'team' ? 'チーム' : '参加者'
 	);
 </script>
 
-<Badge {color}>
+<Badge {tone}>
 	{label}
 </Badge>

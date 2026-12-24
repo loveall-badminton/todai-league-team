@@ -7,7 +7,7 @@
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
-	import { statusBadgeColor } from '#lib/utils/statusStyles.ts';
+	import { statusBadgeProps } from '#lib/utils/statusTone.ts';
 	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
 	import { cn } from '#lib/utils/cn.ts';
@@ -51,7 +51,7 @@
 			<div class="space-y-2">
 				<!-- Urgent: pending -->
 				{#each pendingLineups as tie (tie.id)}
-					<div class="overflow-hidden rounded-xl border-2 border-amber-300 bg-amber-50">
+					<div class="overflow-hidden rounded-element border-2 border-amber-300 bg-amber-50">
 						<div class="flex items-start justify-between gap-3 px-4 py-3.5">
 							<div class="min-w-0 flex-1">
 								<div class="flex flex-wrap items-center gap-1.5">
@@ -114,12 +114,12 @@
 							tieId: tie.id,
 							teamId: myTeamId
 						})}
-						class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 transition-colors hover:bg-emerald-50"
+						class="flex items-center justify-between gap-3 rounded-element border border-emerald-200 bg-emerald-50/60 px-4 py-3 transition-colors hover:bg-emerald-50"
 					>
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-1.5">
 								<span class="text-sm font-semibold text-zinc-800">{tie.tieCode}</span>
-								<Badge color={statusBadgeColor(tie.status)} class="gap-0.5">
+								<Badge {...statusBadgeProps(tie.status)} class="gap-0.5">
 									<CheckCircle2 class="size-3" />
 									{tieStatusLabel(tie.status)}
 								</Badge>
@@ -149,7 +149,7 @@
 						tieId: tie.id,
 						teamId: myTeamId
 					})}
-					class="flex items-center justify-between gap-3 rounded-xl border border-border-subtle px-4 py-3 transition-colors hover:bg-zinc-50"
+					class="flex items-center justify-between gap-3 rounded-element border border-border-subtle px-4 py-3 transition-colors hover:bg-zinc-50"
 				>
 					<div class="min-w-0 flex-1">
 						<span class="text-sm font-semibold text-zinc-700">{tie.tieCode}</span>

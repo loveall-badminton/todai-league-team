@@ -9,7 +9,7 @@
 	import type { RubberRow } from '#lib/types/entities.ts';
 	import { cn } from '#lib/utils/cn.ts';
 	import { confirmMatch, unconfirmMatch } from './tie.remote';
-	import { rubberStatusTextClass } from './tiePageHelpers';
+	import { statusTextClass } from '#lib/utils/statusTone.ts';
 	import TiePaperResultDialog from './TiePaperResultDialog.svelte';
 
 	// TieRubberList の extraCell に入る「状態」「操作」の2セル(<td>)。
@@ -28,7 +28,7 @@
 </script>
 
 <td class="px-4 py-3">
-	<span class={cn('text-xs', rubberStatusTextClass(row.status))}>
+	<span class={cn('text-xs', statusTextClass(row.status))}>
 		{rubberStatusLabel(row.status)}
 	</span>
 </td>
