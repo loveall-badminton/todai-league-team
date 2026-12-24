@@ -72,4 +72,26 @@ test.describe
 		await expect(tieStatus(page)).toHaveText('結果確認待ち');
 		await expect(rubberRow(page, '男子ダブルス1')).toContainText('予定');
 	});
+
+	test('undoing the service setting of the 5th rubber returns the tie to its result', async ({
+		page
+	}) => {
+		const matchUrl = matchUrls[4];
+		await page.goto(matchUrl);
+		await startGame(page);
+
+		await page.goto(`/ties/${tieId}`);
+		await expect(tieStatus(page)).toHaveText('進行中');
+
+		// サービス設定を取り消すと、種目は開始前に戻る。対戦も進行中のままにならない
+		await page.goto(matchUrl);
+		const undo = page.getByRole('button', { name: /取り消し/ });
+		await expect(undo).toContainText('サービス設定');
+		await undo.click();
+		await expect(startGameHeading(page)).toBeVisible();
+
+		await page.goto(`/ties/${tieId}`);
+		await expect(tieStatus(page)).toHaveText('結果確認待ち');
+		await expect(rubberRow(page, '男子ダブルス1')).toContainText('予定');
+	});
 });

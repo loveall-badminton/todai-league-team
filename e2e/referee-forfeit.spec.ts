@@ -1,6 +1,6 @@
 import { test, expect, type Page } from './support/fixtures';
 import { makeTeam, setUpStartedTie } from './support/league';
-import { matchEndedHeading, scoreButtons, startGame } from './support/referee';
+import { matchEndedHeading, scoreButtons, scoreRallies, startGame } from './support/referee';
 
 const TS = Date.now();
 const TEAM_A = makeTeam(`Forf-A-${TS}`, `Forf-A-${TS}`);
@@ -53,5 +53,23 @@ test.describe.serial('referee forfeit', () => {
 		await expect(page.locator('tr').filter({ hasText: 'ミックスダブルス' })).toContainText(
 			'リタイア'
 		);
+	});
+
+	test('undoing a retirement removes only the retirement, not the point before it', async ({
+		page
+	}) => {
+		await page.goto(matchUrls[2]);
+		await startGame(page);
+		await scoreRallies(page, 0, 1);
+
+		await endMatchFor(page, 'リタイア', TEAM_B.players[4].name);
+		const undo = page.getByRole('button', { name: /取り消し/ });
+		await expect(undo).toContainText('リタイア');
+
+		await undo.click();
+		await expect(matchEndedHeading(page)).toBeHidden();
+		await expect(scoreButtons(page).first()).toBeEnabled();
+		// 直前の 1 点は残っている
+		await expect(undo).toContainText('得点 (1–0)');
 	});
 });

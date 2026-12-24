@@ -145,8 +145,9 @@ export function buildMatchUpdate(db: RequestDb, state: MatchState) {
 
 export function buildRubberUpdate(db: RequestDb, rubberId: string, state: MatchState, now: string) {
 	const status = rubberStatusForMatchStatus(state.status);
-	// scheduled への巻き戻しや cancelled はスコアイベント以外の操作で扱うため、ここでは更新しない
-	if (status !== 'confirmed' && status !== 'finished' && status !== 'playing') return null;
+	// cancelled は種目の打ち切り(スコアイベント以外の操作)で扱うため、ここでは更新しない。
+	// scheduled はサービス設定(match_started)を取り消したときに戻る
+	if (status === null || status === 'cancelled') return null;
 
 	return db
 		.update(rubbers)

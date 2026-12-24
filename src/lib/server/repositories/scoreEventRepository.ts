@@ -1,4 +1,5 @@
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, isNull, notInArray } from 'drizzle-orm';
+import { SKIPPED_FOR_UNDO_EVENT_TYPES } from '#lib/domain/undo.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import type { MatchState, ScoreEventInput, Side } from '#lib/domain/types.ts';
 import type { RequestDb } from './matchStateStore';
@@ -75,15 +76,6 @@ export async function getScoreEventByIdempotencyKey(
 	return event ?? null;
 }
 
-const UNDOABLE_EVENT_TYPES = [
-	'rally_won',
-	'correction_applied',
-	'match_suspended',
-	'match_resumed',
-	'match_started',
-	'game_started'
-] as const;
-
 const undoableColumns = {
 	id: scoreEvents.id,
 	matchId: scoreEvents.matchId,
@@ -98,7 +90,12 @@ const undoableColumns = {
 
 export type UndoableScoreEvent = Pick<ScoreEvent, keyof typeof undoableColumns>;
 
-export async function getLastUndoableScoreEvent(
+/**
+ * まだ取り消されていない、状態を変えた最後のイベント(取り消しの候補)。
+ * 取り消しイベント自体と、SKIPPED_FOR_UNDO_EVENT_TYPES(let_called、承認と承認解除)は除く。
+ * 取り消せる種類かどうかは呼び出し側が判定する(棄権などの後では取り消せない)。
+ */
+export async function getLastEffectiveScoreEvent(
 	matchId: string,
 	dbParam?: RequestDb
 ): Promise<UndoableScoreEvent | null> {
@@ -117,7 +114,7 @@ export async function getLastUndoableScoreEvent(
 		.where(
 			and(
 				eq(scoreEvents.matchId, matchId),
-				inArray(scoreEvents.eventType, UNDOABLE_EVENT_TYPES),
+				notInArray(scoreEvents.eventType, ['undo_applied', ...SKIPPED_FOR_UNDO_EVENT_TYPES]),
 				isNull(scoreEventUndoLinks.targetSeqNo)
 			)
 		)

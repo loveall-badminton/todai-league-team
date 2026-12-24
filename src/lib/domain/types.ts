@@ -108,6 +108,8 @@ export interface MatchState {
 	service: ServiceState | null;
 	lastSeqNo: number;
 	confirmedFromStatus?: MatchStatus | null;
+	/** 中断(suspended)する前のステータス。再開するとここへ戻る */
+	suspendedFromStatus?: MatchStatus | null;
 	createdAt: string;
 	updatedAt: string;
 }

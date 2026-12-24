@@ -73,6 +73,30 @@ describe('calculateTieResult', () => {
 		});
 	});
 
+	test('returns a finished tie to playing when its result no longer decides it', () => {
+		const result = calculateTieResult(
+			{ teamAId: 'team-a', teamBId: 'team-b', status: 'finished' },
+			[
+				{ winnerSide: 'A', status: 'finished' },
+				{ winnerSide: 'A', status: 'finished' },
+				{ winnerSide: null, status: 'scheduled' },
+				{ winnerSide: null, status: 'scheduled' },
+				{ winnerSide: null, status: 'scheduled' }
+			]
+		);
+
+		expect(result).toMatchObject({ status: 'playing', decided: false, winnerTeamId: null });
+	});
+
+	test('keeps a tie that has not started in its own status', () => {
+		const result = calculateTieResult(
+			{ teamAId: 'team-a', teamBId: 'team-b', status: 'lineup_submitted' },
+			[]
+		);
+
+		expect(result.status).toBe('lineup_submitted');
+	});
+
 	test('never downgrades a confirmed tie back to finished', () => {
 		const result = calculateTieResult(
 			{ teamAId: 'team-a', teamBId: 'team-b', status: 'confirmed' },
