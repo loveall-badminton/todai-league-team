@@ -128,13 +128,11 @@ app.get('/:file', async (c) => {
 export default {
 	fetch: app.fetch,
 
-	async scheduled(controller: ScheduledController, env: Env, ctx: ExecutionContext) {
-		// */30 の実行時のみ PDF も生成する (Browser Run のブラウザ時間を節約するため)
-		const withPdf = controller.cron === '*/30 * * * *';
-		ctx.waitUntil(
-			generateEmergencyBackup(env, { withPdf }).catch((error) => {
-				console.error('scheduled backup failed', error);
-			})
-		);
+	// 定期生成は止めている(2026-12-24)。2分ごとに大会全体を読み直していて、終わった大会でも
+	// D1 の無料枠(1日500万行)を使い切ったため。cloudflare.config.ts の triggers を空にしても
+	// デプロイ済みの cron が残ったので、届いても何もしない。変化があったときだけ作る仕組みに置き換える。
+	// 手動の生成(POST /backup-now)はそのまま使える。
+	async scheduled(controller: ScheduledController) {
+		console.log('scheduled backup is disabled', controller.cron);
 	}
 } satisfies ExportedHandler<Env>;
