@@ -1,3 +1,4 @@
+import Papa from 'papaparse';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import { listAllTeamsWithPlayers } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import type { RequestHandler } from './$types';
@@ -7,10 +8,6 @@ const genderLabel = (gender: string) => {
 	if (gender === 'female') return '女性';
 	return '未設定';
 };
-
-function csvCell(value: string): string {
-	return `"${value.replace(/"/g, '""')}"`;
-}
 
 export const GET: RequestHandler = async () => {
 	requireAdmin();
@@ -36,8 +33,8 @@ export const GET: RequestHandler = async () => {
 		}
 	}
 
-	// BOM for Excel compatibility
-	const csv = '﻿' + rows.map((row) => row.map(csvCell).join(',')).join('\r\n');
+	// Excel で文字化けしないよう BOM を付ける。全セルを引用符で囲み、改行は CRLF
+	const csv = '\uFEFF' + Papa.unparse(rows, { quotes: true, newline: '\r\n' });
 
 	return new Response(csv, {
 		headers: {

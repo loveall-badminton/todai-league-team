@@ -1,16 +1,23 @@
+import Papa from 'papaparse';
 import type { EmergencyView } from './view';
 
-function csvCell(value: unknown): string {
-	const s = String(value ?? '');
-	if (/[",\n\r]/.test(s)) {
-		return `"${s.replaceAll('"', '""')}"`;
-	}
-	return s;
-}
-
 export function renderScoresCsv(view: EmergencyView): string {
-	const header =
-		'tie_id,tie_name,match_id,rubber_code,court,status,home_team,away_team,home_players,away_players,game1,game2,game3,winner';
+	const header = [
+		'tie_id',
+		'tie_name',
+		'match_id',
+		'rubber_code',
+		'court',
+		'status',
+		'home_team',
+		'away_team',
+		'home_players',
+		'away_players',
+		'game1',
+		'game2',
+		'game3',
+		'winner'
+	];
 
 	const playersByMatchSide = new Map<string, string[]>();
 	for (const p of view.state.matchSidePlayers) {
@@ -39,11 +46,9 @@ export function renderScoresCsv(view: EmergencyView): string {
 			playersByMatchSide.get(`${m.id}:B`)?.join('/') ?? '',
 			...gameCells,
 			winner
-		]
-			.map(csvCell)
-			.join(',');
+		];
 	});
 
-	// Excel で文字化けしないよう BOM を付ける
-	return '﻿' + [header, ...rows].join('\r\n') + '\r\n';
+	// Excel で文字化けしないよう BOM を付ける。必要なセルだけ引用符で囲む(papaparse の既定)
+	return '\uFEFF' + Papa.unparse([header, ...rows], { newline: '\r\n' }) + '\r\n';
 }
