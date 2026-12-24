@@ -6,11 +6,19 @@
 		"lib": ["esnext"],
 		"strict": true,
 		"noEmit": true,
+		"allowImportingTsExtensions": true,
+		"jsx": "react-jsx",
+		"jsxImportSource": "hono/jsx",
 		"skipLibCheck": true,
 		"isolatedModules": true,
 		"verbatimModuleSyntax": true,
 		"forceConsistentCasingInFileNames": true,
 		"types": ["@cloudflare/workers-types"]
 	},
-	"include": ["src/**/*.ts", "../../src/lib/domain/scoresheet.ts", "../../src/lib/domain/types.ts"]
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.tsx",
+		"../../src/lib/domain/scoresheet.ts",
+		"../../src/lib/domain/types.ts"
+	]
 }

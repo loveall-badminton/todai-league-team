@@ -18,10 +18,11 @@ vi.mock('#lib/server/db/request.ts', () => ({
 import { createMatchWithPlayers } from '#lib/server/repositories/matchRepository.ts';
 import { createTournament } from '#lib/server/repositories/tournamentRepository.ts';
 import {
+	backupDb,
 	collectSnapshot,
-	LAST_EVENT_ID_SQL,
+	lastEventIdQuery,
 	readChangeMarker,
-	RECENT_EVENTS_SQL
+	recentEventsQuery
 } from '../../../../workers/backup/src/snapshot';
 
 let cfTestDb: CfTestDb;
@@ -65,6 +66,14 @@ async function seedEvents(matchId: string, count: number) {
 	}
 }
 
+/** クエリをそのまま D1 で実行して、読んだ行数(meta.rows_read)も返す */
+async function runWithMeta<T>(query: { toSQL(): { sql: string; params: unknown[] } }) {
+	const { sql, params } = query.toSQL();
+	return env.DB.prepare(sql)
+		.bind(...params)
+		.all<T>();
+}
+
 /** 前の大会(番号が小さい)と今の大会に、合わせて 3,000 件のイベントを入れる */
 async function seedTwoTournaments() {
 	const old = await createTournament({
@@ -89,9 +98,9 @@ async function seedTwoTournaments() {
 describe('backup snapshot reads', () => {
 	test('the recent events read about the 500 rows they return, not the whole table', async () => {
 		const { current } = await seedTwoTournaments();
-		const result = await env.DB.prepare(RECENT_EVENTS_SQL)
-			.bind(current)
-			.all<{ global_id: number }>();
+		const result = await runWithMeta<{ global_id: number }>(
+			recentEventsQuery(backupDb(env.DB), current)
+		);
 		expect(result.results).toHaveLength(500);
 		// 返した 500 行と、それぞれの大会を確かめる matches の 500 行
 		expect(result.meta.rows_read).toBeLessThanOrEqual(1_100);
@@ -99,22 +108,18 @@ describe('backup snapshot reads', () => {
 
 	test('the last event number reads a few rows and stays within the tournament', async () => {
 		const { old, current } = await seedTwoTournaments();
-		const last = await env.DB.prepare(LAST_EVENT_ID_SQL)
-			.bind(current)
-			.first<{ last_event_id: number }>();
+		const last = await lastEventIdQuery(backupDb(env.DB), current);
 		const max = await env.DB.prepare('SELECT MAX(rowid) AS id FROM score_events').first<{
 			id: number;
 		}>();
-		expect(last?.last_event_id).toBe(max?.id);
+		expect(last[0]?.id).toBe(max?.id);
 
-		const result = await env.DB.prepare(LAST_EVENT_ID_SQL).bind(current).all();
+		const result = await runWithMeta(lastEventIdQuery(backupDb(env.DB), current));
 		expect(result.meta.rows_read).toBeLessThanOrEqual(5);
 
 		// 前の大会の番号は、後の大会のイベントを飛ばして探す(前の大会は今は使わないので遅くてよい)
-		const oldLast = await env.DB.prepare(LAST_EVENT_ID_SQL)
-			.bind(old)
-			.first<{ last_event_id: number }>();
-		expect(oldLast?.last_event_id).toBe(1_000);
+		const oldLast = await lastEventIdQuery(backupDb(env.DB), old);
+		expect(oldLast[0]?.id).toBe(1_000);
 	});
 
 	test('the change marker moves when a point is recorded', async () => {
@@ -132,5 +137,19 @@ describe('backup snapshot reads', () => {
 		expect(snapshot.lastEventId).toBe(3_000);
 		// 古い順に並べ直してある
 		expect(snapshot.recentEvents[0].global_id).toBe(2_501);
+
+		// 今の大会のものだけ、パケットの形(snake_case)で入っている
+		expect(snapshot.tournamentName).toBe('Cup');
+		expect(snapshot.matches).toHaveLength(4);
+		expect(snapshot.matches[0]).toMatchObject({ discipline: 'MS', court_name: null });
+		expect(snapshot.matchSidePlayers.filter((p) => p.side === 'A').map((p) => p.name)).toEqual([
+			'A1',
+			'A1',
+			'A1',
+			'A1'
+		]);
+		// 終わっていない試合のイベントは全部(スコアシートの点数推移に使う)
+		expect(snapshot.scoreEvents).toHaveLength(2_000);
+		expect(snapshot.scoreEvents[0]).toMatchObject({ seq_no: 1, event_type: 'rally_won' });
 	});
 });
