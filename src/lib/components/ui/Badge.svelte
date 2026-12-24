@@ -44,12 +44,16 @@
 			{ variant: 'outline', tone: 'warning', class: 'border-warning-border text-warning' },
 			{ variant: 'outline', tone: 'danger', class: 'border-danger-border text-danger' },
 			{ variant: 'outline', tone: 'accent', class: 'border-accent-border text-accent' },
+			{ variant: 'outline', tone: 'courtA', class: 'border-court-a-border text-court-a' },
+			{ variant: 'outline', tone: 'courtB', class: 'border-court-b-border text-court-b' },
 			{ variant: 'solid', tone: 'neutral', class: 'bg-zinc-800' },
 			{ variant: 'solid', tone: 'info', class: 'bg-info-solid' },
 			{ variant: 'solid', tone: 'success', class: 'bg-success-solid' },
 			{ variant: 'solid', tone: 'warning', class: 'bg-warning-solid' },
 			{ variant: 'solid', tone: 'danger', class: 'bg-danger-solid' },
-			{ variant: 'solid', tone: 'accent', class: 'bg-accent-solid' }
+			{ variant: 'solid', tone: 'accent', class: 'bg-accent-solid' },
+			{ variant: 'solid', tone: 'courtA', class: 'bg-court-a-solid' },
+			{ variant: 'solid', tone: 'courtB', class: 'bg-court-b-solid' }
 		],
 		defaultVariants: {
 			variant: 'subtle',

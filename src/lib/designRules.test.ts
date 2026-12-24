@@ -1,0 +1,81 @@
+/**
+ * デザインの決まり(src/routes/layout.css の @theme)を守っているかを調べる。
+ * 色は役割のトークン(success / warning / danger / info / accent / court-a / court-b)、
+ * 文字は text-2xs 以上の段、角の丸みは container / element / control / full だけを使う。
+ * 部品と見本は Storybook(pnpm storybook)で見られる。
+ */
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { describe, expect, test } from 'vitest';
+
+const CHROMATIC =
+	'red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose';
+const PROPS =
+	'bg|text|border|ring|divide|fill|stroke|from|via|to|outline|decoration|accent|caret|shadow|placeholder';
+
+const RULES = [
+	{
+		name: '色の名前のクラス(役割のトークンを使う: bg-success-soft など)',
+		pattern: new RegExp(`(?<![\\w-])(?:${PROPS})-(?:${CHROMATIC})-(?:50|[1-9]00|950)\\b`, 'g')
+	},
+	{
+		name: '任意の文字サイズ(text-2xs 以上の段を使う)',
+		pattern: /(?<![\w-])text-\[\d+(?:\.\d+)?(?:px|rem|em)\]/g
+	},
+	{
+		name: '決まりにない角の丸み(rounded-container / element / control / full を使う)',
+		pattern: /(?<![\w-])rounded(?:-[trblse]{1,2})?-(?:xs|sm|md|lg|xl|2xl|3xl)(?![\w-])/g
+	}
+] as const;
+
+/** 1つのファイルの中身から、決まりに反する書き方を探す */
+function findViolations(source: string): { rule: string; line: number; match: string }[] {
+	const found: { rule: string; line: number; match: string }[] = [];
+	const lines = source.split('\n');
+	lines.forEach((text, index) => {
+		for (const rule of RULES) {
+			for (const match of text.matchAll(rule.pattern)) {
+				found.push({ rule: rule.name, line: index + 1, match: match[0] });
+			}
+		}
+	});
+	return found;
+}
+
+function sourceFiles(): string[] {
+	return execFileSync('git', ['ls-files', 'src/*.svelte', 'src/*.ts'], { encoding: 'utf8' })
+		.split('\n')
+		.filter((file) => file && !/\.(test|spec)\.ts$/.test(file));
+}
+
+describe('design rules', () => {
+	test('finds each kind of violation', () => {
+		const sample = [
+			'<div class="bg-amber-100 hover:text-emerald-700/80">',
+			'<p class="text-[10px]">',
+			'<span class="rounded-lg sm:rounded-t-xl">'
+		].join('\n');
+		expect(findViolations(sample).map((v) => v.match)).toEqual([
+			'bg-amber-100',
+			'text-emerald-700',
+			'text-[10px]',
+			'rounded-lg',
+			'rounded-t-xl'
+		]);
+	});
+
+	test('allows the theme tokens and the neutral ramp', () => {
+		const sample =
+			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded';
+		expect(findViolations(sample)).toEqual([]);
+	});
+
+	test('src keeps to the rules', () => {
+		const violations = sourceFiles().flatMap((file) =>
+			findViolations(readFileSync(file, 'utf8')).map(
+				(v) => `${file}:${v.line} ${v.match} — ${v.rule}`
+			)
+		);
+		expect(violations).toEqual([]);
+	});
+});

@@ -3,11 +3,15 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import tailwindcss from '@tailwindcss/vite';
 import contentCollections from '@content-collections/vite';
 import { cloudflareTest } from '@cloudflare/vitest-plugin';
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
 import { playwright } from '@vitest/browser-playwright';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
 
 const isTest = process.env.VITEST === 'true' || process.env.NODE_ENV === 'test';
+// Storybook(pnpm storybook)も、テストと同じく Cloudflare の adapter と content-collections を外す
+const isStorybook = process.env.STORYBOOK === 'true';
+const withoutPlatform = isTest || isStorybook;
 
 // テスト時は content-collections を外す。SvelteKit の設定はどちらも同じものを使う。
 const sveltekitPlugin = () =>
@@ -18,14 +22,15 @@ const sveltekitPlugin = () =>
 				filename.split(/[/\\]/).includes('node_modules') ? undefined : true,
 			experimental: { async: true }
 		},
-		inspector: { showToggleButton: 'always' },
+		// Storybook の見本の上には出さない
+		inspector: isStorybook ? false : { showToggleButton: 'always' },
 		// adapter は cloudflare.config.ts を読み、vite dev / preview のバインディングもそこから作る。
 		// ビルドは cf deploy が読む Build Output(.cloudflare/output/v1)に書き出す。
 		// テストでは adapter を外す。adapter は cloudflare:workers を開発用の仮想モジュールに
 		// 差し替えるため、workerd で動くテストが本物の env を読めなくなる。
 		// 手元のデータ(D1 など)の置き場所。e2e はリアルタイム用 Worker(cf dev)と同じ場所を
 		// CLOUDFLARE_PERSIST_TO で渡し、同じ D1 を読み書きする。
-		adapter: isTest
+		adapter: withoutPlatform
 			? undefined
 			: adapter({
 					persistState: process.env.CLOUDFLARE_PERSIST_TO
@@ -62,7 +67,7 @@ const cloudflareWorkersStubAlias = {
 };
 
 export default defineConfig({
-	plugins: isTest
+	plugins: withoutPlatform
 		? [tailwindcss(), sveltekitPlugin()]
 		: [tailwindcss(), contentCollections(), sveltekitPlugin()],
 	test: {
@@ -113,6 +118,26 @@ export default defineConfig({
 						'scripts/**/*.{test,spec}.{js,ts}'
 					],
 					exclude: ['src/**/*.svelte.{test,spec}.{js,ts}', 'src/**/*.cf.{test,spec}.{js,ts}']
+				}
+			},
+
+			{
+				// Storybook の見本(*.stories.svelte)を1つずつブラウザで描き、アクセシビリティも調べる
+				extends: './vite.config.ts',
+				resolve: { alias: cloudflareWorkersStubAlias },
+				plugins: [
+					storybookTest({
+						configDir: fileURLToPath(new URL('./.storybook', import.meta.url)),
+						storybookScript: 'pnpm storybook --no-open'
+					})
+				],
+				test: {
+					name: 'storybook',
+					browser: {
+						enabled: true,
+						provider: playwright(),
+						instances: [{ browser: 'chromium', headless: true }]
+					}
 				}
 			},
 
