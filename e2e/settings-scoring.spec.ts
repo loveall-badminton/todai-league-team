@@ -1,4 +1,26 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { waitForHydration } from './hydration';
+
+/** 得点ルールのフォーム(ルールコードの表示を持つ form)。最後のものは KNOCKOUT_21 */
+function lastRuleForm(page: Page) {
+	return page
+		.locator('form')
+		.filter({ has: page.locator('.font-mono') })
+		.last();
+}
+
+function intervalInput(page: Page) {
+	return lastRuleForm(page).locator('label').filter({ hasText: 'インターバル' }).locator('input');
+}
+
+async function saveInterval(page: Page, value: string) {
+	await intervalInput(page).fill(value);
+	await lastRuleForm(page).getByRole('button', { name: '保存' }).click();
+	// 保存が終わるとトーストが出る。決まった時間だけ待つと、遅いときに保存前に再読み込みしてしまう
+	await expect(page.getByText('得点ルールを保存しました。').first()).toBeVisible({
+		timeout: 10_000
+	});
+}
 
 test.describe('settings scoring rules', () => {
 	test('loads settings page with scoring rules', async ({ page }) => {
@@ -9,83 +31,20 @@ test.describe('settings scoring rules', () => {
 
 	test('updates scoring rule numeric field and verifies persistence', async ({ page }) => {
 		await page.goto('/settings');
+		await waitForHydration(page);
+		await expect(lastRuleForm(page)).toBeVisible();
+		const original = await intervalInput(page).inputValue();
+		const updated = original === '13' ? '12' : '13';
 
-		// Find the last rule form (KNOCKOUT_21) to avoid GROUP_15 defaults
-		const forms = page.locator('form').filter({ has: page.locator('.font-mono') });
-		const count = await forms.count();
-		expect(count).toBeGreaterThanOrEqual(1);
-		const form = forms.nth(count - 1);
-		await expect(form).toBeVisible();
-
-		const codeEl = form.locator('.font-mono').first();
-		const ruleCode = await codeEl.textContent();
-		expect(ruleCode).toBeTruthy();
-
-		// Set hidden id for the enhanced form to work
-		await form
-			.locator('input[name^="name/"]')
-			.first()
-			.evaluate((el: HTMLInputElement, code: string) => {
-				const f = el.closest('form');
-				if (!f) return;
-				const idInput = f.querySelector('input[name^="id/"]') as HTMLInputElement;
-				if (idInput) idInput.value = code.trim();
-			}, ruleCode!.trim());
-
-		// Change the interval point
-		const intervalLabel = form.locator('span').filter({ hasText: 'インターバル' });
-		await expect(intervalLabel).toBeVisible();
-		const intervalField = intervalLabel.locator('..').locator('input');
-		await intervalField.evaluate((el: HTMLInputElement) => {
-			const setter = Object.getOwnPropertyDescriptor(
-				window.HTMLInputElement.prototype,
-				'value'
-			)!.set!;
-			setter.call(el, '13');
-			el.dispatchEvent(new Event('input', { bubbles: true }));
-		});
-		await page.waitForTimeout(200);
-
-		// Save
-		await form.getByRole('button', { name: '保存' }).click();
-		await page.waitForTimeout(3000);
-
-		// Reload and verify value persisted
+		await saveInterval(page, updated);
 		await page.reload();
-		await page.waitForTimeout(1000);
+		await waitForHydration(page);
+		await expect(intervalInput(page)).toHaveValue(updated);
 
-		const reloadForms = page.locator('form').filter({ has: page.locator('.font-mono') });
-		const reloadCount = await reloadForms.count();
-		const reloadForm = reloadForms.nth(reloadCount - 1);
-		const updatedInterval = reloadForm
-			.locator('span')
-			.filter({ hasText: 'インターバル' })
-			.locator('..')
-			.locator('input');
-		await updatedInterval.waitFor({ state: 'attached', timeout: 3000 });
-		const currentValue = await updatedInterval.inputValue();
-		expect(currentValue).toBe('13');
-
-		// Reset to original value
-		await reloadForm
-			.locator('input[name^="name/"]')
-			.first()
-			.evaluate((el: HTMLInputElement, code: string) => {
-				const f = el.closest('form');
-				if (!f) return;
-				const idInput = f.querySelector('input[name^="id/"]') as HTMLInputElement;
-				if (idInput) idInput.value = code.trim();
-			}, ruleCode!.trim());
-		await updatedInterval.evaluate((el: HTMLInputElement) => {
-			const setter = Object.getOwnPropertyDescriptor(
-				window.HTMLInputElement.prototype,
-				'value'
-			)!.set!;
-			setter.call(el, '11');
-			el.dispatchEvent(new Event('input', { bubbles: true }));
-		});
-		await page.waitForTimeout(200);
-		await reloadForm.getByRole('button', { name: '保存' }).click();
-		await page.waitForTimeout(1000);
+		// 元の値に戻す
+		await saveInterval(page, original);
+		await page.reload();
+		await waitForHydration(page);
+		await expect(intervalInput(page)).toHaveValue(original);
 	});
 });
