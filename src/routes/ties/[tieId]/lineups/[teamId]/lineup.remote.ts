@@ -1,6 +1,6 @@
 import { form, getRequestEvent } from '$app/server';
 import { requireTeamLineupAccess } from '#lib/server/auth/access.ts';
-import { notifyTie } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { saveLineupDraft, submitLineup } from '#lib/server/services/lineupService.ts';
 import { error } from '@sveltejs/kit';
 import { submitLineupSchema } from './lineup.schema';
@@ -18,9 +18,7 @@ export const lineup = form(submitLineupSchema, async ({ items }) => {
 		});
 
 		const submitValidation = await submitLineup({ tieId: params.tieId!, teamId: params.teamId! });
-		notifyTie(params.tieId!, ['schedule'], {
-			schedule: { tieIds: [params.tieId!], scopes: ['tie_header', 'lineups'] }
-		});
+		liveChanges.tieDetailsChanged(params.tieId!);
 		return { message: 'オーダーを提出しました', warnings: submitValidation.warnings };
 	} catch (err) {
 		error(400, err instanceof Error ? err.message : '失敗');

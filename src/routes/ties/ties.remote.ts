@@ -3,7 +3,7 @@ import { groupPhaseFor, type TiePhase } from '#lib/domain/tokyoLeague.ts';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import { listTies, reorderTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { adminPageLoadWithDefaults } from '#lib/server/loadHelpers.ts';
-import { notifyLiveBoard } from '#lib/server/realtime/broadcast.ts';
+import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { createTieWithRubbers } from '#lib/server/services/tieService.ts';
 import { emptyToNull, venueOrNull } from '#lib/utils/validation.ts';
 import { redirect } from '@sveltejs/kit';
@@ -79,7 +79,7 @@ export const create = form(
 			now: new Date().toISOString()
 		});
 
-		notifyLiveBoard(['schedule'], { schedule: { tieIds: [id], phases: [resolvedPhase] } });
+		liveChanges.tieCreated(id, resolvedPhase);
 		redirect(303, `/ties/${id}`);
 	}
 );
@@ -87,5 +87,5 @@ export const create = form(
 export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ ids }) => {
 	requireAdmin();
 	await reorderTies(ids, new Date().toISOString());
-	notifyLiveBoard(['schedule'], { schedule: { tieIds: ids } });
+	liveChanges.tieOrderChanged(ids);
 });
