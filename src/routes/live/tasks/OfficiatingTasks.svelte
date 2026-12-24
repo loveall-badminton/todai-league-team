@@ -58,13 +58,9 @@
 					['scheduled', 'lineup_pending', 'lineup_submitted'].includes(tie.status)
 				)}
 				{const startMin = $derived(notStarted ? remainingMin(tie.scheduledStartAt) : null)}
-				<Card class={cn('overflow-hidden', hasPlayingRubber && 'border-success-border')} flush>
-					<div
-						class={cn(
-							'border-b border-border-subtle px-4 py-3',
-							hasPlayingRubber ? 'bg-success-bg/60' : 'bg-zinc-50/60'
-						)}
-					>
+				<!-- 進行中は緑の「進行中」バッジだけで示し、背景には色を付けない -->
+				<Card class="overflow-hidden" flush>
+					<div class="border-b border-border-subtle bg-zinc-50/60 px-4 py-3">
 						<div class="flex flex-wrap items-center gap-1.5">
 							<p class="text-base font-bold text-zinc-900">{tie.tieCode}</p>
 							{#if hasPlayingRubber}
@@ -101,20 +97,19 @@
 							</p>
 						{:else}
 							{#each playableRubbers as rubber (rubber.id)}
-								{const isPlaying = $derived(rubber.status === 'playing')}
 								{const isDone = $derived(isTerminalRubberStatus(rubber.status))}
 								<a
 									href={resolve('/referee/[matchId]', { matchId: rubber.matchId! })}
 									data-sveltekit-preload-data="tap"
 									class={cn(
 										'flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-50',
-										isPlaying ? 'bg-success-bg/40' : isDone ? 'bg-zinc-50' : ''
+										isDone && 'bg-zinc-50'
 									)}
 								>
 									<span
 										class={cn(
 											'shrink-0 text-sm font-semibold',
-											isPlaying ? 'text-success' : isDone ? 'text-zinc-500' : 'text-zinc-600'
+											isDone ? 'text-zinc-500' : 'text-zinc-700'
 										)}
 									>
 										{rubberLabel(rubber.code)}
@@ -131,9 +126,7 @@
 									<span class="flex shrink-0 items-center gap-3">
 										<StatusBadge status={rubber.status} label={rubberStatusLabel(rubber.status)} />
 										{#if !isDone}
-											<ArrowRight
-												class={cn('size-3.5 shrink-0', isPlaying ? 'text-success' : 'text-muted')}
-											/>
+											<ArrowRight class="size-3.5 shrink-0 text-muted" />
 										{/if}
 									</span>
 								</a>

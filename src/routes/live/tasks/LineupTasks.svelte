@@ -3,12 +3,10 @@
 	import { AlarmClock, ArrowRight, CheckCircle2, Clock, ClipboardList } from '@lucide/svelte';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import AppTabs from '#lib/components/ui/AppTabs.svelte';
-	import Badge from '#lib/components/ui/Badge.svelte';
 	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import LinkCard from '#lib/components/ui/LinkCard.svelte';
-	import { statusBadgeProps } from '#lib/utils/statusTone.ts';
 	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
 	import { cn } from '#lib/utils/cn.ts';
@@ -29,6 +27,19 @@
 	let submittedLineups = $derived(lists.submitted);
 	let otherTies = $derived(lists.other);
 	let lineupTab: 'pending' | 'done' = $state('pending');
+
+	/** 締め切りの文字。迫っているときだけ色を付ける */
+	function deadlineClass(min: number | null): string {
+		if (min === null) return 'text-muted-foreground';
+		if (min <= 5) return 'font-bold text-danger';
+		if (min <= 30) return 'font-semibold text-warning';
+		return 'text-muted-foreground';
+	}
+
+	/** 提出したあとの状態。チームから見て、もうすることはない */
+	function submittedLabel(status: string): string {
+		return status === 'lineup_submitted' ? '提出済み・承認待ち' : tieStatusLabel(status);
+	}
 </script>
 
 <section class="space-y-3">
@@ -52,14 +63,11 @@
 			<div class="space-y-2">
 				<!-- Urgent: pending -->
 				{#each pendingLineups as tie (tie.id)}
-					<div class="overflow-hidden rounded-element border-2 border-warning-border bg-warning-bg">
+					<!-- 色を使うのは締め切りの表示だけ。未提出であることは「提出する」ボタンで伝わる -->
+					<div class="overflow-hidden rounded-element border border-border bg-white">
 						<div class="flex items-start justify-between gap-3 px-4 py-3.5">
 							<div class="min-w-0 flex-1">
-								<div class="flex flex-wrap items-center gap-1.5">
-									<span class="text-base font-bold text-zinc-900">{tie.tieCode}</span>
-									<!-- 運営から見れば「チーム待ち」(青)だが、ここはそのチーム自身の画面なので対応待ちの黄にする -->
-									<Badge tone="warning">未提出</Badge>
-								</div>
+								<span class="text-base font-bold text-zinc-900">{tie.tieCode}</span>
 								<p class="mt-0.5 truncate text-sm text-zinc-600">
 									{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 								</p>
@@ -75,12 +83,7 @@
 									{/if}
 									{#if tie.lineupDueAt}
 										{const min = $derived(remainingMin(tie.lineupDueAt))}
-										<span
-											class={cn(
-												'inline-flex items-center gap-1 font-bold',
-												min !== null && min <= 5 ? 'text-danger' : 'text-warning'
-											)}
-										>
+										<span class={cn('inline-flex items-center gap-1', deadlineClass(min))}>
 											<AlarmClock class="size-3.5 shrink-0" />
 											{#if min === null}
 												期限あり
@@ -112,7 +115,6 @@
 				<!-- Submitted / playing -->
 				{#each submittedLineups as tie (tie.id)}
 					<LinkCard
-						tone="success"
 						href={resolve('/ties/[tieId]/lineups/[teamId]', {
 							tieId: tie.id,
 							teamId: myTeamId
@@ -121,10 +123,10 @@
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-1.5">
 								<span class="text-sm font-semibold text-zinc-800">{tie.tieCode}</span>
-								<Badge {...statusBadgeProps(tie.status)} class="gap-0.5">
-									<CheckCircle2 class="size-3" />
-									{tieStatusLabel(tie.status)}
-								</Badge>
+								<span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
+									<CheckCircle2 class="size-3.5 text-success" aria-hidden="true" />
+									{submittedLabel(tie.status)}
+								</span>
 							</div>
 							<p class="mt-0.5 truncate text-sm text-zinc-500">
 								{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
