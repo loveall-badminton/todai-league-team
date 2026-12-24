@@ -4,6 +4,7 @@ import { notifyTie } from '#lib/server/realtime/broadcast.ts';
 import { saveLineupDraft, submitLineup } from '#lib/server/services/lineupService.ts';
 import { error } from '@sveltejs/kit';
 import { submitLineupSchema } from './lineup.schema';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export const lineup = form(submitLineupSchema, async ({ items }) => {
 	const event = getRequestEvent();
@@ -23,6 +24,6 @@ export const lineup = form(submitLineupSchema, async ({ items }) => {
 		});
 		return { message: 'オーダーを提出しました', warnings: submitValidation.warnings };
 	} catch (err) {
-		error(400, err instanceof Error ? err.message : '失敗');
+		error(400, errorMessage(err, '失敗'));
 	}
 });

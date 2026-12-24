@@ -1,7 +1,6 @@
 import { command, getRequestEvent, query } from '$app/server';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import { notifyLiveBoard, notifyScoreChange, notifyTie } from '#lib/server/realtime/broadcast.ts';
-import { actionErrorMessage } from '#lib/server/errors.ts';
 import { deleteTie as deleteTieRepo } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { getMatchState } from '#lib/server/repositories/matchRepository.ts';
 import {
@@ -20,6 +19,7 @@ import { applyMatchActionWithRealtime } from '#lib/server/services/matchRealtime
 import * as v from 'valibot';
 import { getTieHeaderData, getTieLineupsData } from './tiePageData';
 import { getMatchWithPlayers } from '#lib/server/repositories/matchRepository.ts';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 // header / lineups / liveRubbers を1リクエストで返す(3クエリに分けると
 // 初期表示・全体 refresh のたびに Workers リクエストが3倍になるため)
@@ -129,7 +129,7 @@ async function runAdminMutation<T>(action: () => Promise<T>, notify: (tieId: str
 		notify(tieId);
 		return result;
 	} catch (caught) {
-		error(400, actionErrorMessage(caught, '操作に失敗しました'));
+		error(400, errorMessage(caught, '操作に失敗しました'));
 	}
 }
 

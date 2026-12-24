@@ -8,6 +8,8 @@ import {
 import { applyMatchActionWithDb, type ApplyMatchActionParams } from './matchActionCore';
 import type { ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
+import { sleep } from '#lib/utils/sleep.ts';
 
 const DO_FETCH_RETRY_DELAY_MS = 100;
 // D1 が詰まって blockConcurrencyWhile が長時間返らないケースに備えたタイムアウト。
@@ -15,10 +17,6 @@ const DO_FETCH_RETRY_DELAY_MS = 100;
 // 直列化書き込みは裏で継続している可能性がある。よってタイムアウト時は直接DB書き込みへの
 // フォールバックはせず(二重書き込みレースになるため)、呼び出し元にリトライを促すエラーを投げる。
 const DO_FETCH_TIMEOUT_MS = 8000;
-
-async function sleep(ms: number): Promise<void> {
-	await new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 function isTimeoutError(err: unknown): boolean {
 	return (
@@ -97,8 +95,8 @@ export async function applySerializedMatchAction(requested: ApplyMatchActionPara
 				{
 					matchId: params.matchId,
 					inputType: params.input.type,
-					firstError: firstErr instanceof Error ? firstErr.message : String(firstErr),
-					secondError: secondErr instanceof Error ? secondErr.message : String(secondErr),
+					firstError: errorMessage(firstErr, String(firstErr)),
+					secondError: errorMessage(secondErr, String(secondErr)),
 					at: nowIso()
 				}
 			);
@@ -111,7 +109,7 @@ export async function applySerializedMatchAction(requested: ApplyMatchActionPara
 		raw = await response.json();
 	} catch (err) {
 		throw new Error(
-			`[DO:${params.matchId}/${params.input.type}] invalid JSON response (${response.status}): ${err instanceof Error ? err.message : String(err)}`,
+			`[DO:${params.matchId}/${params.input.type}] invalid JSON response (${response.status}): ${errorMessage(err, String(err))}`,
 			{ cause: err }
 		);
 	}

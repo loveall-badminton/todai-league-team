@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import AppTabs from '#lib/components/ui/AppTabs.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -105,7 +106,7 @@
 			await finalsData.refresh();
 			if (result?.message) toast.success(result.message);
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : '失敗');
+			toast.error(errorMessage(e, '失敗'));
 		}
 	}
 </script>

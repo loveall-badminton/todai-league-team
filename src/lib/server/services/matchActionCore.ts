@@ -22,6 +22,7 @@ import {
 } from '#lib/server/repositories/scoreEventRepository.ts';
 import { recalculateTieResult } from '#lib/server/services/tieResultService.ts';
 import { asc, eq } from 'drizzle-orm';
+import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export type ApplyMatchActionParams = {
 	matchId: string;
@@ -41,10 +42,9 @@ export async function applyMatchActionWithDb(
 	try {
 		return await applyMatchActionWithDbImpl(db, params);
 	} catch (err) {
-		throw new Error(
-			`[matchAction:${matchId}/${rawInput.type}] ${err instanceof Error ? err.message : String(err)}`,
-			{ cause: err }
-		);
+		throw new Error(`[matchAction:${matchId}/${rawInput.type}] ${errorMessage(err, String(err))}`, {
+			cause: err
+		});
 	}
 }
 

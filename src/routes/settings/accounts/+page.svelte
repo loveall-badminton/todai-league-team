@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import AccountTypeBadge from '#lib/components/AccountTypeBadge.svelte';
@@ -123,9 +124,7 @@
 												await refreshAll();
 												toast.success('アカウントを削除しました');
 											} catch (e) {
-												toast.error(
-													e instanceof Error ? e.message : 'アカウントの削除に失敗しました'
-												);
+												toast.error(errorMessage(e, 'アカウントの削除に失敗しました'));
 											}
 										}}
 										triggerLabel="削除"

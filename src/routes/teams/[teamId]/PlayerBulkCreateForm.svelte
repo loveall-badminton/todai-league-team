@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { refreshAll } from '$app/navigation';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import AppTextarea from '#lib/components/ui/AppTextarea.svelte';
@@ -14,7 +15,7 @@
 				await refreshAll();
 			}
 		} catch (e) {
-			toast.error(e instanceof Error ? e.message : '一括登録に失敗しました');
+			toast.error(errorMessage(e, '一括登録に失敗しました'));
 		}
 	});
 </script>

@@ -148,7 +148,7 @@ export function calculateGroupStandingsFromRecords(params: {
 		}
 	}
 
-	const groups = groupByRecord(rows, (row) => String(row.teamMatchesWon));
+	const groups = Map.groupBy(rows, (row) => String(row.teamMatchesWon));
 	for (const tiedRows of groups.values()) {
 		if (tiedRows.length < 2) continue;
 		const tiedIds = new Set(tiedRows.map((row) => row.teamId));
@@ -200,7 +200,7 @@ export function calculateGroupStandingsFromRecords(params: {
 
 	const roundRobinComplete = isRoundRobinComplete(params.ties);
 	if (roundRobinComplete) {
-		for (const tiedRows of groupByRecord(sorted, standingTieKey).values()) {
+		for (const tiedRows of Map.groupBy(sorted, standingTieKey).values()) {
 			if (tiedRows.length < 2) continue;
 			for (const row of tiedRows) {
 				if (row.manualRank !== null) continue;
@@ -329,13 +329,4 @@ function standingTieKey(row: GroupStanding) {
 		row.tiedTeamsGamesWon ?? 0,
 		row.headToHeadSummary ?? ''
 	].join(':');
-}
-
-function groupByRecord<T>(items: T[], keyFor: (item: T) => string) {
-	const map = new Map<string, T[]>();
-	for (const item of items) {
-		const key = keyFor(item);
-		map.set(key, [...(map.get(key) ?? []), item]);
-	}
-	return map;
 }

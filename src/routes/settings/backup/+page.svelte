@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage as messageOf } from '#lib/utils/errorMessage.ts';
 	import { refreshAll } from '$app/navigation';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -28,7 +29,7 @@
 			message = `緊急パケットを生成しました (最終イベント番号: ${result.lastEventId}${result.pdfGenerated ? '' : ' / PDFは未生成'})`;
 			await refreshAll();
 		} catch (err) {
-			errorMessage = err instanceof Error ? err.message : '生成に失敗しました';
+			errorMessage = messageOf(err, '生成に失敗しました');
 		} finally {
 			generating = false;
 		}
