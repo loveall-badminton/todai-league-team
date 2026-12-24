@@ -16,6 +16,7 @@ export type ProgressionEvent = {
  * - `undo`/`undo_applied` は、`[targetSeqNo, undoSeqNo)` の範囲の
  *   `rally_won` をすべて無効化する（取り消し前の状態への巻き戻しにより
  *   後続ラリーも無効になるため）
+ * - `result_entered`(紙の結果の入力)より前の `rally_won` は描かない(紙の記録で置き換えたため)
  * - seqNo 昇順に処理することを前提とする
  */
 export function buildProgressionFromEvents(events: ProgressionEvent[]): ScorePoint[] {
@@ -25,8 +26,13 @@ export function buildProgressionFromEvents(events: ProgressionEvent[]): ScorePoi
 			excludedRanges.push({ start: e.targetSeqNo, end: e.seqNo });
 		}
 	}
+	// 紙の結果の入力(result_entered)は、それまでの経過を置き換える。前のラリーは描かない
+	const paperResult = events.findLast(
+		(e) => e.type === 'result_entered' && !isSeqNoExcluded(e.seqNo, excludedRanges)
+	);
 	const points: ScorePoint[] = [];
 	for (const e of events) {
+		if (paperResult && e.seqNo < paperResult.seqNo) continue;
 		if (
 			e.type === 'rally_won' &&
 			e.gameNo != null &&

@@ -315,7 +315,12 @@
 	{/snippet}
 
 	{#snippet rubberExtraCell(row: RubberRow)}
-		<TieRubberActionCells {row} />
+		<TieRubberActionCells
+			{row}
+			teamAName={teamName(tie.teamAId)}
+			teamBName={teamName(tie.teamBId)}
+			onChanged={refreshAdminPage}
+		/>
 	{/snippet}
 
 	<Card flush class="overflow-hidden">

@@ -133,7 +133,8 @@ export type ScoreEventInput =
 	| SideForfeitedInput
 	| SideRetiredInput
 	| MatchConfirmedInput
-	| MatchUnconfirmedInput;
+	| MatchUnconfirmedInput
+	| ResultEnteredInput;
 
 export interface MatchStartedInput extends ScoreEventInputBase {
 	type: 'match_started';
@@ -224,5 +225,15 @@ export interface MatchConfirmedInput extends ScoreEventInputBase {
 
 export interface MatchUnconfirmedInput extends ScoreEventInputBase {
 	type: 'match_unconfirmed';
+	note?: string;
+}
+
+/**
+ * 紙で続けた試合の結果(各ゲームのスコア)を、あとから運営が入力した。1点ごとの経過は残らない。
+ * 入力したゲームで試合が終わり、勝者はゲームスコアから決まる。
+ */
+export interface ResultEnteredInput extends ScoreEventInputBase {
+	type: 'result_entered';
+	games: GameScore[];
 	note?: string;
 }

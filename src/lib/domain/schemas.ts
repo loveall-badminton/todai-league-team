@@ -219,5 +219,11 @@ export const ScoreEventInputSchema = v.variant('type', [
 		...ScoreEventInputBaseSchema.entries,
 		type: v.literal('match_unconfirmed'),
 		note: v.optional(v.string())
+	}),
+	v.object({
+		...ScoreEventInputBaseSchema.entries,
+		type: v.literal('result_entered'),
+		games: v.array(GameScoreSchema),
+		note: v.optional(v.string())
 	})
 ]);

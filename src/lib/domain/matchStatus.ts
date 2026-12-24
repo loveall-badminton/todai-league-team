@@ -44,6 +44,16 @@ export function isActiveMatchStatus(status: string): boolean {
 	return (ACTIVE_MATCH_STATUSES as readonly string[]).includes(status);
 }
 
+/** 紙で続けた試合の結果を入力できる(まだ終わっていない)試合。scoring.ts の result_entered と同じ */
+export const PAPER_RESULT_MATCH_STATUSES = [
+	'scheduled',
+	...ACTIVE_MATCH_STATUSES
+] as const satisfies readonly MatchStatus[];
+
+export function canEnterPaperResult(status: string): boolean {
+	return (PAPER_RESULT_MATCH_STATUSES as readonly string[]).includes(status);
+}
+
 export function isConfirmableMatchStatus(
 	status: string
 ): status is 'finished' | 'forfeited' | 'retired' {

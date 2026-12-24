@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { isMatchActionConflictError, isMatchActionRetryableError } from './matchActionConflict';
+import {
+	isMatchActionConflictError,
+	isMatchActionRetryableError,
+	matchActionErrorText
+} from './matchActionConflict';
 
 describe('isMatchActionConflictError', () => {
 	it('detects stale observedSeqNo errors, including DO/matchAction prefixes', () => {
@@ -40,5 +44,19 @@ describe('isMatchActionRetryableError', () => {
 		expect(isMatchActionRetryableError('承認済みの試合は変更できません。')).toBe(false);
 		expect(isMatchActionRetryableError('Observed seqNo 4 does not match 5')).toBe(false);
 		expect(isMatchActionRetryableError('Rally can be recorded only while playing')).toBe(false);
+	});
+});
+
+describe('matchActionErrorText', () => {
+	it('drops the prefixes added for the logs and keeps other messages as they are', () => {
+		expect(
+			matchActionErrorText(
+				'[DO:m1/result_entered] [matchAction:m1/result_entered] 勝敗が決まっていません'
+			)
+		).toBe('勝敗が決まっていません');
+		expect(matchActionErrorText('[matchAction:m1/result_entered] 勝敗が決まっていません')).toBe(
+			'勝敗が決まっていません'
+		);
+		expect(matchActionErrorText('勝敗が決まっていません')).toBe('勝敗が決まっていません');
 	});
 });

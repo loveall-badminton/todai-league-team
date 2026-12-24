@@ -260,6 +260,45 @@ describe('applyMatchActionWithDb on D1', () => {
 		);
 		await expect(cancelMatchRubber('missing')).rejects.toThrow('この試合は種目と紐づいていません');
 	});
+
+	test('a paper result finishes the match, updates the rubber and can be undone', async () => {
+		const { matchId, rubberId, players } = await seedTieMatch();
+		await act(matchId, { ...startInput(players), observedSeqNo: 0 });
+		await act(matchId, { type: 'rally_won', side: 'B', observedSeqNo: 1 });
+
+		// 紙では第1ゲームを B が、残りを A が取った
+		const { afterState } = await act(
+			matchId,
+			{
+				type: 'result_entered',
+				games: [
+					{ A: 18, B: 21 },
+					{ A: 21, B: 9 },
+					{ A: 23, B: 21 }
+				],
+				observedSeqNo: 2
+			},
+			{ actorName: '運営' }
+		);
+		expect(afterState).toMatchObject({ status: 'finished', winnerSide: 'A', currentGameNo: 3 });
+		expect(await rubberStatus(rubberId)).toEqual({ status: 'finished', winnerSide: 'A' });
+		const events = await getScoreEvents(matchId);
+		expect(events.at(-1)).toMatchObject({ eventType: 'result_entered', actorName: '運営' });
+
+		const undone = await act(matchId, { type: 'undo', observedSeqNo: 3 });
+		expect(undone.afterState).toMatchObject({ status: 'playing', winnerSide: null });
+		expect(undone.afterState.games[0].score).toEqual({ A: 0, B: 1 });
+		expect(await rubberStatus(rubberId)).toEqual({ status: 'playing', winnerSide: null });
+	});
+
+	test('a paper result that does not finish the match is refused and changes nothing', async () => {
+		const { matchId } = await seedTieMatch();
+		await expect(
+			act(matchId, { type: 'result_entered', games: [{ A: 21, B: 9 }], observedSeqNo: 0 })
+		).rejects.toThrow('勝敗が決まっていません');
+		expect((await getMatchState(matchId)).status).toBe('scheduled');
+		expect(await getScoreEvents(matchId)).toEqual([]);
+	});
 });
 
 describe('liveBoardService reads on D1', () => {

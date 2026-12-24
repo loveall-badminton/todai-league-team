@@ -4,6 +4,7 @@
  * 取り消せるのは「直前の操作」だけ。取り消しは対象イベントの直前の状態に戻すので、
  * 対象より後に状態を変えたイベントがあると、それもまとめて消えてしまう。
  * 棄権やリタイアも直前の操作なら取り消せる(誤入力を直すため)。その前の得点は残る。
+ * 紙の結果の入力(result_entered)も同じで、取り消すと入力前の状態に戻る。
  */
 
 /** 取り消せるイベント */
@@ -15,7 +16,8 @@ export const UNDOABLE_EVENT_TYPES = [
 	'match_started',
 	'game_started',
 	'side_retired',
-	'side_forfeited'
+	'side_forfeited',
+	'result_entered'
 ] as const;
 
 /**
