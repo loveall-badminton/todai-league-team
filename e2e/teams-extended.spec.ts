@@ -52,7 +52,7 @@ test.describe.serial('extended team management', () => {
 	test('deletes a player', async ({ page }) => {
 		await page.goto(teamUrl);
 		await playerRow(page, UPDATED_PLAYER).click();
-		await page.getByRole('button', { name: '選手を削除' }).click();
+		await page.getByRole('button', { name: '選手を削除', exact: true }).click();
 		await page.getByRole('button', { name: '削除する' }).click();
 		await expect(page.getByText(UPDATED_PLAYER)).toHaveCount(0);
 
