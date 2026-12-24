@@ -1,23 +1,14 @@
-// 対抗戦(tie)・審判割り当て・順位の手動上書き・順位決定戦の読み書き。
+// 対抗戦(tie)の読み書き。審判割り当ては officiatingRepository、
+// 順位の手動上書きと順位決定戦は groupRankingRepository にある。
 import { isGroupPhase, type GroupCode, type TiePhase } from '#lib/domain/tokyoLeague.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { batchAll, batchQuery } from '#lib/server/db/utils.ts';
-import {
-	groupStandingOverrides,
-	matches,
-	officiatingAssignments,
-	rankingTiebreakers,
-	rubbers,
-	teams,
-	ties
-} from '#lib/server/db/schema.ts';
+import { matches, officiatingAssignments, rubbers, teams, ties } from '#lib/server/db/schema.ts';
 import { ensureDefaultSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
 import { resolveUpdatedLineupDueAt } from '#lib/server/services/tieService.ts';
 import { and, asc, eq, inArray, isNotNull, ne, or } from 'drizzle-orm';
 
 export type Tie = typeof ties.$inferSelect;
-
-export type RankingTiebreaker = typeof rankingTiebreakers.$inferSelect;
 
 export interface TieSummary extends Tie {
 	teamAName: string | null;
@@ -304,102 +295,6 @@ export async function updateTieSchedule(input: {
 		.where(eq(ties.id, input.id));
 }
 
-export async function assignOfficiatingTeams(input: {
-	tieId: string;
-	assignedTeamIds: string[];
-	note?: string | null;
-	now: string;
-}) {
-	const db = getRequestDb();
-	const existing = await db.query.officiatingAssignments.findMany({
-		where: and(
-			eq(officiatingAssignments.tieId, input.tieId),
-			eq(officiatingAssignments.role, 'umpire_team')
-		)
-	});
-	const assignedTeamIds = [...new Set(input.assignedTeamIds.filter(Boolean))];
-	const existingTeamIds = existing
-		.map((assignment) => assignment.assignedTeamId)
-		.filter((id): id is string => !!id);
-	const changed =
-		existingTeamIds.length !== assignedTeamIds.length ||
-		existingTeamIds.some((id) => !assignedTeamIds.includes(id)) ||
-		assignedTeamIds.some((id) => !existingTeamIds.includes(id)) ||
-		existing.some((assignment) => (assignment.note ?? null) !== (input.note ?? null));
-	const status: 'scheduled' | 'changed' =
-		changed && existing.some((assignment) => assignment.status === 'confirmed')
-			? 'changed'
-			: 'scheduled';
-
-	await db
-		.delete(officiatingAssignments)
-		.where(
-			and(
-				eq(officiatingAssignments.tieId, input.tieId),
-				eq(officiatingAssignments.role, 'umpire_team')
-			)
-		);
-
-	if (assignedTeamIds.length === 0) return;
-
-	await db.insert(officiatingAssignments).values(
-		assignedTeamIds.map((assignedTeamId) => ({
-			id: crypto.randomUUID(),
-			tieId: input.tieId,
-			assignedTeamId,
-			role: 'umpire_team' as const,
-			status,
-			note: input.note ?? null,
-			createdAt: input.now,
-			updatedAt: input.now
-		}))
-	);
-}
-
-export async function setGroupStandingOverride(input: {
-	groupCode: GroupCode;
-	teamId: string;
-	manualRank: number;
-	reason?: string | null;
-	now: string;
-}) {
-	const db = getRequestDb();
-	const existing = await db.query.groupStandingOverrides.findFirst({
-		where: and(
-			eq(groupStandingOverrides.groupCode, input.groupCode),
-			eq(groupStandingOverrides.teamId, input.teamId)
-		)
-	});
-	if (!existing) {
-		await db.insert(groupStandingOverrides).values({
-			id: crypto.randomUUID(),
-			groupCode: input.groupCode,
-			teamId: input.teamId,
-			manualRank: input.manualRank,
-			reason: input.reason ?? null,
-			createdAt: input.now,
-			updatedAt: input.now
-		});
-		return;
-	}
-
-	await db
-		.update(groupStandingOverrides)
-		.set({ manualRank: input.manualRank, reason: input.reason ?? null, updatedAt: input.now })
-		.where(eq(groupStandingOverrides.id, existing.id));
-}
-
-export async function listRankingTiebreakers(groupCode?: GroupCode): Promise<RankingTiebreaker[]> {
-	const db = getRequestDb();
-	return groupCode
-		? db
-				.select()
-				.from(rankingTiebreakers)
-				.where(eq(rankingTiebreakers.groupCode, groupCode))
-				.orderBy(asc(rankingTiebreakers.createdAt))
-		: db.select().from(rankingTiebreakers).orderBy(asc(rankingTiebreakers.createdAt));
-}
-
 export async function listTiesForTeam(teamId: string): Promise<Tie[]> {
 	const db = getRequestDb();
 	return db
@@ -411,20 +306,6 @@ export async function listTiesForTeam(teamId: string): Promise<Tie[]> {
 		.orderBy(asc(ties.displayOrder), asc(ties.tieCode));
 }
 
-export async function listOfficiatingTieIds(teamId: string): Promise<string[]> {
-	const db = getRequestDb();
-	const rows = await db
-		.select({ tieId: officiatingAssignments.tieId })
-		.from(officiatingAssignments)
-		.where(
-			and(
-				eq(officiatingAssignments.assignedTeamId, teamId),
-				eq(officiatingAssignments.role, 'umpire_team')
-			)
-		);
-	return [...new Set(rows.map((row) => row.tieId))];
-}
-
 export async function listTiesByIds(ids: string[]): Promise<Tie[]> {
 	if (ids.length === 0) return [];
 	const db = getRequestDb();
@@ -433,28 +314,4 @@ export async function listTiesByIds(ids: string[]): Promise<Tie[]> {
 		.from(ties)
 		.where(inArray(ties.id, ids))
 		.orderBy(asc(ties.displayOrder), asc(ties.tieCode));
-}
-
-export async function getOfficiatingAssignment(tieId: string): Promise<{
-	assignedTeamId: string | null;
-	assignedTeamIds: string[];
-	note: string | null;
-} | null> {
-	const db = getRequestDb();
-	const assignments = await db.query.officiatingAssignments.findMany({
-		where: and(
-			eq(officiatingAssignments.tieId, tieId),
-			eq(officiatingAssignments.role, 'umpire_team')
-		),
-		orderBy: [asc(officiatingAssignments.createdAt)]
-	});
-	if (assignments.length === 0) return null;
-	const assignedTeamIds = assignments
-		.map((assignment) => assignment.assignedTeamId)
-		.filter((id): id is string => !!id);
-	return {
-		assignedTeamId: assignedTeamIds[0] ?? null,
-		assignedTeamIds,
-		note: assignments[0]?.note ?? null
-	};
 }
