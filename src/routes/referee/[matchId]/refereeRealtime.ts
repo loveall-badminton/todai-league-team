@@ -21,8 +21,6 @@ export type RefereeEventView = {
 	receiverPlayerIdBefore: string | null;
 	receiverPlayerIdAfter: string | null;
 	targetSeqNo: number | null;
-	/** 入力したアカウントの表示名(古いイベントや自動の操作では null) */
-	actorName?: string | null;
 };
 
 export type RefereeLiveView = {
@@ -85,7 +83,6 @@ function toRefereeEventView(event: LiveScoreEvent): RefereeEventView {
 		serverPlayerIdAfter: event.serverPlayerIdAfter ?? null,
 		receiverPlayerIdBefore: event.receiverPlayerIdBefore ?? null,
 		receiverPlayerIdAfter: event.receiverPlayerIdAfter ?? null,
-		targetSeqNo: event.targetSeqNo ?? null,
-		actorName: event.actorName ?? null
+		targetSeqNo: event.targetSeqNo ?? null
 	};
 }

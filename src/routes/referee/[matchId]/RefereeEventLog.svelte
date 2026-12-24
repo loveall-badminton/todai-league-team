@@ -7,7 +7,6 @@
 		eventType: string;
 		scoreAAfter: number | null;
 		scoreBAfter: number | null;
-		actorName?: string | null;
 	}
 
 	let { events }: { events: EventRow[] } = $props();
@@ -45,12 +44,7 @@
 				class="grid grid-cols-[3rem_1fr_auto] items-center gap-3 rounded-xl bg-zinc-50 px-3 py-2 text-sm"
 			>
 				<span class="text-muted tabular-nums">#{event.seqNo}</span>
-				<span class="min-w-0 text-zinc-700">
-					{eventLabel(event.eventType)}
-					{#if event.actorName}
-						<span class="block truncate text-xs text-muted">入力: {event.actorName}</span>
-					{/if}
-				</span>
+				<span class="text-zinc-700">{eventLabel(event.eventType)}</span>
 				<span class="font-medium text-muted-foreground tabular-nums">
 					{event.scoreAAfter ?? '-'}–{event.scoreBAfter ?? '-'}
 				</span>

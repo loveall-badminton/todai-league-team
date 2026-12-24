@@ -76,8 +76,6 @@ test.describe.serial('referee scoring', () => {
 
 		await page.reload();
 		await expect(undo).toContainText('得点 (1–0)');
-		// イベントログに、入力したアカウントが出る
-		await expect(page.getByText('入力: Test Admin').first()).toBeVisible();
 
 		await undo.click();
 		await expect(undo).toContainText('サービス設定');

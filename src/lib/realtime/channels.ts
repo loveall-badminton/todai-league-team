@@ -34,9 +34,7 @@ export const liveScoreEventSchema = v.object({
 	serverPlayerIdBefore: v.optional(v.nullable(v.string())),
 	receiverPlayerIdBefore: v.optional(v.nullable(v.string())),
 	serverPlayerIdAfter: v.optional(v.nullable(v.string())),
-	receiverPlayerIdAfter: v.optional(v.nullable(v.string())),
-	// 入力したアカウントの表示名(審判画面のイベントログ用)
-	actorName: v.optional(v.nullable(v.string()))
+	receiverPlayerIdAfter: v.optional(v.nullable(v.string()))
 });
 
 export type LiveScoreEvent = v.InferOutput<typeof liveScoreEventSchema>;
