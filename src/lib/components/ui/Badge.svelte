@@ -1,3 +1,7 @@
+<!--
+@component
+色つきの小さなラベル。色は tone(役割)で選ぶ。状態は StatusBadge を使う。
+-->
 <script lang="ts" module>
 	import { tv, type VariantProps } from '#lib/utils/tv.ts';
 

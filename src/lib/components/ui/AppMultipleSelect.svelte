@@ -1,3 +1,7 @@
+<!--
+@component
+複数選ぶ選択欄(bits-ui の Select)。選べない項目は disabled。
+-->
 <script lang="ts">
 	import { cn } from '#lib/utils/cn.ts';
 	import { Check, ChevronDown } from '@lucide/svelte';

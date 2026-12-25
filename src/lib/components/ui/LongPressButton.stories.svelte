@@ -1,0 +1,75 @@
+<script module lang="ts">
+	import { defineMeta } from '@storybook/sveltekit';
+	import { expect, fn, userEvent, waitFor } from 'storybook/test';
+	import type { ComponentProps } from 'svelte';
+	import LongPressButton from './LongPressButton.svelte';
+
+	// 審判の得点ボタン。指やペンが画面にかすっただけで点が入らないよう、タッチは長押し
+	// (threshold ミリ秒)で決まる。マウスとキーボードは意図した操作なので、すぐ onclick
+	const { Story } = defineMeta({
+		title: 'UI/LongPressButton',
+		component: LongPressButton,
+		args: {
+			threshold: 450,
+			disabled: false,
+			type: 'button',
+			onclick: fn(),
+			onLongPress: fn(),
+			onShortPress: fn()
+		},
+		// 審判はスマホで使う
+		globals: { viewport: { value: 'iphoneSe', isRotated: false } }
+	});
+</script>
+
+{#snippet scoreButton(args: ComponentProps<typeof LongPressButton>)}
+	<LongPressButton
+		threshold={args.threshold}
+		disabled={args.disabled}
+		type="button"
+		onclick={args.onclick}
+		onLongPress={args.onLongPress}
+		onShortPress={args.onShortPress}
+		class="flex h-20 w-40 items-center justify-center rounded-container bg-court-a-solid text-3xl font-bold text-white"
+	>
+		+1
+	</LongPressButton>
+{/snippet}
+
+<Story
+	name="Mouse click scores at once"
+	play={async ({ args, canvas }) => {
+		await userEvent.click(canvas.getByRole('button', { name: '+1' }));
+		await expect(args.onclick).toHaveBeenCalledOnce();
+		await expect(args.onLongPress).not.toHaveBeenCalled();
+	}}
+>
+	{#snippet template(args)}
+		{@render scoreButton(args)}
+	{/snippet}
+</Story>
+
+<Story
+	name="Touch needs a long press"
+	play={async ({ args, canvas }) => {
+		const button = canvas.getByRole('button', { name: '+1' });
+		// かすっただけ(短いタッチ)では点が入らない
+		await userEvent.pointer([{ keys: '[TouchA>]', target: button }, { keys: '[/TouchA]' }]);
+		await expect(args.onShortPress).toHaveBeenCalledOnce();
+		await expect(args.onLongPress).not.toHaveBeenCalled();
+		// threshold より長く押すと決まる
+		await userEvent.pointer({ keys: '[TouchA>]', target: button });
+		await waitFor(() => expect(args.onLongPress).toHaveBeenCalledOnce(), { timeout: 2000 });
+		await userEvent.pointer({ keys: '[/TouchA]', target: button });
+	}}
+>
+	{#snippet template(args)}
+		{@render scoreButton(args)}
+	{/snippet}
+</Story>
+
+<Story name="Disabled" args={{ disabled: true }}>
+	{#snippet template(args)}
+		{@render scoreButton(args)}
+	{/snippet}
+</Story>

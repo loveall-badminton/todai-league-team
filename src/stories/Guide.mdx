@@ -1,0 +1,41 @@
+import { Meta } from '@storybook/addon-docs/blocks';
+
+<Meta title="Guide" />
+
+# 東大リーグ団体戦のデザインシステム
+
+この Storybook は、画面を作るときに使う部品と決まりの見本です。決まりの本体は
+`src/routes/layout.css` の `@theme` にあり、決まりの外の書き方は
+`src/lib/designRules.test.ts` がテストで止めます。
+
+## 見る順番
+
+- **Foundations** — 色・文字の大きさ・角の丸み。色は役割の名前(success / warning / danger / info /
+  accent / court-a / court-b)で指定し、amber や emerald のような色の名前は使いません。
+- **UI** — どの画面でも使う部品(`src/lib/components/ui/`)。
+- **Domain** — 大会の言葉を知っている部品(`src/lib/components/`)。
+- **Screens** — 画面の一部を、仮のデータで並べたもの。
+
+上のツールバーの画面幅の切り替えで、iPhone SE・iPhone・PC の幅にできます。審判・チーム・
+ライブの画面はスマホ、運営の画面は PC で使われます。
+
+## どの部品を使うか
+
+- **ボタン** — `AppButton`。`variant` で役割を選ぶ。取り返しのつかない操作は `danger` / `dangerLink`。
+- **実行前に確認する操作** — `ConfirmDialog`。失敗したら理由をトーストで出す。
+- **対戦・種目・試合・オーダーの状態** — `StatusBadge`。色は `statusTone` が決める。画面ごとに色を決めない。
+- **状態ではない区別(リーグ、コートなど)** — `Badge` の `tone`。
+- **画面に残しておく説明・注意** — `Notice`。一回きりの結果(保存した、失敗した)はトースト。
+- **押すと別の画面に移るカード型の行** — `LinkCard`。
+- **まとまりの枠** — `Card`。何もないときは `EmptyState`。
+- **入力欄** — `AppInput` / `AppTextarea` / `AppSelect` / `AppMultipleSelect` / `AppCheckbox`。
+- **誤って触れても点が入らないボタン(審判)** — `LongPressButton`。
+
+## 守ること
+
+- 文字は `text-2xs`(11px)より小さくしない。屋外のスマホで読めなくなる。
+- 角の丸みは `rounded-container`(カード・ダイアログ)、`rounded-element`(行・入力欄・ボタン)、
+  `rounded-control`(小さいボタン・選択肢)、`rounded-full` のどれか。
+- キーボードで移動したときの青い枠(`--color-focus`)を `outline-none` で消さない。
+- 見本はテストとして描かれ、axe でアクセシビリティを調べられる。コントラストで落ちたら、
+  トークンの段が淡すぎるということ。

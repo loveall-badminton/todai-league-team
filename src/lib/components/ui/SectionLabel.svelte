@@ -1,3 +1,7 @@
+<!--
+@component
+画面の中の小見出し。
+-->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils/cn.ts';

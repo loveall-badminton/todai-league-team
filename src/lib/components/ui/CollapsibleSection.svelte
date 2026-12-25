@@ -1,3 +1,7 @@
+<!--
+@component
+ふだんは閉じておく中身。見出しを押すと開く。
+-->
 <script lang="ts">
 	import { Collapsible } from 'bits-ui';
 	import { cn } from '#lib/utils/cn.ts';

@@ -1,3 +1,7 @@
+<!--
+@component
+入力欄。aria-invalid を渡すと赤い枠になる。
+-->
 <script lang="ts">
 	import type { HTMLInputAttributes } from 'svelte/elements';
 	import { cn } from '#lib/utils/cn.ts';

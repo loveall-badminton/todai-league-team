@@ -1,3 +1,7 @@
+<!--
+@component
+一つ選ぶ選択欄(bits-ui の Select)。複数選ぶときは AppMultipleSelect。
+-->
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { Select } from 'bits-ui';
@@ -17,6 +21,7 @@
 		'aria-invalid': ariaInvalid = undefined,
 		...restProps
 	}: {
+		/** remote form では field.as('select').name を渡す */
 		name?: string;
 		value?: string;
 		placeholder?: string;

@@ -1,3 +1,7 @@
+<!--
+@component
+何もないときの表示。
+-->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 

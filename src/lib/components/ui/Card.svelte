@@ -1,3 +1,7 @@
+<!--
+@component
+まとまりの枠。白い背景、枠線、rounded-container。
+-->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils/cn.ts';
@@ -10,7 +14,9 @@
 		innerClass: innerClassName = ''
 	}: {
 		children: Snippet;
+		/** カードの上の見出しの行 */
 		header?: Snippet;
+		/** 中身の余白をなくす(表や一覧を端まで広げるとき) */
 		flush?: boolean;
 		class?: string;
 		innerClass?: string;

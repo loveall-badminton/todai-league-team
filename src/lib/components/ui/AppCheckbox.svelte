@@ -1,3 +1,7 @@
+<!--
+@component
+チェックボックス(bits-ui の Checkbox)。label を渡すと横に文字を出す。
+-->
 <script lang="ts">
 	import { Checkbox } from 'bits-ui';
 	import { Check } from '@lucide/svelte';
@@ -19,6 +23,7 @@
 		checked?: boolean;
 		disabled?: boolean;
 		label?: string;
+		/** danger は棄権など、選ぶと重いことが起きる項目 */
 		variant?: 'default' | 'danger';
 		labelClass?: string;
 		class?: string;
