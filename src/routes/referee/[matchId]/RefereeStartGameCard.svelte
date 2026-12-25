@@ -103,12 +103,7 @@
 				startGame.fields.initialReceiverPlayerId.as('select').name
 			)}
 			<div class="sm:col-span-2">
-				<AppButton
-					class="rounded-element bg-zinc-950 px-6 py-2.5 text-sm font-medium text-white hover:bg-zinc-800"
-					type="submit"
-				>
-					開始
-				</AppButton>
+				<AppButton type="submit">開始</AppButton>
 			</div>
 		</form>
 	{/if}
