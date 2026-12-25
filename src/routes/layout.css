@@ -38,14 +38,7 @@
 	--color-info-border: var(--color-blue-200);
 	--color-info-solid: var(--color-blue-600);
 
-	/* リーグの見分け(Bリーグ。Aリーグは info)。紫はほかの意味に使わない */
-	--color-league: var(--color-violet-700);
-	--color-league-bg: var(--color-violet-50);
-	--color-league-soft: var(--color-violet-100);
-	--color-league-border: var(--color-violet-200);
-	--color-league-solid: var(--color-violet-600);
-
-	/* コートの左右(A側・B側)。審判画面・ライブのグラフ・コート図で同じ色にする */
+	/* A と B の見分け: コートの左右(A側・B側)と、Aリーグ・Bリーグ。審判画面・ライブのグラフ・コート図・リーグの印で同じ色にする */
 	--color-court-a: var(--color-pink-700);
 	--color-court-a-bg: var(--color-pink-50);
 	--color-court-a-soft: var(--color-pink-100);
