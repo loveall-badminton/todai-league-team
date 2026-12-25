@@ -31,6 +31,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 - **まとまりの枠** — `Card`。何もないときは `EmptyState`。
 - **入力欄** — `AppInput` / `AppTextarea` / `AppSelect` / `AppMultipleSelect` / `AppCheckbox`。
 - **誤って触れても点が入らないボタン(審判)** — `LongPressButton`。
+- **表** — `<table>` はそのまま書き、クラスは `tableStyles` / `tableHeadCell` / `tableCell` から取る。数字だけの細い列は `compact`。横にはみ出す表は `ScrollRegion` で包む。
 
 ## 守ること
 

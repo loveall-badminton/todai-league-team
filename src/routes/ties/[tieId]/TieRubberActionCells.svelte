@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableCell } from '#lib/components/ui/tableStyles.ts';
 	import { resolve } from '$app/paths';
 	import { UserRound } from '@lucide/svelte';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
@@ -27,12 +28,12 @@
 	} = $props();
 </script>
 
-<td class="px-4 py-3">
+<td class={tableCell()}>
 	<span class={cn('text-xs', statusTextClass(row.status))}>
 		{rubberStatusLabel(row.status)}
 	</span>
 </td>
-<td class="px-4 py-3">
+<td class={tableCell()}>
 	<div class="flex flex-wrap items-center gap-2">
 		{#if row.refereeName}
 			<IconMeta
