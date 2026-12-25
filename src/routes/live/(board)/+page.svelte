@@ -75,7 +75,7 @@
 	</div>
 {/snippet}
 
-<PageHeader title="ライブ表示" actions={headerActions} />
+<PageHeader title="ライブ表示" titleHidden actions={headerActions} />
 
 <div class="space-y-3">
 	{#if playingTies.length > 0}

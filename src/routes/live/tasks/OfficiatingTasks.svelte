@@ -8,7 +8,7 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isTerminalRubberStatus } from '#lib/domain/matchStatus.ts';
 	import { rubberLabel, rubberStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
-	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
+	import { formatDurationMin, formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import { cn } from '#lib/utils/cn.ts';
 	import type { PageData } from './$types';
 	import { splitOfficiatingTies } from './taskLists';
@@ -74,7 +74,7 @@
 							{#if tie.scheduledStartAt}
 								<span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
 									<Clock class="size-3 shrink-0" />
-									{tie.scheduledStartAt}
+									{formatTimeOfDay(tie.scheduledStartAt)}
 								</span>
 							{/if}
 							{#if startMin !== null && startMin > 0 && startMin <= 120}

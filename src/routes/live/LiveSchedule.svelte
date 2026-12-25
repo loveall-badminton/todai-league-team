@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
@@ -104,7 +105,7 @@
 												)}
 											>
 												<Clock class="size-3 shrink-0" />
-												{tie.scheduledStartAt}
+												{formatTimeOfDay(tie.scheduledStartAt)}
 											</span>
 										{/if}
 									</div>

@@ -90,6 +90,8 @@
 	);
 	let visibleNavItems = $derived(navItems.filter((item) => item.roles.includes(currentRole)));
 	let authPage = $derived(page.url.pathname.startsWith('/auth'));
+	// 審判画面は得点の操作だけに集中させる(下の著作権表示は出さない)
+	let refereePage = $derived(page.url.pathname.startsWith('/referee'));
 
 	function isActive(href: NavItem['href']) {
 		const pathname = page.url.pathname;
@@ -245,7 +247,9 @@
 					{@render children()}
 				</div>
 			</main>
-			<Footer class="flex-0" />
+			{#if !refereePage}
+				<Footer class="flex-0" />
+			{/if}
 		</div>
 	</div>
 {/if}

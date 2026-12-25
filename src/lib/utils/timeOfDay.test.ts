@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import {
 	formatDurationMin,
+	formatTimeOfDay,
 	parseHhMm,
 	subtractMinutesFromHhMm,
 	toTimestamp,
@@ -96,5 +97,20 @@ describe('formatDurationMin', () => {
 	test('hours and minutes combined', () => {
 		expect(formatDurationMin(61)).toBe('1時間1分');
 		expect(formatDurationMin(150)).toBe('2時間30分');
+	});
+});
+
+describe('formatTimeOfDay', () => {
+	test('pads HH:mm to two digits', () => {
+		expect(formatTimeOfDay('9:05')).toBe('09:05');
+		expect(formatTimeOfDay('13:30')).toBe('13:30');
+	});
+
+	test('shows an ISO date-time as the time in Japan', () => {
+		expect(formatTimeOfDay('2026-12-23T00:59:03.929Z')).toBe('09:59');
+	});
+
+	test('leaves anything else as it is', () => {
+		expect(formatTimeOfDay('午前')).toBe('午前');
 	});
 });

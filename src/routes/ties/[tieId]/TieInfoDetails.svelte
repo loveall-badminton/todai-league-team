@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import { courtDisplayLabel, phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { TieAdminTie } from './tieAdminTypes';
 
@@ -32,7 +33,7 @@
 	</div>
 	<div>
 		<dt class="text-xs text-muted-foreground">予定時刻</dt>
-		<dd class="mt-0.5">{tie.scheduledStartAt ?? '—'}</dd>
+		<dd class="mt-0.5">{tie.scheduledStartAt ? formatTimeOfDay(tie.scheduledStartAt) : '—'}</dd>
 	</div>
 	<div>
 		<dt class="text-xs text-muted-foreground">体育館・コート</dt>
@@ -42,7 +43,7 @@
 	</div>
 	<div>
 		<dt class="text-xs text-muted-foreground">オーダー期限</dt>
-		<dd class="mt-0.5">{tie.lineupDueAt ?? '—'}</dd>
+		<dd class="mt-0.5">{tie.lineupDueAt ? formatTimeOfDay(tie.lineupDueAt) : '—'}</dd>
 	</div>
 	{#if hasTeams}
 		<div>

@@ -151,7 +151,7 @@
 								text-anchor="end"
 								dominant-baseline="middle"
 								font-size="9"
-								class="fill-zinc-400">{tick}</text
+								class="fill-muted">{tick}</text
 							>
 						{/each}
 
@@ -238,7 +238,7 @@
 
 						<text x={tooltipLabelX + 8} y={tooltipLabelY + 16} font-size="11" font-weight="600">
 							<tspan class="fill-court-a-solid">{tooltipA}</tspan>
-							<tspan class="fill-zinc-400" font-weight="400"> – </tspan>
+							<tspan class="fill-muted" font-weight="400"> – </tspan>
 							<tspan class="fill-court-b-solid">{tooltipB}</tspan>
 						</text>
 					{/if}

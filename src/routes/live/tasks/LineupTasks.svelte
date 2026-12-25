@@ -8,7 +8,7 @@
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import LinkCard from '#lib/components/ui/LinkCard.svelte';
 	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
-	import { formatDurationMin } from '#lib/utils/timeOfDay.ts';
+	import { formatDurationMin, formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import { cn } from '#lib/utils/cn.ts';
 	import type { PageData } from './$types';
 	import { splitLineupTies } from './taskLists';
@@ -76,7 +76,7 @@
 										<IconMeta
 											Icon={Clock}
 											label="開始"
-											value={tie.scheduledStartAt}
+											value={formatTimeOfDay(tie.scheduledStartAt)}
 											class="font-medium text-zinc-500"
 											iconClass="size-3 shrink-0"
 										/>
@@ -134,7 +134,7 @@
 							{#if tie.scheduledStartAt}
 								<span class="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground">
 									<Clock class="size-3 shrink-0" />
-									{tie.scheduledStartAt}
+									{formatTimeOfDay(tie.scheduledStartAt)}
 								</span>
 							{/if}
 						</div>

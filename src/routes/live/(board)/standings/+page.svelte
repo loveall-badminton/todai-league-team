@@ -27,7 +27,7 @@
 	/>
 {/snippet}
 
-<PageHeader title="ライブ表示" actions={headerActions} />
+<PageHeader title="ライブ表示" titleHidden actions={headerActions} />
 
 <div>
 	<LiveStandings query={standings} />
