@@ -2,6 +2,7 @@ import { error } from '@sveltejs/kit';
 // $state を使うクラスなので client(ブラウザ)プロジェクトで動かす(*.svelte.test.ts)
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { ScoreSender, type ActionMeta, type SendOutcome } from './scoreSender.svelte';
+import { NETWORK_ERROR_MESSAGE } from '#lib/utils/errorMessage.ts';
 
 const senders: ScoreSender[] = [];
 
@@ -68,7 +69,8 @@ describe('ScoreSender', () => {
 			label: 'A 得点',
 			status: 'waiting',
 			attempts: 1,
-			lastError: 'Failed to fetch',
+			// ブラウザーの英語の文言ではなく、日本語で出す
+			lastError: NETWORK_ERROR_MESSAGE,
 			gaveUp: false
 		});
 		expect(sender.showStatus).toBe(true);
