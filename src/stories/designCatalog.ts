@@ -38,9 +38,9 @@ export const TONE_SWATCHES = [
 		steps: ['bg-info', 'bg-info-bg', 'bg-info-soft', 'bg-info-border', 'bg-info-solid']
 	},
 	{
-		name: 'accent',
-		use: 'Bリーグなど、状態ではない区別',
-		steps: ['bg-accent', 'bg-accent-bg', 'bg-accent-soft', 'bg-accent-border', 'bg-accent-solid']
+		name: 'league',
+		use: 'Bリーグの見分けだけ(Aリーグは info)',
+		steps: ['bg-league', 'bg-league-bg', 'bg-league-soft', 'bg-league-border', 'bg-league-solid']
 	},
 	{
 		name: 'court-a',
@@ -99,7 +99,6 @@ export const BUTTON_VARIANTS = [
 	'danger',
 	'success',
 	'warning',
-	'violet',
 	'successSoft',
 	'warningSoft',
 	'dangerLink'
@@ -113,7 +112,7 @@ export const BADGE_TONES = [
 	'success',
 	'warning',
 	'danger',
-	'accent',
+	'league',
 	'courtA',
 	'courtB'
 ] as const;

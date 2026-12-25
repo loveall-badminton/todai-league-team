@@ -38,12 +38,12 @@
 	--color-info-border: var(--color-blue-200);
 	--color-info-solid: var(--color-blue-600);
 
-	/* Bリーグなど、状態ではない区別に使う色 */
-	--color-accent: var(--color-violet-700);
-	--color-accent-bg: var(--color-violet-50);
-	--color-accent-soft: var(--color-violet-100);
-	--color-accent-border: var(--color-violet-200);
-	--color-accent-solid: var(--color-violet-600);
+	/* リーグの見分け(Bリーグ。Aリーグは info)。紫はほかの意味に使わない */
+	--color-league: var(--color-violet-700);
+	--color-league-bg: var(--color-violet-50);
+	--color-league-soft: var(--color-violet-100);
+	--color-league-border: var(--color-violet-200);
+	--color-league-solid: var(--color-violet-600);
 
 	/* コートの左右(A側・B側)。審判画面・ライブのグラフ・コート図で同じ色にする */
 	--color-court-a: var(--color-pink-700);
