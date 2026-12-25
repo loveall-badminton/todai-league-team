@@ -11,18 +11,21 @@
 		title,
 		description,
 		actions,
+		titleHidden = false,
 		class: className = ''
 	}: {
 		eyebrow?: string;
 		title: string;
 		description?: string;
 		actions?: Snippet;
+		/** 見出しを読み上げ用にだけ残す。タブなどで画面の名前がすでに見えているとき(ライブ画面) */
+		titleHidden?: boolean;
 		class?: string;
 	} = $props();
 </script>
 
 <header class={cn('flex flex-wrap items-start justify-between gap-4', className)}>
-	<div class="min-w-0 space-y-1">
+	<div class={cn('min-w-0 space-y-1', titleHidden && 'sr-only')}>
 		{#if eyebrow}
 			<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">{eyebrow}</p>
 		{/if}

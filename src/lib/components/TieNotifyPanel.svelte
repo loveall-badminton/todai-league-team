@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import { untrack } from 'svelte';
 	import AppTextarea from '#lib/components/ui/AppTextarea.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -39,7 +40,7 @@
 		return [
 			'【オーダー提出のお願い】',
 			`${tie.tieCode}（${nA} vs ${nB}）`,
-			`提出期限：${tie.lineupDueAt ?? '（未設定）'}`,
+			`提出期限：${tie.lineupDueAt ? formatTimeOfDay(tie.lineupDueAt) : '（未設定）'}`,
 			'',
 			'オーダーの提出をお願いします。'
 		].join('\n');

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import { resolve } from '$app/paths';
 	import { phaseLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
@@ -116,7 +117,9 @@
 						{tie.teamBName ?? '未定'}
 					</p>
 					<p class="text-xs text-muted">
-						{phaseLabel(tie.phase)}{tie.scheduledStartAt ? ` · ${tie.scheduledStartAt}` : ''}
+						{phaseLabel(tie.phase)}{tie.scheduledStartAt
+							? ` · ${formatTimeOfDay(tie.scheduledStartAt)}`
+							: ''}
 					</p>
 				</div>
 				<StatusBadge status={tie.status} />

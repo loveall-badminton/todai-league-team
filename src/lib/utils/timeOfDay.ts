@@ -27,6 +27,26 @@ export function toTimestamp(value: string, baseMs: number = Date.now()): number 
 	return Number.isNaN(parsed) ? null : parsed;
 }
 
+const TOKYO_HHMM = new Intl.DateTimeFormat('ja-JP', {
+	timeZone: 'Asia/Tokyo',
+	hour: '2-digit',
+	minute: '2-digit',
+	hour12: false
+});
+
+/**
+ * 時刻を画面に出す形(09:30)にする。HH:mm はそのまま 2 桁にそろえ、ISO の日時は会場(日本)の時刻にする。
+ * 古いデータや手で入れた値に ISO の日時が混じっていても、画面に長い文字列が出ないようにするため。
+ * どちらでもなければ、そのまま返す。
+ */
+export function formatTimeOfDay(value: string): string {
+	const hhMm = parseHhMm(value);
+	if (hhMm)
+		return `${String(hhMm.hours).padStart(2, '0')}:${String(hhMm.minutes).padStart(2, '0')}`;
+	const parsed = new Date(value);
+	return Number.isNaN(parsed.getTime()) ? value : TOKYO_HHMM.format(parsed);
+}
+
 /**
  * 大会実施日 (YYYY-MM-DD) の午前0時をエポックミリ秒で返す。
  * 未設定・不正な値の場合は現在時刻を返す(=当日として扱う、これまでの挙動と互換)。

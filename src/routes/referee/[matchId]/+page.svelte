@@ -248,8 +248,10 @@
 	<!-- Change-of-ends -->
 	<CourtSideToggle ontoggle={doChangeEnds} />
 	<!-- Undo button -->
+	<!-- 得点ボタンより目立たせない。押し間違えたときにだけ使う -->
 	<AppButton
-		class="flex w-full flex-col rounded-element bg-zinc-950 px-3 py-2.5 text-left text-sm font-medium text-white hover:bg-zinc-800 disabled:bg-zinc-200 disabled:text-muted disabled:opacity-50"
+		variant="secondary"
+		class="w-full justify-start px-4 py-2.5 text-left"
 		type="button"
 		disabled={!lastUndoableEvent || isScoringLocked || scoreActionPending}
 		onclick={() =>
@@ -258,11 +260,12 @@
 				(meta) => undoCommand(meta)
 			)}
 	>
-		<span class="flex items-center gap-1 text-xs text-zinc-300">
-			<Undo2 class="size-3" />取り消し
-		</span>
-		<span class="block leading-tight wrap-break-word">
-			{lastUndoableEvent ? undoLabel(lastUndoableEvent) : '—'}
+		<Undo2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+		<span class="min-w-0">
+			<span class="block text-xs text-muted-foreground">直前の記録の取り消し</span>
+			<span class="block leading-tight wrap-break-word">
+				{lastUndoableEvent ? undoLabel(lastUndoableEvent) : '—'}
+			</span>
 		</span>
 	</AppButton>
 

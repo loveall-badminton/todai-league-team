@@ -185,6 +185,10 @@
 			<span class="w-12 shrink-0 font-medium text-muted-foreground sm:w-24">
 				<span class="sm:hidden">{rubberShortLabel(rubber.code)}</span>
 				<span class="hidden sm:inline">{rubberLabel(rubber.code)}</span>
+				<!-- 進行中は背景の色で示す。読み上げでは文字で伝える -->
+				{#if isPlaying}
+					<span class="sr-only">{rubberStatusLabel(rubber.status)}</span>
+				{/if}
 			</span>
 			<div class="min-w-0 flex-1">
 				{@render playerNames(rubber.sideAPlayers ?? '', 'A', rubber.winnerSide)}

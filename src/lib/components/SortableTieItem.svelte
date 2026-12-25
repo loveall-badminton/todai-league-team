@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import { resolve } from '$app/paths';
 	import { ArrowRight, Award, ChevronDown, GripVertical } from '@lucide/svelte';
@@ -77,7 +78,7 @@
 					</p>
 					<p class="text-xs text-muted">
 						{phaseLabel(tie.phase)}
-						{#if tie.scheduledStartAt}· {tie.scheduledStartAt}{/if}
+						{#if tie.scheduledStartAt}· {formatTimeOfDay(tie.scheduledStartAt)}{/if}
 						{#if tie.venue || tie.courtBlockCode}· {courtDisplayLabel(
 								tie.venue,
 								tie.courtBlockCode
