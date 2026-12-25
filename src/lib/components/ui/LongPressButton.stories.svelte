@@ -4,8 +4,8 @@
 	import type { ComponentProps } from 'svelte';
 	import LongPressButton from './LongPressButton.svelte';
 
-	// 審判の得点ボタン。指やペンが画面にかすっただけで点が入らないよう、タッチは長押し
-	// (threshold ミリ秒)で決まる。マウスとキーボードは意図した操作なので、すぐ onclick
+	// 審判の得点ボタン。指やペンが画面にかすっただけで点が入らないよう、タッチは
+	// 長押し(threshold ミリ秒)で確定する。マウスとキーボードは意図した操作なので、すぐ onclick を呼ぶ
 	const { Story } = defineMeta({
 		title: 'UI/LongPressButton',
 		component: LongPressButton,
@@ -57,7 +57,7 @@
 		await userEvent.pointer([{ keys: '[TouchA>]', target: button }, { keys: '[/TouchA]' }]);
 		await expect(args.onShortPress).toHaveBeenCalledOnce();
 		await expect(args.onLongPress).not.toHaveBeenCalled();
-		// threshold より長く押すと決まる
+		// threshold より長く押すと確定する
 		await userEvent.pointer({ keys: '[TouchA>]', target: button });
 		await waitFor(() => expect(args.onLongPress).toHaveBeenCalledOnce(), { timeout: 2000 });
 		await userEvent.pointer({ keys: '[/TouchA]', target: button });

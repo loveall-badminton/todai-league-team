@@ -111,22 +111,22 @@
 								<span
 									class={cn(
 										'w-8 shrink-0 text-center text-sm font-bold tabular-nums',
-										entry.confirmed ? 'text-zinc-800' : 'text-zinc-300'
+										entry.confirmed ? 'text-zinc-800' : 'text-muted'
 									)}>{entry.rank}位</span
 								>
 								<span
 									class={cn(
 										'min-w-0 flex-1 text-sm',
-										entry.confirmed ? 'font-semibold text-zinc-900' : 'text-zinc-400'
+										entry.confirmed ? 'font-semibold text-zinc-900' : 'text-muted'
 									)}
 								>
 									{entry.name ?? `${matchLabel}待ち`}
 								</span>
 								{#if entry.confirmed}
-									<span class="shrink-0 text-2xs text-zinc-400">{matchLabel}</span>
+									<span class="shrink-0 text-2xs text-muted">{matchLabel}</span>
 								{:else}
 									{const tie = $derived(finalsTies.find((t) => t.id === entry.tieId))}
-									<span class="shrink-0 text-2xs text-zinc-400">
+									<span class="shrink-0 text-2xs text-muted">
 										{tie ? tieStatusLabel(tie.status) : ''}
 									</span>
 								{/if}

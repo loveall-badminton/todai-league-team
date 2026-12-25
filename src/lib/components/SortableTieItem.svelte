@@ -72,10 +72,10 @@
 						{/if}
 					</div>
 					<p class="truncate text-sm text-zinc-600">
-						{tie.teamAName ?? '未定'} <span class="text-zinc-400">vs</span>
+						{tie.teamAName ?? '未定'} <span class="text-muted">vs</span>
 						{tie.teamBName ?? '未定'}
 					</p>
-					<p class="text-xs text-zinc-400">
+					<p class="text-xs text-muted">
 						{phaseLabel(tie.phase)}
 						{#if tie.scheduledStartAt}· {tie.scheduledStartAt}{/if}
 						{#if tie.venue || tie.courtBlockCode}· {courtDisplayLabel(
@@ -129,7 +129,7 @@
 						<a
 							href={resolve('/ties/[tieId]', { tieId: tie.id })}
 							data-sveltekit-preload-data="tap"
-							class="text-xs text-zinc-400 hover:text-zinc-700 hover:underline"
+							class="text-xs text-muted hover:text-zinc-700 hover:underline"
 						>
 							詳細を開く <ArrowRight class="inline size-3" />
 						</a>

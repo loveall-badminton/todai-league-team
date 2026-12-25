@@ -18,7 +18,7 @@ export const dialogStyles = tv({
 			/** 入力欄が数個 */
 			md: { content: 'max-w-md' },
 			lg: { content: 'max-w-lg' },
-			/** 入力欄が多い(運営の PC の画面) */
+			/** 入力欄が多い(運営の PC 画面) */
 			xl: { content: 'max-w-2xl' }
 		}
 	},

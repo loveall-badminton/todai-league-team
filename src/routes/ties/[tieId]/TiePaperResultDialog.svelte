@@ -65,7 +65,7 @@
 	bind:open
 	{onOpenChange}
 	title={`${rubberLabel(row.code)} の結果を入力`}
-	description="紙のスコアシートの各ゲームのスコアを入力します。1点ごとの経過は残りません。スコアシートの審判名と署名を、勝者確認として扱います。入力後に運営承認で確定します。"
+	description="紙のスコアシートから各ゲームのスコアを入力します。1点ごとの経過は残りません。スコアシートの審判名と署名を勝者確認として扱います。入力後、運営が承認すると確定します。"
 >
 	{#snippet trigger(props)}
 		<AppButton {...props} type="button" variant="secondary" size="xs">紙の結果を入力</AppButton>

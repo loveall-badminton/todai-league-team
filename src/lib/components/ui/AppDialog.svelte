@@ -1,7 +1,7 @@
 <!--
 @component
 ダイアログの枠(bits-ui の Dialog)。タイトルは必須で、読み上げでダイアログの名前になる。
-見出しの行を作り込みたいときは header に置き、title は読み上げ用に残る(見た目には出ない)。
+見出しの行を作り込みたいときは header に渡す。その場合、title は見た目には出ず読み上げ用として残る。
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -22,18 +22,18 @@
 		children
 	}: {
 		open?: boolean;
-		/** 開いた・閉じたとき。開くときに入力欄を初期化するのに使う */
+		/** 開閉したときに呼ばれる。開くときに入力欄を初期化するのに使う */
 		onOpenChange?: (open: boolean) => void;
 		/** ダイアログの名前。読み上げに使われる */
 		title: string;
 		description?: string;
-		/** sm は確認だけ、md は入力欄が数個、xl は入力欄が多い運営の画面 */
+		/** sm は確認だけ、md は入力欄が数個、xl は入力欄が多い運営画面向け */
 		size?: DialogSize;
 		/** 右上の閉じるボタン。確認ダイアログのようにキャンセルボタンがあるなら false */
 		closeButton?: boolean;
-		/** 開くボタン。受け取った props をボタンに広げる。無ければ open で開く */
+		/** 開くボタン。受け取った props をボタンにそのまま渡す。無ければ open で開く */
 		trigger?: Snippet<[Record<string, unknown>]>;
-		/** 見出しの行を作り込むとき。title は読み上げ用に残る */
+		/** 見出しの行を作り込むときに使う。指定しても title は読み上げ用として残る */
 		header?: Snippet;
 		/** 下に右寄せで並べるボタン */
 		footer?: Snippet;

@@ -23,7 +23,7 @@
 		checked?: boolean;
 		disabled?: boolean;
 		label?: string;
-		/** danger は棄権など、選ぶと重いことが起きる項目 */
+		/** danger は棄権など、選ぶと影響が大きい項目 */
 		variant?: 'default' | 'danger';
 		labelClass?: string;
 		class?: string;

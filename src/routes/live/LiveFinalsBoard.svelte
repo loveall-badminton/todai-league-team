@@ -45,7 +45,7 @@
 					<div class="p-4">
 						<div class="flex items-center gap-1.5">
 							<p class="text-xs font-semibold text-muted">{tie.tieCode}</p>
-							<span class="text-zinc-200">·</span>
+							<span class="text-muted" aria-hidden="true">·</span>
 							<p class="text-xs text-muted">{phaseLabel(tie.phase)}</p>
 						</div>
 						<div class="mt-1.5 flex items-baseline justify-between gap-2">
