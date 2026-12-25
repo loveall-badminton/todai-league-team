@@ -8,12 +8,13 @@ const ADMIN = { accountId: 'testadmin', password: 'TestAdmin123', name: 'Test Ad
  * テスト用の管理者を用意して、ログインしたセッションを e2e/.auth/user.json に保存する。
  * e2e 用の D1 は起動のたびに空になるので、最初は初回管理者の作成画面から作る。
  */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-async function globalSetup(_config: FullConfig) {
+async function globalSetup(config: FullConfig) {
+	// playwright.config.ts の use.baseURL(pnpm preview と別のポート)
+	const baseURL = config.projects[0]?.use.baseURL;
 	mkdirSync('e2e/.auth', { recursive: true });
 
 	const browser = await chromium.launch({ headless: true });
-	const context = await browser.newContext({ baseURL: 'http://localhost:4173' });
+	const context = await browser.newContext({ baseURL });
 	const page = waitForHydrationOnLoad(await context.newPage());
 	page.on('pageerror', (err) => console.error(`[PAGE ERROR] ${err.message}`));
 	page.on('console', (msg) => {

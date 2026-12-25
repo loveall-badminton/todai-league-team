@@ -100,6 +100,21 @@ const BASE = new Date();
 function at(hoursFromNow: number): string {
 	return new Date(BASE.getTime() + hoursFromNow * 3600_000).toISOString();
 }
+
+const TOKYO_HHMM = new Intl.DateTimeFormat('ja-JP', {
+	timeZone: 'Asia/Tokyo',
+	hour: '2-digit',
+	minute: '2-digit',
+	hour12: false
+});
+
+/**
+ * 開始予定時刻と提出期限はアプリと同じ "08:30" の形(会場の時刻)で入れる。
+ * ISO の日時を入れると、画面が長い日時を出したり、期限の計算が日付をまたいだりする。
+ */
+function hhmmAt(hoursFromNow: number): string {
+	return TOKYO_HHMM.format(new Date(BASE.getTime() + hoursFromNow * 3600_000));
+}
 const NOW = at(0);
 
 // ── ゲームスコア生成 ─────────────────────────────────────────────────────────
@@ -467,8 +482,10 @@ function buildSql(): string {
 										? 'one_submitted'
 										: 'pending';
 
-			const scheduledAt = at(-6 + pi * 0.75);
-			const lineupDueAt = at(-6 + pi * 0.75 - 1 / 6);
+			const scheduledAt = hhmmAt(-6 + pi * 0.75);
+			// 実際の開始時刻はほかの時刻と同じく ISO の日時
+			const scheduledIso = at(-6 + pi * 0.75);
+			const lineupDueAt = hhmmAt(-6 + pi * 0.75 - 1 / 6);
 			const done = ['confirmed', 'finished', 'cutoff'].includes(tieState);
 			const revealed = done || tieState === 'playing';
 
@@ -500,7 +517,7 @@ function buildSql(): string {
 			}> = [];
 
 			if (done || tieState === 'playing') {
-				actualStartAt = scheduledAt;
+				actualStartAt = scheduledIso;
 			}
 
 			RUBBERS.forEach((rubber, ri) => {
@@ -684,10 +701,10 @@ function buildSql(): string {
 			}
 
 			const futureScheduledAt = ['both_submitted', 'one_submitted', 'pending'].includes(tieState)
-				? at(1 + (n - 10) * 0.75)
+				? hhmmAt(1 + (n - 10) * 0.75)
 				: scheduledAt;
 			const futureDueAt = ['both_submitted', 'one_submitted', 'pending'].includes(tieState)
-				? at(1 + (n - 10) * 0.75 - 1 / 6)
+				? hhmmAt(1 + (n - 10) * 0.75 - 1 / 6)
 				: lineupDueAt;
 
 			push(
