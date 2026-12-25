@@ -2,7 +2,7 @@
 //
 //   node scripts/local.mjs dev       vite dev(5173)。ソースの変更がすぐ反映される
 //   node scripts/local.mjs preview   本番と同じビルドを vite preview(4173)で動かす
-//   node scripts/local.mjs e2e       preview と同じだが、毎回空にした別の D1 で動かす(playwright が使う)
+//   node scripts/local.mjs e2e       preview と同じだが、毎回空にした別の D1 とポート 4177 で動かす(playwright が使う)
 //
 // アプリは Durable Object をリアルタイム用 Worker(workers/realtime、cf dev)に持たせているので、
 // 2 つのプロセスを立てる。アプリは手元の dev registry 経由でリアルタイム用 Worker を見つける。
@@ -24,6 +24,7 @@ const MODE = 'development';
 const LOCAL = {
 	state: '.cloudflare/state',
 	registry: '.cloudflare/registry',
+	appPort: 4173,
 	realtimePort: 4176,
 	inspectorPort: 9236
 };
@@ -34,6 +35,8 @@ const COMMANDS = {
 	e2e: {
 		state: '.cloudflare/e2e-state',
 		registry: '.cloudflare/e2e-registry',
+		// pnpm preview(4173)を動かしたままでも e2e が走るよう、別のポートにする
+		appPort: 4177,
 		realtimePort: 4175,
 		inspectorPort: 9235,
 		reset: true
@@ -75,6 +78,15 @@ if (command === 'dev') {
 function runOrExit(cmd, args, extra = {}) {
 	const result = spawnSync(cmd, args, { cwd: ROOT, env, stdio: 'inherit', ...extra });
 	if (result.status !== 0) process.exit(result.status ?? 1);
+}
+
+// Vite は同じプロジェクトの preview を 2 つ同時に動かせない。pnpm preview が動いていると、
+// e2e はビルドと D1 の準備のあとで失敗するので、始める前に理由を出して止める
+if (command === 'e2e' && (await isListening(LOCAL.appPort))) {
+	console.error(
+		`[local] ポート ${LOCAL.appPort} で pnpm preview が動いています。止めてから e2e を実行してください(Vite は preview を同時に 2 つ動かせません)`
+	);
+	process.exit(1);
 }
 
 if (options.reset) {
@@ -164,7 +176,26 @@ await waitForPort(options.realtimePort, 120_000);
 if (command === 'dev') {
 	start('pnpm', ['exec', 'vite', 'dev', '--mode', MODE, ...process.argv.slice(3)], ROOT);
 } else {
-	start('pnpm', ['exec', 'vite', 'preview', '--port', '4173', '--strictPort'], ROOT);
+	start(
+		'pnpm',
+		['exec', 'vite', 'preview', '--port', String(options.appPort), '--strictPort'],
+		ROOT
+	);
+}
+
+/**
+ * @param {number} port
+ * @returns {Promise<boolean>}
+ */
+function isListening(port) {
+	return new Promise((resolve) => {
+		const socket = connect({ host: '127.0.0.1', port });
+		socket.once('connect', () => {
+			socket.destroy();
+			resolve(true);
+		});
+		socket.once('error', () => resolve(false));
+	});
 }
 
 /**
@@ -174,15 +205,7 @@ if (command === 'dev') {
 async function waitForPort(port, timeoutMs) {
 	const deadline = Date.now() + timeoutMs;
 	while (Date.now() < deadline) {
-		const open = await new Promise((resolve) => {
-			const socket = connect({ host: '127.0.0.1', port });
-			socket.once('connect', () => {
-				socket.destroy();
-				resolve(true);
-			});
-			socket.once('error', () => resolve(false));
-		});
-		if (open) return;
+		if (await isListening(port)) return;
 		await new Promise((resolve) => setTimeout(resolve, 250));
 	}
 	console.error(`[local] The realtime Worker did not listen on port ${port} in time`);

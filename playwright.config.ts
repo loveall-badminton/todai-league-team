@@ -2,6 +2,9 @@
 
 import { defineConfig, devices } from '@playwright/test';
 
+// pnpm preview(4173)と別のポート。scripts/local.mjs の e2e と合わせる
+const E2E_BASE_URL = 'http://localhost:4177';
+
 export default defineConfig({
 	testDir: './e2e',
 	timeout: 30000,
@@ -13,7 +16,7 @@ export default defineConfig({
 	reporter: 'list',
 	globalSetup: './e2e/global-setup.ts',
 	use: {
-		baseURL: 'http://localhost:4173',
+		baseURL: E2E_BASE_URL,
 		trace: 'on-first-retry',
 		screenshot: 'only-on-failure'
 	},
@@ -45,7 +48,7 @@ export default defineConfig({
 	webServer: {
 		// ビルドして、空にした e2e 用の D1 でアプリとリアルタイム用 Worker を起動する(scripts/local.mjs)
 		command: 'node scripts/local.mjs e2e',
-		port: 4173,
+		url: `${E2E_BASE_URL}/auth/login`,
 		reuseExistingServer: !process.env.CI,
 		timeout: 300000
 	}
