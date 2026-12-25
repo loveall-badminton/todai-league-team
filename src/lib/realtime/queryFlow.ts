@@ -3,8 +3,16 @@ import type { RealtimeUpdate } from './updates';
 
 export type RealtimeApplyResult = 'applied' | 'refresh' | 'ignore';
 
+export interface RefreshOptions {
+	/**
+	 * 取りこぼしを取り返す取り直し。サーバー側のエッジキャッシュ(最長 ttlSeconds 古い)を
+	 * 通さずに読む。ふつうの取り直しはエッジで十分なので false
+	 */
+	fresh: boolean;
+}
+
 export interface RealtimeQueryFlowOptions<TTopic extends LiveTopic = LiveTopic> {
-	refresh: () => Promise<unknown> | unknown;
+	refresh: (options: RefreshOptions) => Promise<unknown> | unknown;
 	/**
 	 * 届いた更新を手元のデータに直接当てる。当てたら 'applied'、関係なければ 'ignore'、
 	 * 取り直しが要るなら 'refresh'。取り直しの合図(source: 'poll')では呼ばれない。
@@ -29,16 +37,21 @@ export function createRealtimeQueryFlow<TTopic extends LiveTopic = LiveTopic>(
 	const debounceMs = options.debounceMs ?? 200;
 	let refreshInFlight: Promise<void> | null = null;
 	let refreshAgain = false;
+	// 次の取り直しをエッジを通さずに行うか。重なった取り直しのどれかが fresh なら fresh にする
+	let nextFresh = false;
 	let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 	async function runRefreshes() {
 		do {
 			refreshAgain = false;
-			await options.refresh();
+			const fresh = nextFresh;
+			nextFresh = false;
+			await options.refresh({ fresh });
 		} while (refreshAgain);
 	}
 
-	function refreshOnce(): Promise<void> {
+	function refreshOnce(fresh = false): Promise<void> {
+		if (fresh) nextFresh = true;
 		if (refreshInFlight) {
 			refreshAgain = true;
 			return refreshInFlight;
@@ -57,7 +70,7 @@ export function createRealtimeQueryFlow<TTopic extends LiveTopic = LiveTopic>(
 	return async function handleRealtimeUpdate(update: RealtimeUpdate<TTopic>): Promise<void> {
 		if (update.source === 'poll') {
 			cancelDebounce();
-			await refreshOnce();
+			await refreshOnce(update.fresh ?? false);
 			return;
 		}
 		const result = options.applyUpdate?.(update);

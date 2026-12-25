@@ -15,6 +15,11 @@ export interface LiveEventLogOptions<TState, TEvent> {
 	 */
 	source: () => RefreshableSource<TState>;
 	/**
+	 * 取りこぼしを取り返すときの読み込み(load({ fresh: true })と、連番の飛びで読み込み直すとき)。
+	 * サーバー側のエッジキャッシュを通さずに読む。無ければ source を使う
+	 */
+	freshSource?: () => Promise<TState>;
+	/**
 	 * 状態にイベントを 1 つ足す。足した状態、すでに含まれていて不要なら null、
 	 * 連番が飛んでいてつなげられないなら 'gap' を返す。
 	 */
@@ -52,19 +57,25 @@ export class LiveEventLog<TState, TEvent> {
 		return this.#loading;
 	}
 
-	async load(): Promise<void> {
-		await this.#load(false);
+	/** fresh: 取りこぼしを取り返す読み込み。freshSource があればそちらで読む */
+	async load(options: { fresh?: boolean } = {}): Promise<void> {
+		await this.#load(false, options.fresh ?? false);
 	}
 
-	async #load(isRetry: boolean): Promise<void> {
+	async #read(fresh: boolean): Promise<TState | undefined> {
+		if (fresh && this.#options.freshSource) return this.#options.freshSource();
+		this.#source ??= this.#options.source();
+		await this.#source.refresh();
+		return this.#source.current;
+	}
+
+	async #load(isRetry: boolean, fresh: boolean): Promise<void> {
 		const seq = ++this.#loadSeq;
 		this.#pending ??= [];
 		this.#loading = true;
 		let data: TState | undefined;
 		try {
-			this.#source ??= this.#options.source();
-			await this.#source.refresh();
-			data = this.#source.current;
+			data = await this.#read(fresh);
 		} catch (error) {
 			if (seq === this.#loadSeq) {
 				this.#pending = null;
@@ -87,7 +98,8 @@ export class LiveEventLog<TState, TEvent> {
 			else if (next !== null) state = next;
 		}
 		this.#current = state;
-		if (hasGap && !isRetry) await this.#load(true);
+		// 飛びは読み込んだ値が古かったということなので、読み込み直しはエッジを通さない
+		if (hasGap && !isRetry) await this.#load(true, true);
 	}
 
 	/** イベントを足す。読み込み中は貯めておき、読み込み結果に足し直す */

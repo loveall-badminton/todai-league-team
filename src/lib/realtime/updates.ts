@@ -10,6 +10,11 @@ export interface RealtimeUpdate<TTopic extends LiveTopic = LiveTopic> {
 	topics: TTopic[];
 	data?: LiveUpdateData<TTopic>;
 	source: 'live' | 'poll';
+	/**
+	 * source: 'poll' のうち、取りこぼしを取り返すための取り直し(つながった直後など)。
+	 * サーバー側のエッジキャッシュは失効を知らないので、これは通さずに読む
+	 */
+	fresh?: boolean;
 	channel: string;
 	at?: string;
 }

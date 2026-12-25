@@ -16,7 +16,11 @@
 	import { getRealtimeConnectionManager } from '#lib/realtime/realtimeConnectionContext.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import { computePollDelay } from '#lib/realtime/polling.ts';
-	import { createRealtimeQueryFlow, type RealtimeApplyResult } from '#lib/realtime/queryFlow.ts';
+	import {
+		createRealtimeQueryFlow,
+		type RealtimeApplyResult,
+		type RefreshOptions
+	} from '#lib/realtime/queryFlow.ts';
 
 	interface Props {
 		/** 購読トピック。ここで指定した型がコールバックの update に伝播する */
@@ -24,8 +28,9 @@
 		/**
 		 * 標準フロー: refresh を渡すと queryFlow(差分適用 → だめなら
 		 * デバウンス付き refresh)をコンポーネント内部で構築する。
+		 * fresh のときは取りこぼしを取り返す取り直しなので、エッジキャッシュを通さずに読む。
 		 */
-		refresh?: () => unknown | Promise<unknown>;
+		refresh?: (options: RefreshOptions) => unknown | Promise<unknown>;
 		applyUpdate?: (update: RealtimeUpdate<TTopic>) => RealtimeApplyResult;
 		shouldRefresh?: (update: RealtimeUpdate<TTopic>) => boolean;
 		debounceMs?: number;
@@ -110,7 +115,7 @@
 					fallbackActive = false;
 					if (needsCatchUp) {
 						needsCatchUp = false;
-						void handleUpdate({ topics: [...topics], source: 'poll', channel });
+						void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
 					}
 				}
 			},
@@ -118,7 +123,7 @@
 				if (isResyncFailedMessage(message)) {
 					// 切断中に取りこぼした updated を DO のバッファから再送できなかった
 					// (欠落が確定した)ため、フル refresh で確実に復旧する。
-					void handleUpdate({ topics: [...topics], source: 'poll', channel });
+					void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
 					return;
 				}
 				if (!isLiveUpdatedMessage(message)) return;
@@ -150,7 +155,7 @@
 		const hiddenMs = hiddenAt === null ? 0 : Date.now() - hiddenAt;
 		hiddenAt = null;
 		if (!enabled || hiddenMs < CATCH_UP_AFTER_HIDDEN_MS) return;
-		void handleUpdate({ topics: [...topics], source: 'poll', channel });
+		void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
 	}
 
 	onMount(() => {

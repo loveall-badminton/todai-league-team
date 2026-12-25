@@ -9,7 +9,13 @@
 	import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
 	import { LiveCollection, LiveEventLog } from '#lib/live/index.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
-	import { getTieDetail, getTieProgression } from './tie-detail.remote';
+	import type { RefreshOptions } from '#lib/realtime/queryFlow.ts';
+	import {
+		getFreshTieDetail,
+		getFreshTieProgression,
+		getTieDetail,
+		getTieProgression
+	} from './tie-detail.remote';
 	import {
 		applyRealtimeProgressionEvent,
 		type ProgressionRealtimeState
@@ -35,6 +41,7 @@
 		{ matchId: string; event: LiveScoreEvent | undefined }
 	>({
 		source: () => getTieProgression(tieId),
+		freshSource: () => getFreshTieProgression(tieId),
 		apply: (state, { matchId, event }) => {
 			const next = applyRealtimeProgressionEvent(matchId, event, state);
 			return next === 'refresh' ? 'gap' : next;
@@ -42,19 +49,20 @@
 	});
 	let expandedRubberId: string | null = $state(null);
 
-	function loadProgression() {
+	function loadProgression(fresh = false) {
 		// 読み込めなくてもグラフが空のままになるだけなので、握りつぶす
-		progression.load().catch(() => {});
+		progression.load({ fresh }).catch(() => {});
 	}
 
-	async function refreshTieDetail() {
-		await tieDetailQuery.refresh();
+	async function refreshTieDetail(fresh: boolean) {
+		if (fresh) tieDetailQuery.set(await getFreshTieDetail(tieId));
+		else await tieDetailQuery.refresh();
 		rubberRows.prune();
 	}
 
-	function refreshAll() {
-		void refreshTieDetail();
-		if (expandedRubberId !== null) loadProgression();
+	function refreshAll({ fresh }: RefreshOptions = { fresh: false }) {
+		void refreshTieDetail(fresh);
+		if (expandedRubberId !== null) loadProgression(fresh);
 	}
 
 	// 試合が終わったら、チームの勝敗などサーバーで決まる値を少しあとで取り直す
@@ -82,8 +90,9 @@
 		}
 		if (progression.push({ matchId: state.matchId, event }) === 'gap') {
 			// 開いていなければ持っておく意味がない。次に開いたときに読み込み直す
+			// 飛びは持っている値が古かったということなので、エッジを通さずに読み直す
 			if (expandedRubberId === null) progression.reset();
-			else loadProgression();
+			else loadProgression(true);
 		}
 		if (isConfirmableMatchStatus(state.status)) scheduleReconcile();
 		return 'applied';
@@ -122,6 +131,6 @@
 		{rubbers}
 		progressionQuery={progression}
 		bind:expandedRubberId
-		onExpand={loadProgression}
+		onExpand={() => loadProgression()}
 	/>
 {/if}

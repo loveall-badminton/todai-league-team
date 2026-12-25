@@ -134,4 +134,43 @@ describe('LiveEventLog', () => {
 		expect(log.current).toBeNull();
 		expect(log.push(2)).toBe('ignore');
 	});
+
+	test('a fresh load reads freshSource; a plain load reads the source', async () => {
+		const source = controlledSource([[1]]);
+		const freshSource = vi.fn(async () => [1, 2]);
+		const log = new LiveEventLog<Log, number>({
+			source: () => source,
+			freshSource,
+			apply: applySeq
+		});
+
+		await log.load({ fresh: true });
+		expect(log.current).toEqual([1, 2]);
+		expect(source.refresh).not.toHaveBeenCalled();
+
+		const plain = log.load();
+		await source.resolveNext();
+		await plain;
+		expect(log.current).toEqual([1]);
+		expect(freshSource).toHaveBeenCalledTimes(1);
+	});
+
+	test('a gap found while loading is retried with freshSource', async () => {
+		// エッジの古い値 [1] を読んでいる間に 3 が届き、2 が抜ける
+		const source = controlledSource([[1]]);
+		const freshSource = vi.fn(async () => [1, 2, 3]);
+		const log = new LiveEventLog<Log, number>({
+			source: () => source,
+			freshSource,
+			apply: applySeq
+		});
+
+		const loading = log.load();
+		log.push(3);
+		await source.resolveNext();
+		await loading;
+
+		expect(freshSource).toHaveBeenCalledTimes(1);
+		expect(log.current).toEqual([1, 2, 3]);
+	});
 });
