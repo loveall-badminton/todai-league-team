@@ -91,9 +91,9 @@ export function statusDotClass(status: string | null | undefined): string {
 	return DOT[statusTone(status)];
 }
 
-/** リーグの見分け。A は info、B は league(紫。リーグのほかには使わない) */
-export function groupBadgeTone(groupCode: string | null): 'info' | 'league' | 'neutral' {
-	if (groupCode === 'A') return 'info';
-	if (groupCode === 'B') return 'league';
+/** リーグの見分け。コートの A 側・B 側と同じ色(A と B の見分けは一組の色だけにする) */
+export function groupBadgeTone(groupCode: string | null): 'courtA' | 'courtB' | 'neutral' {
+	if (groupCode === 'A') return 'courtA';
+	if (groupCode === 'B') return 'courtB';
 	return 'neutral';
 }

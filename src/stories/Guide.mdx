@@ -11,8 +11,8 @@ import { Meta } from '@storybook/addon-docs/blocks';
 ## 見る順番
 
 - **Foundations** — 色・文字の大きさ・角の丸み。色は役割の名前(success / warning / danger / info /
-  court-a / court-b / league)で指定し、amber や emerald のような色の名前は使いません。紫(league)は
-  リーグの見分けだけに使います。
+  court-a / court-b)で指定し、amber や emerald のような色の名前は使いません。A と B の見分け
+  (コートの左右、Aリーグ・Bリーグ)は court-a / court-b の一組だけを使います。
 - **UI** — どの画面でも使う部品(`src/lib/components/ui/`)。
 - **Domain** — 大会の言葉を知っている部品(`src/lib/components/`)。
 - **Screens** — 画面の一部を、仮のデータで並べたもの。
@@ -25,7 +25,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 - **ボタン** — `AppButton`。`variant` で役割を選ぶ。取り返しのつかない操作は `danger` / `dangerLink`。
 - **実行前に確認する操作** — `ConfirmDialog`。失敗したら理由をトーストで出す。
 - **対戦・種目・試合・オーダーの状態** — `StatusBadge`。色は `statusTone` が決める。画面ごとに色を決めない。
-- **状態ではない区別** — `Badge` の `tone`。リーグは `GroupBadge`(紫は Bリーグだけ)、コートの左右は `courtA` / `courtB`。
+- **状態ではない区別** — `Badge` の `tone`。リーグは `GroupBadge`、コートの左右は `courtA` / `courtB`(リーグも同じ色)。
 - **画面に残しておく説明・注意** — `Notice`。一回きりの結果(保存した、失敗した)はトースト。
 - **押すと別の画面に移るカード型の行** — `LinkCard`。
 - **まとまりの枠** — `Card`。何もないときは `EmptyState`。
