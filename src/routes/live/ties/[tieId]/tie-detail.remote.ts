@@ -1,4 +1,4 @@
-import { query } from '$app/server';
+import { command, query } from '$app/server';
 import * as v from 'valibot';
 import { createLayeredJsonCache } from '#lib/server/layeredCache.ts';
 import {
@@ -40,16 +40,30 @@ const settledTieTtl = (data: { tie: { status: string } } | null) =>
 
 // スコア更新は試合単位で届くため、この tie の試合のスコアが変わったときだけ失効させる
 // (以前は他の対抗戦の1点でも全部失効していた)。ルバーの試合が未確定なら全体依存のまま。
-export const getTieDetail = query(v.string(), async (tieId) => {
+function loadTieDetail(tieId: string, fresh: boolean) {
 	return tieDetailCache.remember({ parts: [tieId] }, () => getTiePageData(tieId), {
 		ttlSecondsFor: settledTieTtl,
-		scopesFor: (data) => (data ? matchScopesForRubbers(data.rubbers) : null)
+		scopesFor: (data) => (data ? matchScopesForRubbers(data.rubbers) : null),
+		fresh
 	});
-});
+}
 
-export const getTieProgression = query(v.string(), async (tieId) => {
-	return progressionCache.rememberScoped({ parts: [tieId] }, async () => {
-		const { progression, rubbers } = await getScoreProgressionWithRubbersForTie(tieId);
-		return { value: progression, scopes: matchScopesForRubbers(rubbers) };
-	});
-});
+function loadTieProgression(tieId: string, fresh: boolean) {
+	return progressionCache.rememberScoped(
+		{ parts: [tieId] },
+		async () => {
+			const { progression, rubbers } = await getScoreProgressionWithRubbersForTie(tieId);
+			return { value: progression, scopes: matchScopesForRubbers(rubbers) };
+		},
+		{ fresh }
+	);
+}
+
+export const getTieDetail = query(v.string(), (tieId) => loadTieDetail(tieId, false));
+export const getTieProgression = query(v.string(), (tieId) => loadTieProgression(tieId, false));
+
+// 取りこぼしを取り返す取り直し。エッジキャッシュを通さない(live.remote.ts の getFreshSchedulePageData と同じ)
+export const getFreshTieDetail = command(v.string(), (tieId) => loadTieDetail(tieId, true));
+export const getFreshTieProgression = command(v.string(), (tieId) =>
+	loadTieProgression(tieId, true)
+);

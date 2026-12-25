@@ -11,6 +11,9 @@ vi.mock('$app/server', () => ({
 	getRequestEvent: mockGetRequestEvent
 }));
 
+// エッジ層(Cache API)は開発中は使わないので、本番と同じく dev を false にする
+vi.mock('$app/env', () => ({ dev: false }));
+
 vi.mock('cloudflare:workers', () => ({
 	env: mockEnv,
 	waitUntil: (promise: Promise<unknown>) => mockWaitUntil.current(promise)
@@ -55,6 +58,36 @@ function setupEvent(params: { doResponse?: Response | null; fetchSpy?: ReturnTyp
 describe('createLayeredJsonCache', () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+	});
+
+	test('fresh skips the edge layer, reads the DO and rewrites the edge entry', async () => {
+		const { fetchSpy, waitUntil } = setupEvent({
+			doResponse: Response.json({ ok: true, data: { value: 2 }, version: 5 })
+		});
+		// エッジには失効前の古い値が残っている
+		const written: unknown[] = [];
+		const edgeCache = {
+			match: vi.fn(async () => Response.json({ value: 1 })),
+			put: vi.fn(async (_key: Request, response: Response) => {
+				written.push(await response.json());
+			})
+		};
+		vi.stubGlobal('caches', { default: edgeCache });
+		mockWaitUntil.current = waitUntil as (promise: Promise<unknown>) => void;
+		const cache = createCache();
+		const compute = vi.fn(async () => ({ value: 0 }));
+
+		expect(await cache.remember({ parts: ['a'] }, compute)).toEqual({ value: 1 });
+		expect(fetchSpy).not.toHaveBeenCalled();
+
+		expect(await cache.remember({ parts: ['a'] }, compute, { fresh: true })).toEqual({ value: 2 });
+		expect(fetchSpy).toHaveBeenCalledTimes(1);
+		expect(edgeCache.match).toHaveBeenCalledTimes(1);
+		expect(edgeCache.put).toHaveBeenCalledTimes(1);
+		// エッジへの書き込みは waitUntil に渡されるので、終わるのを待つ
+		await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
+		expect(written).toEqual([{ value: 2 }]);
+		expect(compute).not.toHaveBeenCalled();
 	});
 
 	test('returns DO-cached value without recomputing', async () => {

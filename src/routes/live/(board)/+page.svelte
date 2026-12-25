@@ -2,7 +2,7 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import LiveSchedule from '../LiveSchedule.svelte';
-	import { getSchedulePageData } from './live.remote';
+	import { getFreshSchedulePageData, getSchedulePageData } from './live.remote';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
 	import Card from '#lib/components/ui/Card.svelte';
@@ -10,6 +10,7 @@
 	import { ArrowRight } from '@lucide/svelte';
 	import { LiveCollection } from '#lib/live/index.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
+	import type { RefreshOptions } from '#lib/realtime/queryFlow.ts';
 	import { cn } from '#lib/utils/cn.ts';
 
 	const scheduleQuery = getSchedulePageData();
@@ -26,8 +27,9 @@
 	let playingTies = $derived(scheduleRows.filter((t) => t.status === 'playing'));
 	let playingCount = $derived(playingTies.length);
 
-	async function refreshSchedule() {
-		await scheduleQuery.refresh();
+	async function refreshSchedule({ fresh }: RefreshOptions) {
+		if (fresh) scheduleQuery.set(await getFreshSchedulePageData());
+		else await scheduleQuery.refresh();
 		scheduleTies.prune();
 	}
 

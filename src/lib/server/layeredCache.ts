@@ -23,6 +23,10 @@ import {
  * エッジ層のミスは PoP ごとに独立して起きるが、DO 層が吸収するため
  * D1 への再計算は「失効イベント後の最初の1リクエスト」だけになる。
  * エッジ層の staleness は従来どおり ttlSeconds が上限。
+ *
+ * エッジ層は失効イベントを受け取らない。取りこぼしを取り返す読み込み(WebSocket に
+ * つながった直後など)でエッジの古い値を返すと、次の更新まで古いままになるので、
+ * そういう読み込みは fresh: true でエッジ層を飛ばし、DO 層(即時失効)から読む。
  */
 
 const DO_ENTRY_URL = 'https://live-board.internal/cache/entry';
@@ -141,7 +145,11 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 		}
 	}
 
-	type RememberOptions = { ttlSecondsFor?: TtlSecondsFor<Output> };
+	type RememberOptions = {
+		ttlSecondsFor?: TtlSecondsFor<Output>;
+		/** エッジ層を読まずに DO 層 → compute で読む。読んだ値でエッジ層も書き直す */
+		fresh?: boolean;
+	};
 
 	/**
 	 * compute が値と一緒に依存対象(scopes)も返す版。値の中身だけでは依存する試合を
@@ -152,8 +160,10 @@ export function createLayeredJsonCache<TSchema extends Schema>(
 		compute: () => Promise<{ value: Output; scopes: CacheScopes }>,
 		rememberOptions?: RememberOptions
 	): Promise<Output> {
-		const cached = await edge.get(input);
-		if (cached.ok && cached.hit) return cached.value;
+		if (!rememberOptions?.fresh) {
+			const cached = await edge.get(input);
+			if (cached.ok && cached.hit) return cached.value;
+		}
 
 		const ttlFor = (value: Output) => rememberOptions?.ttlSecondsFor?.(value);
 

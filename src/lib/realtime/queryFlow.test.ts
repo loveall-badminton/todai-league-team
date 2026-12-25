@@ -79,6 +79,40 @@ describe('createRealtimeQueryFlow', () => {
 		expect(shouldRefresh).not.toHaveBeenCalled();
 	});
 
+	test('a catch-up poll asks for a fresh read; other refreshes do not', async () => {
+		const refresh = vi.fn(async () => undefined);
+		const handle = createRealtimeQueryFlow({
+			refresh,
+			applyUpdate: () => 'refresh',
+			debounceMs: 0
+		});
+
+		await handle(update({ source: 'poll', fresh: true }));
+		await handle(update({ source: 'poll' }));
+		await handle(update());
+
+		expect(refresh.mock.calls).toEqual([[{ fresh: true }], [{ fresh: false }], [{ fresh: false }]]);
+	});
+
+	test('a catch-up that arrives during a refresh makes the follow-up refresh fresh', async () => {
+		const refresh = vi.fn(
+			() =>
+				new Promise<void>((resolve) => {
+					setTimeout(resolve, 10);
+				})
+		);
+		const handle = createRealtimeQueryFlow({
+			refresh,
+			applyUpdate: () => 'refresh',
+			debounceMs: 0
+		});
+
+		// ふつうの取り直しの最中に取りこぼしの合図が来たら、そのあとの1回はエッジを通さない
+		await Promise.all([handle(update()), handle(update({ source: 'poll', fresh: true }))]);
+
+		expect(refresh.mock.calls).toEqual([[{ fresh: false }], [{ fresh: true }]]);
+	});
+
 	test('a failed refresh rejects and does not block the next one', async () => {
 		const refresh = vi
 			.fn<() => Promise<void>>()

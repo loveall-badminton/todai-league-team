@@ -2,10 +2,16 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import LiveStandings from '../../LiveStandings.svelte';
-	import { getStandingsPageData } from './standings.remote';
+	import type { RefreshOptions } from '#lib/realtime/queryFlow.ts';
+	import { getFreshStandingsPageData, getStandingsPageData } from './standings.remote';
 
 	const standingsQuery = getStandingsPageData();
 	let standings = $derived({ current: standingsQuery.current ?? null });
+
+	async function refreshStandings({ fresh }: RefreshOptions) {
+		if (fresh) standingsQuery.set(await getFreshStandingsPageData());
+		else await standingsQuery.refresh();
+	}
 </script>
 
 <svelte:head>
@@ -15,7 +21,7 @@
 {#snippet headerActions()}
 	<RealtimeSync
 		topics={['standings']}
-		refresh={() => standingsQuery.refresh()}
+		refresh={refreshStandings}
 		shouldRefresh={(update) => update.topics.includes('standings')}
 		pollInterval={30000}
 	/>
