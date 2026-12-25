@@ -92,7 +92,7 @@
 			<span class="ml-1.5 text-sm font-normal text-muted">{players.length}名</span>
 		</h2>
 		{#if players.length > 0}
-			<CopyButton text={players.map((p) => p.name).join('\n')} />
+			<CopyButton text={players.map((p) => p.name).join('\n')} label="選手名をコピー" />
 		{/if}
 	{/snippet}
 

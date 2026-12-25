@@ -24,7 +24,8 @@ const RULES = [
 	},
 	{
 		name: '決まりにない角の丸み(rounded-container / element / control / full を使う)',
-		pattern: /(?<![\w-])rounded(?:-[trblse]{1,2})?-(?:xs|sm|md|lg|xl|2xl|3xl)(?![\w-])/g
+		pattern:
+			/(?<![\w-])rounded(?:-[trblse]{1,2})?(?:-(?:xs|sm|md|lg|xl|2xl|3xl|none|\[[^\]]+\]))?(?![\w-])/g
 	}
 ] as const;
 
@@ -53,20 +54,22 @@ describe('design rules', () => {
 		const sample = [
 			'<div class="bg-amber-100 hover:text-emerald-700/80">',
 			'<p class="text-[10px]">',
-			'<span class="rounded-lg sm:rounded-t-xl">'
+			'<span class="rounded-lg sm:rounded-t-xl">',
+			'<i class="rounded border">'
 		].join('\n');
 		expect(findViolations(sample).map((v) => v.match)).toEqual([
 			'bg-amber-100',
 			'text-emerald-700',
 			'text-[10px]',
 			'rounded-lg',
-			'rounded-t-xl'
+			'rounded-t-xl',
+			'rounded'
 		]);
 	});
 
 	test('allows the theme tokens and the neutral ramp', () => {
 		const sample =
-			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded';
+			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded-t-container';
 		expect(findViolations(sample)).toEqual([]);
 	});
 

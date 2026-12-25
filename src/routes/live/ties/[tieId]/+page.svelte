@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -121,9 +122,9 @@
 <PageHeader title="試合詳細" actions={headerActions} />
 
 {#if tieDetailData == null}
-	<div class="space-y-4">
-		<div class="h-28 animate-pulse rounded-container bg-zinc-200"></div>
-		<div class="h-48 animate-pulse rounded-container bg-zinc-200"></div>
+	<div class="space-y-4" role="status" aria-label="読み込み中">
+		<Skeleton shape="block" class="h-28 rounded-container" />
+		<Skeleton shape="block" class="h-48 rounded-container" />
 	</div>
 {:else}
 	<LiveTieDetail

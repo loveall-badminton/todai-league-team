@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { slide } from 'svelte/transition';
 	import type { TiePageData } from '#lib/server/services/liveBoardService.ts';
 	import type { ProgressionRealtimeState } from '../../progressionRealtime';
@@ -232,7 +233,7 @@
 					/>
 				{/if}
 				{#if !hasProgression}
-					<div class="h-32 animate-pulse rounded-control bg-zinc-100"></div>
+					<Skeleton shape="block" class="h-32" />
 				{:else if chartPoints.length > 0}
 					<svelte:boundary>
 						{const ScoreProgressChart = $derived((await getChartModule()).default)}
@@ -242,7 +243,7 @@
 							nameB={tie.teamBName ?? 'B'}
 						/>
 						{#snippet pending()}
-							<div class="h-32 animate-pulse rounded-control bg-zinc-100"></div>
+							<Skeleton shape="block" class="h-32" />
 						{/snippet}
 					</svelte:boundary>
 				{:else}

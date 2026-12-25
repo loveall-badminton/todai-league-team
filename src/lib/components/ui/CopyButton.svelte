@@ -1,13 +1,23 @@
 <!--
 @component
-文字列をクリップボードにコピーするボタン。
+文字列をクリップボードにコピーするボタン。コピーできたかどうかを、印と読み上げとトースト(失敗時)で伝える。
 -->
 <script lang="ts">
 	import { cn } from '#lib/utils/cn.ts';
 	import { Check, Clipboard } from '@lucide/svelte';
 	import { onDestroy } from 'svelte';
+	import { toast } from 'svelte-sonner';
 
-	let { text, class: className = '' }: { text: string; class?: string } = $props();
+	let {
+		text,
+		label = 'クリップボードにコピー',
+		class: className = ''
+	}: {
+		text: string;
+		/** 何をコピーするか(読み上げとツールチップ)。例: 「選手名をコピー」 */
+		label?: string;
+		class?: string;
+	} = $props();
 
 	let copied = $state(false);
 	let timer: ReturnType<typeof setTimeout> | null = null;
@@ -22,7 +32,8 @@
 				timer = null;
 			}, 1500);
 		} catch {
-			// Permission denied or non-HTTPS — ignore silently
+			// 権限がない、または HTTPS でない
+			toast.error('コピーできませんでした。手で選んでコピーしてください');
 		}
 	}
 
@@ -34,9 +45,10 @@
 <button
 	type="button"
 	onclick={copy}
-	title="クリップボードにコピー"
+	title={label}
+	aria-label={label}
 	class={cn(
-		'inline-flex items-center justify-center rounded-control p-1.5 text-muted transition-colors hover:bg-zinc-100 hover:text-muted-emphasis',
+		'inline-flex size-9 items-center justify-center rounded-control text-muted transition-colors hover:bg-zinc-100 hover:text-muted-emphasis',
 		copied && 'text-success',
 		className
 	)}
@@ -47,3 +59,4 @@
 		<Clipboard class="size-4" />
 	{/if}
 </button>
+<span class="sr-only" aria-live="polite">{copied ? 'コピーしました' : ''}</span>

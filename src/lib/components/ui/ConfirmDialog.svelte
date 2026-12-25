@@ -3,8 +3,8 @@
 実行する前に確認する操作。ボタンを押すとダイアログが開き、確認すると onConfirm を呼ぶ。
 -->
 <script lang="ts">
-	import { Dialog } from 'bits-ui';
 	import AppButton from './AppButton.svelte';
+	import AppDialog from './AppDialog.svelte';
 	import { toast } from 'svelte-sonner';
 	import { cn } from '#lib/utils/cn.ts';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
@@ -87,35 +87,20 @@
 	);
 </script>
 
-<Dialog.Root bind:open>
-	<Dialog.Trigger class={triggerStyles} {disabled}>
-		{triggerLabel}
-	</Dialog.Trigger>
-	<Dialog.Portal>
-		<Dialog.Overlay class="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" />
-		<Dialog.Content
-			class="fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-full max-w-sm -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-container bg-white p-6 shadow-xl outline-none"
+<AppDialog bind:open {title} {description} size="sm" closeButton={false}>
+	{#snippet trigger(props)}
+		<button {...props} type="button" class={triggerStyles} {disabled}>{triggerLabel}</button>
+	{/snippet}
+	{@render children?.()}
+	{#snippet footer()}
+		<AppButton type="button" variant="secondary" onclick={() => (open = false)}
+			>キャンセル</AppButton
 		>
-			<Dialog.Title class="text-base font-semibold text-default">{title}</Dialog.Title>
-			{#if description}
-				<Dialog.Description class="mt-2 text-sm text-muted-foreground"
-					>{description}</Dialog.Description
-				>
-			{/if}
-			{@render children?.()}
-			<div class="mt-6 flex justify-end gap-2">
-				<Dialog.Close>
-					{#snippet child({ props })}
-						<AppButton {...props} type="button" variant="secondary">キャンセル</AppButton>
-					{/snippet}
-				</Dialog.Close>
-				<AppButton type="button" onclick={confirm} variant={confirmVariant} class={confirmClass}>
-					{confirmLabel}
-				</AppButton>
-			</div>
-		</Dialog.Content>
-	</Dialog.Portal>
-</Dialog.Root>
+		<AppButton type="button" onclick={confirm} variant={confirmVariant} class={confirmClass}>
+			{confirmLabel}
+		</AppButton>
+	{/snippet}
+</AppDialog>
 
 {#if formObj}
 	<form {@attach attachForm} {...formObj} class="hidden">

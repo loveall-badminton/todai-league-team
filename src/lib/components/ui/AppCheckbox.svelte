@@ -54,7 +54,7 @@
 >
 	<div
 		class={cn(
-			'flex size-4 shrink-0 items-center justify-center rounded border',
+			'flex size-4 shrink-0 items-center justify-center rounded-control border',
 			checked ? variantStyles[variant].checkedBox : variantStyles[variant].uncheckedBox,
 			disabled && 'opacity-50'
 		)}
