@@ -185,13 +185,9 @@
 			<span class="w-12 shrink-0 font-medium text-muted-foreground sm:w-24">
 				<span class="sm:hidden">{rubberShortLabel(rubber.code)}</span>
 				<span class="hidden sm:inline">{rubberLabel(rubber.code)}</span>
-				<!-- 進行中は背景の色だけでなく、文字でも示す -->
+				<!-- 進行中は背景の色で示す。読み上げでは文字で伝える -->
 				{#if isPlaying}
-					<span class="mt-0.5 flex items-center gap-1 text-2xs font-semibold text-success">
-						<span class="size-1.5 animate-pulse rounded-full bg-success-solid" aria-hidden="true"
-						></span>
-						{rubberStatusLabel(rubber.status)}
-					</span>
+					<span class="sr-only">{rubberStatusLabel(rubber.status)}</span>
 				{/if}
 			</span>
 			<div class="min-w-0 flex-1">
