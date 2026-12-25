@@ -40,7 +40,6 @@
 				class="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-default"
 				onclick={() => (showPassword = !showPassword)}
 				aria-label={showPassword ? 'パスワードを隠す' : 'パスワードを表示'}
-				tabindex="-1"
 			>
 				{#if showPassword}
 					<EyeOff class="size-4" />

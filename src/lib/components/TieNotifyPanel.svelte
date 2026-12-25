@@ -99,7 +99,7 @@
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
 				<p class="text-xs font-medium text-zinc-600">オーダー提出催促</p>
-				<CopyButton text={reminderText} />
+				<CopyButton text={reminderText} label="催促文をコピー" />
 			</div>
 			<AppTextarea bind:value={reminderText} rows={5} class="text-xs" />
 		</div>
@@ -107,7 +107,7 @@
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
 				<p class="text-xs font-medium text-zinc-600">コール</p>
-				<CopyButton text={callText} />
+				<CopyButton text={callText} label="コール文をコピー" />
 			</div>
 			<AppTextarea bind:value={callText} rows={4} class="text-xs" />
 		</div>
@@ -115,7 +115,7 @@
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
 				<p class="text-xs font-medium text-zinc-600">試合結果</p>
-				<CopyButton text={resultText} />
+				<CopyButton text={resultText} label="結果文をコピー" />
 			</div>
 			<AppTextarea bind:value={resultText} rows={7} class="text-xs" />
 		</div>

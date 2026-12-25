@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import GroupStandingsTable from '#lib/components/GroupStandingsTable.svelte';
 	import type { StandingsData } from '#lib/server/services/livePageService.ts';
@@ -70,22 +71,20 @@
 </script>
 
 {#if query.current == null}
-	<section class="space-y-3">
-		<div class="h-3 w-16 animate-pulse rounded-full bg-zinc-200"></div>
+	<section class="space-y-3" role="status" aria-label="読み込み中">
+		<Skeleton class="h-3 w-16" />
 		<div class="grid gap-4 xl:grid-cols-2">
 			{#each [0, 1] as i (i)}
-				<div
-					class="animate-pulse overflow-hidden rounded-container border border-border-subtle bg-white"
-				>
+				<div class="overflow-hidden rounded-container border border-border-subtle bg-white">
 					<div class="border-b border-border-subtle px-4 py-3">
-						<div class="h-4 w-16 rounded-full bg-zinc-200"></div>
+						<Skeleton class="h-4 w-16" />
 					</div>
 					<div class="space-y-3 px-4 py-3">
 						{#each [0, 1, 2, 3, 4] as j (j)}
 							<div class="flex gap-3">
-								<div class="h-3 w-4 rounded-full bg-zinc-100"></div>
-								<div class="h-3 rounded-full bg-zinc-100" style="width: {40 + j * 10}%"></div>
-								<div class="ml-auto h-3 w-16 rounded-full bg-zinc-100"></div>
+								<Skeleton class="h-3 w-4" />
+								<Skeleton class="h-3" style="width: {40 + j * 10}%" />
+								<Skeleton class="ml-auto h-3 w-16" />
 							</div>
 						{/each}
 					</div>

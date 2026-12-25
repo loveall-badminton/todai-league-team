@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import Card from '#lib/components/ui/Card.svelte';
 	import type { ScheduleData } from '#lib/server/services/livePageService.ts';
@@ -20,19 +21,17 @@
 </script>
 
 {#if query.current == null}
-	<section class="space-y-3">
-		<div class="h-3 w-28 animate-pulse rounded-full bg-zinc-200"></div>
+	<section class="space-y-3" role="status" aria-label="読み込み中">
+		<Skeleton class="h-3 w-28" />
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each [0, 1, 2] as i (i)}
-				<div
-					class="animate-pulse space-y-2 rounded-container border border-border-subtle bg-white p-4"
-				>
-					<div class="h-2.5 w-16 rounded-full bg-zinc-200"></div>
+				<div class="space-y-2 rounded-container border border-border-subtle bg-white p-4">
+					<Skeleton class="h-2.5 w-16" />
 					<div class="flex items-baseline justify-between gap-2">
-						<div class="h-4 w-32 rounded-full bg-zinc-200"></div>
-						<div class="h-6 w-10 rounded-control bg-zinc-200"></div>
+						<Skeleton class="h-4 w-32" />
+						<Skeleton shape="block" class="h-6 w-10" />
 					</div>
-					<div class="h-2.5 w-12 rounded-full bg-zinc-200"></div>
+					<Skeleton class="h-2.5 w-12" />
 				</div>
 			{/each}
 		</div>

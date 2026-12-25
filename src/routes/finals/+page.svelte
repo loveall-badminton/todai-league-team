@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import AppTabs from '#lib/components/ui/AppTabs.svelte';
@@ -208,15 +209,15 @@
 {/if}
 
 {#if finalsData.current === null}
-	<div class="space-y-1.5">
+	<div class="space-y-1.5" role="status" aria-label="読み込み中">
 		{#each [0, 1, 2, 3, 4] as i (i)}
-			<div class="animate-pulse space-y-2 rounded-element border border-border-subtle bg-white p-4">
-				<div class="h-2.5 w-24 rounded-full bg-zinc-200"></div>
+			<div class="space-y-2 rounded-element border border-border-subtle bg-white p-4">
+				<Skeleton class="h-2.5 w-24" />
 				<div class="flex items-center justify-between gap-2">
-					<div class="h-4 w-36 rounded-full bg-zinc-200"></div>
-					<div class="h-6 w-10 rounded-control bg-zinc-200"></div>
+					<Skeleton class="h-4 w-36" />
+					<Skeleton shape="block" class="h-6 w-10" />
 				</div>
-				<div class="h-2.5 w-16 rounded-full bg-zinc-200"></div>
+				<Skeleton class="h-2.5 w-16" />
 			</div>
 		{/each}
 	</div>
