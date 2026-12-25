@@ -40,7 +40,7 @@ pnpm backup:deploy    # deploy backup worker
 
 The cf CLI does not read `.env`. With several Cloudflare accounts, run cf through `node scripts/cf.mjs …`, which takes `CLOUDFLARE_ACCOUNT_ID` from `.env` (the deploy and seed scripts do this themselves).
 
-**Pre-commit** (lefthook) runs prettier/eslint on staged files plus svelte-check and unit tests in parallel. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, build, check, unit tests, and the backup worker typecheck. A second job runs the chromium e2e suite, with a throwaway `BETTER_AUTH_SECRET` in `.dev.vars`; on failure it uploads `test-results/` (traces).
+**Pre-commit** (lefthook) runs prettier/eslint on staged files, svelte-check, and the unit tests related to the staged files (`vitest related`), in parallel; the full suite runs in CI. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, build, check, unit tests, and the backup worker typecheck. A second job runs the chromium e2e suite, with a throwaway `BETTER_AUTH_SECRET` in `.dev.vars`; on failure it uploads `test-results/` (traces).
 
 ## Architecture
 
@@ -167,7 +167,7 @@ Run a single test file: `pnpm test:unit -- path/to/file.test.ts`
 
 Run tests related to changed source files: `pnpm test:related src/lib/realtime/updates.ts`. This uses Vitest's `related` mode to discover tests that import the given source file(s). It is intended only as a fast local feedback shortcut; it is not a substitute for `pnpm test` or CI.
 
-E2E tests run with `workers: 1` and `fullyParallel: false` in `playwright.config.ts` because they share a persisted local D1 database and global authentication state. The web server is `node scripts/local.mjs e2e`, which wipes `.cloudflare/e2e-state` and uses its own dev registry, so it does not collide with a running `pnpm dev`.
+E2E spec files run in parallel (4 workers locally, 2 in CI; the tests inside one file run in order), each creating its own teams and ties. Specs that change or depend on tournament-wide state (settings, groups, finals, the tournament simulation) are listed in `SHARED_STATE_SPECS` in `playwright.config.ts` and run afterwards on one worker; add a spec there if it does. `globalTimeout` stops a stuck run after 15 minutes. Locally the app and the realtime Worker write the same SQLite file, so concurrent writes can fail with `SQLITE_BUSY`; `getDb` resends those (`src/lib/server/db/busyRetry.ts`). The web server is `node scripts/local.mjs e2e` (port 4177), which wipes `.cloudflare/e2e-state` and uses its own dev registry, so it does not collide with a running `pnpm dev`.
 
 Writing e2e tests (`e2e/`):
 

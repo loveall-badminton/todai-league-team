@@ -18,6 +18,7 @@ pre-commit:
     - name: svelte-check
       glob: '*.{js,mjs,cjs,ts,svelte,json,jsonc}'
       run: pnpm check
+    # 変えたファイルに関係するテストだけを流す(import をたどって探す)。全部のテストは CI が流す
     - name: unit-tests
-      glob: '*.{js,mjs,cjs,ts,svelte,json,jsonc}'
-      run: pnpm test
+      glob: '*.{js,mjs,cjs,ts,svelte}'
+      run: pnpm exec vitest related --run --passWithNoTests {staged_files}
