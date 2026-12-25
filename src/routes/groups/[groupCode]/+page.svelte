@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableCell, tableHeadCell } from '#lib/components/ui/tableStyles.ts';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { page } from '$app/state';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
@@ -112,12 +113,12 @@
 
 <!-- Standings + round-robin matrix (merged) -->
 {#snippet standingsExtraHead()}
-	<th class="w-20 px-4 py-2 text-left text-xs font-medium text-muted">状態</th>
-	<th class="min-w-48 px-4 py-2 text-left text-xs font-medium text-muted">手動順位</th>
+	<th class={tableHeadCell({ class: 'w-20' })}>状態</th>
+	<th class={tableHeadCell({ class: 'min-w-48' })}>手動順位</th>
 {/snippet}
 
 {#snippet standingsExtraCell(row: (typeof groupPage.standings)[number])}
-	<td class="px-4 py-2.5">
+	<td class={tableCell()}>
 		{#if row.requiresTiebreaker}
 			<Badge tone="warning">再試合必要</Badge>
 		{:else if row.manualRank}
@@ -126,7 +127,7 @@
 			<span class="text-xs text-muted-foreground">{row.headToHeadSummary ?? '自動判定'}</span>
 		{/if}
 	</td>
-	<td class="px-4 py-2.5">
+	<td class={tableCell()}>
 		<ManualRankForm teamId={row.teamId} manualRank={row.manualRank ?? row.rank ?? 0} />
 	</td>
 {/snippet}

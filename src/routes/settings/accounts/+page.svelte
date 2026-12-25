@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { cn } from '#lib/utils/cn.ts';
+	import { tableCell, tableHeadCell, tableStyles } from '#lib/components/ui/tableStyles.ts';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -40,6 +42,8 @@
 		editAccountId = id;
 		editOpen = true;
 	}
+
+	const { table, headRow, row: tableRow } = tableStyles();
 </script>
 
 <svelte:head>
@@ -72,23 +76,21 @@
 
 	{#if data.accounts.length}
 		<Card class="overflow-hidden" flush>
-			<table class="w-full text-sm">
+			<table class={table()}>
 				<thead>
-					<tr
-						class="border-b border-border-subtle bg-zinc-50 text-xs font-medium text-muted-foreground"
-					>
-						<th class="px-4 py-2.5 text-left font-medium">アカウント</th>
-						<th class="hidden px-4 py-2.5 text-left font-medium sm:table-cell">種別</th>
-						<th class="hidden px-4 py-2.5 text-left font-medium md:table-cell">チーム</th>
-						<th class="px-4 py-2.5 text-right font-medium">操作</th>
+					<tr class={headRow()}>
+						<th class={tableHeadCell()}>アカウント</th>
+						<th class={tableHeadCell({ class: 'hidden sm:table-cell' })}>種別</th>
+						<th class={tableHeadCell({ class: 'hidden md:table-cell' })}>チーム</th>
+						<th class={tableHeadCell({ align: 'right' })}>操作</th>
 					</tr>
 				</thead>
-				<tbody class="divide-y divide-zinc-100">
+				<tbody>
 					{#each data.accounts as account (account.id)}
 						{const accountType = $derived(accountTypeValue(account))}
 						{const AccountIcon = $derived(accountTypeIcon(accountType))}
-						<tr class="hover:bg-zinc-50/60">
-							<td class="px-4 py-3">
+						<tr class={cn(tableRow(), 'hover:bg-zinc-50/60')}>
+							<td class={tableCell()}>
 								<div class="flex items-center gap-2.5">
 									<div
 										class="flex h-7 w-7 shrink-0 items-center justify-center rounded-control bg-zinc-100 text-muted-foreground"
@@ -104,14 +106,16 @@
 								</div>
 							</td>
 
-							<td class="hidden px-4 py-3 sm:table-cell"><AccountTypeBadge {accountType} /></td>
+							<td class={tableCell({ class: 'hidden sm:table-cell' })}
+								><AccountTypeBadge {accountType} /></td
+							>
 
-							<td class="hidden px-4 py-3 md:table-cell">
+							<td class={tableCell({ class: 'hidden md:table-cell' })}>
 								<span class="text-xs text-muted-emphasis"
 									>{teamName(account.profile?.teamId) || '—'}</span
 								>
 							</td>
-							<td class="px-4 py-3">
+							<td class={tableCell()}>
 								<div class="flex items-center justify-end gap-3">
 									<AppButton variant="secondary" size="sm" onclick={() => openEdit(account.id)}>
 										<Pencil class="h-3.5 w-3.5" />

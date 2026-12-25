@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tableHeadCell } from '#lib/components/ui/tableStyles.ts';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -290,8 +291,8 @@
 	<!-- Steps 4+: Rubber results -->
 {:else}
 	{#snippet rubberExtraHead()}
-		<th class="w-24 px-4 py-3 text-left text-xs font-medium text-muted">状態</th>
-		<th class="w-32 px-4 py-3 text-left text-xs font-medium text-muted">操作</th>
+		<th class={tableHeadCell({ class: 'w-24' })}>状態</th>
+		<th class={tableHeadCell({ class: 'w-32' })}>操作</th>
 	{/snippet}
 
 	{#snippet rubberExtraCell(row: RubberRow)}

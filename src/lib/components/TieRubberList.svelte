@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ScrollRegion from '#lib/components/ui/ScrollRegion.svelte';
+	import { tableCell, tableHeadCell, tableStyles } from '#lib/components/ui/tableStyles.ts';
 	import type { Snippet } from 'svelte';
 	import { rubberLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { cn } from '#lib/utils/cn.ts';
@@ -18,6 +19,8 @@
 		extraHead?: Snippet;
 		extraCell?: Snippet<[RubberRow]>;
 	} = $props();
+
+	const { table, headRow, row: tableRow, empty } = tableStyles();
 </script>
 
 {#snippet playerNames(names: string[], side: 'A' | 'B', rubber: RubberRow)}
@@ -74,45 +77,29 @@
 
 <!-- Full table layout (tie detail style) -->
 <ScrollRegion label="種目の一覧">
-	<table class="w-full min-w-[18rem] text-sm text-nowrap sm:min-w-150">
+	<table class={cn(table(), 'min-w-[18rem] text-nowrap sm:min-w-150')}>
 		<thead>
-			<tr class="border-b border-zinc-100">
-				<th
-					class="w-24 px-2 py-3 text-left text-2xs font-medium text-muted sm:w-32 sm:px-4 sm:text-xs"
-					>種目</th
-				>
-				<th class="px-2 py-3 text-left text-2xs font-medium text-muted sm:px-4 sm:text-xs"
-					>{teamAName}</th
-				>
-				<th
-					class="w-20 px-2 py-3 text-center text-2xs font-medium text-muted sm:w-24 sm:px-4 sm:text-xs"
-					>スコア</th
-				>
-				<th class="px-2 py-3 text-left text-2xs font-medium text-muted sm:px-4 sm:text-xs"
-					>{teamBName}</th
-				>
+			<tr class={headRow()}>
+				<th class={tableHeadCell({ class: 'w-24 sm:w-32' })}>種目</th>
+				<th class={tableHeadCell()}>{teamAName}</th>
+				<th class={tableHeadCell({ align: 'center', class: 'w-20 sm:w-24' })}>スコア</th>
+				<th class={tableHeadCell()}>{teamBName}</th>
 				{@render extraHead?.()}
 			</tr>
 		</thead>
 		<tbody>
 			{#each rubbers as rubber (rubber.id)}
 				{const isPlaying = $derived(rubber.status === 'playing')}
-				<tr class={cn('border-b border-zinc-100 last:border-0', isPlaying && 'bg-success-bg')}>
-					<td class="px-2 py-3 font-medium sm:px-4">{rubberLabel(rubber.code)}</td>
-					<td class="px-2 py-3 text-sm sm:px-4"
-						>{@render playerNames(rubber.playersA, 'A', rubber)}</td
-					>
-					<td class="px-2 py-3 text-center sm:px-4">{@render scoreCell(rubber)}</td>
-					<td class="px-2 py-3 text-sm sm:px-4"
-						>{@render playerNames(rubber.playersB, 'B', rubber)}</td
-					>
+				<tr class={cn(tableRow(), isPlaying && 'bg-success-bg')}>
+					<td class={tableCell({ class: 'font-medium' })}>{rubberLabel(rubber.code)}</td>
+					<td class={tableCell()}>{@render playerNames(rubber.playersA, 'A', rubber)}</td>
+					<td class={tableCell({ align: 'center' })}>{@render scoreCell(rubber)}</td>
+					<td class={tableCell()}>{@render playerNames(rubber.playersB, 'B', rubber)}</td>
 					{@render extraCell?.(rubber)}
 				</tr>
 			{:else}
 				<tr>
-					<td colspan="99" class="px-4 py-6 text-center text-sm text-muted">
-						種目が作成されていません
-					</td>
+					<td colspan="99" class={empty()}> 種目が作成されていません </td>
 				</tr>
 			{/each}
 		</tbody>

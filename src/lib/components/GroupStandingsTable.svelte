@@ -5,6 +5,7 @@
 	import type { EntityOption } from '#lib/types/entities.ts';
 	import type { GroupStanding } from '#lib/server/services/standingService.ts';
 	import { cn } from '#lib/utils/cn.ts';
+	import { tableCell, tableHeadCell, tableStyles } from '#lib/components/ui/tableStyles.ts';
 	import { getCellInfo, type StandingsTieRecord } from '#lib/utils/standings.ts';
 	import type { Snippet } from 'svelte';
 
@@ -28,6 +29,8 @@
 		extraCell?: Snippet<[GroupStanding]>;
 	} = $props();
 
+	const { table, headRow, row: tableRow, empty } = tableStyles();
+
 	let showTieLinks = $derived(linkTies || !!tieHref);
 	function getTieHref(tieId: string): ReturnType<typeof resolve> {
 		return tieHref ? tieHref(tieId) : resolve('/ties/[tieId]', { tieId });
@@ -39,30 +42,25 @@
 </script>
 
 <ScrollRegion label="順位表">
-	<table class="w-full min-w-md text-sm whitespace-nowrap sm:min-w-180">
+	<table class={cn(table(), 'min-w-md whitespace-nowrap sm:min-w-180')}>
 		<thead>
-			<tr class="border-b border-zinc-100">
-				<th class="w-8 px-2 py-2 text-left text-xs font-medium text-muted sm:w-10 sm:px-4">順位</th>
-				<th class="min-w-24 px-2 py-2 text-left text-xs font-medium text-muted sm:min-w-28 sm:px-4"
-					>チーム</th
-				>
+			<tr class={headRow()}>
+				<th class={tableHeadCell({ class: 'w-8 sm:w-10' })}>順位</th>
+				<th class={tableHeadCell({ class: 'min-w-24 sm:min-w-28' })}>チーム</th>
 				{#each teams as team (team.id)}
 					<th
-						class="min-w-14 px-1 py-2 text-center text-2xs font-medium text-muted sm:min-w-18 sm:px-2 sm:text-xs"
+						class={tableHeadCell({ align: 'center', compact: true, class: 'min-w-14 sm:min-w-18' })}
 					>
 						{team.name}
 					</th>
 				{/each}
-				<th
-					class="w-12 px-1 py-2 text-center text-2xs font-medium text-muted sm:w-16 sm:px-2 sm:text-xs"
+				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}
 					>団体</th
 				>
-				<th
-					class="w-12 px-1 py-2 text-center text-2xs font-medium text-muted sm:w-16 sm:px-2 sm:text-xs"
+				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}
 					>種目</th
 				>
-				<th
-					class="w-12 px-1 py-2 text-center text-2xs font-medium text-muted sm:w-16 sm:px-2 sm:text-xs"
+				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}
 					>ゲーム</th
 				>
 				{@render extraHead?.()}
@@ -71,24 +69,19 @@
 		<tbody>
 			{#if standings.length === 0}
 				<tr>
-					<td colspan={4 + teams.length} class="px-4 py-8 text-center text-sm text-zinc-500">
+					<td colspan={4 + teams.length} class={empty()}>
 						チームが登録されると順位表が表示されます。
 					</td>
 				</tr>
 			{:else}
 				{#each standings as row (row.teamId)}
-					<tr
-						class={cn(
-							'border-b border-zinc-50 last:border-0',
-							row.requiresTiebreaker && 'bg-warning-bg'
-						)}
-					>
-						<td class="px-2 py-2.5 text-center text-sm font-bold text-muted tabular-nums sm:px-4">
+					<tr class={cn(tableRow(), row.requiresTiebreaker && 'bg-warning-bg')}>
+						<td class={tableCell({ align: 'center', class: 'font-bold text-muted tabular-nums' })}>
 							{row.rank ?? '—'}
 						</td>
-						<td class="px-2 py-2.5 font-medium text-zinc-950 sm:px-4">{row.teamName}</td>
+						<td class={tableCell({ class: 'font-medium text-default' })}>{row.teamName}</td>
 						{#each teams as col (col.id)}
-							<td class="px-1 py-2.5 text-center sm:px-2">
+							<td class={tableCell({ align: 'center', compact: true })}>
 								{#if row.teamId === col.id}
 									<span class="text-muted">—</span>
 								{:else}
@@ -150,13 +143,31 @@
 								{/if}
 							</td>
 						{/each}
-						<td class="px-1 py-2.5 text-center text-zinc-700 tabular-nums sm:px-2">
+						<td
+							class={tableCell({
+								align: 'center',
+								compact: true,
+								class: 'text-muted-emphasis tabular-nums'
+							})}
+						>
 							{row.teamMatchesWon}-{row.teamMatchesLost}
 						</td>
-						<td class="px-1 py-2.5 text-center text-zinc-700 tabular-nums sm:px-2">
+						<td
+							class={tableCell({
+								align: 'center',
+								compact: true,
+								class: 'text-muted-emphasis tabular-nums'
+							})}
+						>
 							{row.rubbersWon}-{row.rubbersLost}
 						</td>
-						<td class="px-1 py-2.5 text-center text-muted tabular-nums sm:px-2">
+						<td
+							class={tableCell({
+								align: 'center',
+								compact: true,
+								class: 'text-muted tabular-nums'
+							})}
+						>
 							{row.gamesWon}-{row.gamesLost}
 						</td>
 						{@render extraCell?.(row)}
