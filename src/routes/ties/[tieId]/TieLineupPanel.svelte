@@ -37,7 +37,7 @@
 	<!-- Panel header -->
 	<div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
 		<div class="flex items-center gap-3">
-			<h2 class="text-base font-semibold">{team?.name ?? (side === 'A' ? 'A側' : 'B側')}</h2>
+			<h2 class="text-base font-bold">{team?.name ?? (side === 'A' ? 'A側' : 'B側')}</h2>
 			<Badge {...statusBadgeProps(subStatus)}>
 				{submissionStatusLabel(subStatus)}
 			</Badge>
@@ -87,7 +87,7 @@
 			{#each RUBBER_DEFINITIONS as rubber (rubber.code)}
 				{const item = $derived(lineup.items.find((i) => i.rubberCode === rubber.code))}
 				<div class="grid grid-cols-[6rem_1fr] gap-3 px-5 py-3.5 sm:grid-cols-[8rem_1fr]">
-					<p class="pt-0.5 text-xs font-medium text-muted-foreground">
+					<p class="pt-0.5 text-xs font-normal text-muted-foreground">
 						{rubberLabel(rubber.code)}
 					</p>
 					<div class="min-w-0 space-y-0.5">

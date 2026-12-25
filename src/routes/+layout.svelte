@@ -175,7 +175,7 @@
 		{#if data.user}
 			<div class="border-b border-border px-4 py-3">
 				<div class="flex min-w-0 flex-col gap-1">
-					<span class="truncate text-sm font-semibold text-default">{data.user.name}</span>
+					<span class="truncate text-sm font-bold text-default">{data.user.name}</span>
 					<div class="flex items-center gap-2">
 						<span class="truncate text-xs text-muted-foreground">{data.user.accountId}</span>
 						<AccountTypeBadge accountType={data.user.role} />
@@ -190,7 +190,7 @@
 					href={item.href}
 					onclick={closeDrawer}
 					class={cn(
-						'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-medium transition-colors',
+						'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-normal transition-colors',
 						isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
 					)}
 				>
@@ -214,7 +214,7 @@
 			{#if data.user}
 				<div class="border-b border-border px-4 py-3">
 					<div class="flex min-w-0 flex-col gap-1">
-						<span class="truncate text-sm font-semibold text-default">{data.user.name}</span>
+						<span class="truncate text-sm font-bold text-default">{data.user.name}</span>
 						<div class="flex items-center gap-2">
 							<span class="truncate text-xs text-muted-foreground">{data.user.accountId}</span>
 							<AccountTypeBadge accountType={data.user.role} />
@@ -228,7 +228,7 @@
 					<a
 						href={item.href}
 						class={cn(
-							'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-medium transition-colors',
+							'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-normal transition-colors',
 							isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
 						)}
 					>

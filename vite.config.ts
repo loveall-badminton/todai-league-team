@@ -70,6 +70,11 @@ export default defineConfig({
 	plugins: withoutPlatform
 		? [tailwindcss(), sveltekitPlugin()]
 		: [tailwindcss(), contentCollections(), sveltekitPlugin()],
+	build: {
+		// 小さなフォント(4KB 未満)を CSS に埋め込まない。埋め込むと、使わない文字の範囲の
+		// フォントまで、表示を止める CSS と一緒に毎回読み込まれる
+		assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined)
+	},
 	test: {
 		expect: { requireAssertions: true },
 		coverage: {

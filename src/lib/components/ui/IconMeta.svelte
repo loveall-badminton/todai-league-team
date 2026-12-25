@@ -43,7 +43,7 @@
 		<Tooltip.Content
 			side="top"
 			sideOffset={6}
-			class="z-50 rounded-control bg-zinc-950 px-2 py-1 text-2xs font-medium text-white shadow-lg"
+			class="z-50 rounded-control bg-zinc-950 px-2 py-1 text-2xs font-normal text-white shadow-lg"
 		>
 			{tooltip}
 		</Tooltip.Content>

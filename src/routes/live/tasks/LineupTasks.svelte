@@ -32,7 +32,7 @@
 	function deadlineClass(min: number | null): string {
 		if (min === null) return 'text-muted-foreground';
 		if (min <= 5) return 'font-bold text-danger';
-		if (min <= 30) return 'font-semibold text-warning';
+		if (min <= 30) return 'font-bold text-warning';
 		return 'text-muted-foreground';
 	}
 
@@ -45,7 +45,7 @@
 <section class="space-y-3">
 	<div class="flex items-center gap-2">
 		<ClipboardList class="size-4 text-muted-foreground" />
-		<h2 class="text-sm font-semibold text-default">オーダー提出</h2>
+		<h2 class="text-sm font-bold text-default">オーダー提出</h2>
 	</div>
 
 	<AppTabs
@@ -77,7 +77,7 @@
 											Icon={Clock}
 											label="開始"
 											value={formatTimeOfDay(tie.scheduledStartAt)}
-											class="font-medium text-zinc-500"
+											class="font-normal text-zinc-500"
 											iconClass="size-3 shrink-0"
 										/>
 									{/if}
@@ -122,7 +122,7 @@
 					>
 						<div class="min-w-0 flex-1">
 							<div class="flex flex-wrap items-center gap-1.5">
-								<span class="text-sm font-semibold text-zinc-800">{tie.tieCode}</span>
+								<span class="text-sm font-bold text-zinc-800">{tie.tieCode}</span>
 								<span class="inline-flex items-center gap-1 text-xs text-muted-foreground">
 									<CheckCircle2 class="size-3.5 text-success" aria-hidden="true" />
 									{submittedLabel(tie.status)}
@@ -155,7 +155,7 @@
 					})}
 				>
 					<div class="min-w-0 flex-1">
-						<span class="text-sm font-semibold text-zinc-700">{tie.tieCode}</span>
+						<span class="text-sm font-bold text-zinc-700">{tie.tieCode}</span>
 						<p class="mt-0.5 truncate text-sm text-zinc-500">
 							{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 						</p>

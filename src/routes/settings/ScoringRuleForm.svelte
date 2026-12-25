@@ -30,7 +30,7 @@
 			<AppInput
 				{...ruleForm.fields.name.as('text', rule.name)}
 				required
-				class="w-auto rounded-element border border-border bg-white px-3 py-1.5 font-semibold focus:ring-2 focus:ring-zinc-950"
+				class="w-auto rounded-element border border-border bg-white px-3 py-1.5 font-bold focus:ring-2 focus:ring-zinc-950"
 			/>
 		</div>
 		<AppButton type="submit">保存</AppButton>
@@ -38,7 +38,7 @@
 
 	<div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">最大ゲーム</span>
+			<span class="text-xs font-normal text-muted-emphasis">最大ゲーム</span>
 			<AppInput
 				type="number"
 				{...ruleForm.fields.maxGames.as('text', String(rule.maxGames))}
@@ -46,7 +46,7 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">必要ゲーム</span>
+			<span class="text-xs font-normal text-muted-emphasis">必要ゲーム</span>
 			<AppInput
 				type="number"
 				{...ruleForm.fields.gamesToWin.as('text', String(rule.gamesToWin))}
@@ -54,7 +54,7 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">勝利点</span>
+			<span class="text-xs font-normal text-muted-emphasis">勝利点</span>
 			<AppInput
 				type="number"
 				{...ruleForm.fields.pointsToWin.as('text', String(rule.pointsToWin))}
@@ -62,11 +62,11 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">デュース差</span>
+			<span class="text-xs font-normal text-muted-emphasis">デュース差</span>
 			<AppInput type="number" {...ruleForm.fields.winBy.as('text', String(rule.winBy))} min="1" />
 		</label>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">上限点</span>
+			<span class="text-xs font-normal text-muted-emphasis">上限点</span>
 			<AppInput
 				type="number"
 				{...ruleForm.fields.maxPoints.as('text', String(rule.maxPoints))}
@@ -74,7 +74,7 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">インターバル</span>
+			<span class="text-xs font-normal text-muted-emphasis">インターバル</span>
 			<AppInput
 				type="number"
 				{...ruleForm.fields.midGameIntervalPoint.as('text', String(rule.midGameIntervalPoint))}

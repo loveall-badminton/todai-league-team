@@ -1,6 +1,5 @@
 @import '@fontsource/line-seed-jp/400.css';
 @import '@fontsource/line-seed-jp/700.css';
-@import '@fontsource/line-seed-jp/800.css';
 @import 'tailwindcss';
 @plugin '@tailwindcss/typography';
 
@@ -8,6 +7,11 @@
 	--font-sans:
 		'LINE Seed JP', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
 		'Segoe UI Symbol', 'Noto Color Emoji';
+
+	/* 太さは 2 段だけ: 本文 font-normal(400)と強調 font-bold(700)。読み込むフォントもこの 2 つ */
+	--font-weight-*: initial;
+	--font-weight-normal: 400;
+	--font-weight-bold: 700;
 
 	/* ── 色: 役割で指定する。画面では bg-amber-100 のような色の名前を使わない ──
 	   各トーンは5段: 文字・アイコン(X)、淡い背景(X-bg)、バッジの背景(X-soft)、

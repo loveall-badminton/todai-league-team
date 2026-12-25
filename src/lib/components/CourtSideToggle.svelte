@@ -39,14 +39,14 @@
 			>
 				<p
 					class={cn(
-						'text-2xs font-semibold tracking-wide',
+						'text-2xs font-bold tracking-wide',
 						accentLeft === 'pink' ? 'text-court-a' : 'text-court-b'
 					)}
 				>
 					<ArrowLeft class="inline size-3" /> 左コート
 				</p>
 				{#if leftPlayers && leftPlayers.length > 0}
-					<p class="text-sm leading-snug font-semibold text-default">
+					<p class="text-sm leading-snug font-bold text-default">
 						{leftPlayers.join(' / ')}
 					</p>
 				{/if}
@@ -65,14 +65,14 @@
 			>
 				<p
 					class={cn(
-						'text-2xs font-semibold tracking-wide',
+						'text-2xs font-bold tracking-wide',
 						accentRight === 'cyan' ? 'text-court-b' : 'text-court-a'
 					)}
 				>
 					右コート <ArrowRight class="inline size-3" />
 				</p>
 				{#if rightPlayers && rightPlayers.length > 0}
-					<p class="text-sm leading-snug font-semibold text-default">
+					<p class="text-sm leading-snug font-bold text-default">
 						{rightPlayers.join(' / ')}
 					</p>
 				{/if}

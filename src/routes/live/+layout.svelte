@@ -55,7 +55,7 @@
 			<AlarmClock class="size-3.5 shrink-0 text-warning" />
 			{#if pendingLineups.length === 1}
 				<span>
-					<span class="font-medium">{urgentTie.tieCode}</span> のオーダーが未提出です
+					<span class="font-normal">{urgentTie.tieCode}</span> のオーダーが未提出です
 					{#if urgentRemainingMin !== null}
 						— <span
 							class={cn(
@@ -64,7 +64,7 @@
 									: urgentRemainingMin <= 5
 										? 'font-bold text-danger'
 										: urgentRemainingMin <= 10
-											? 'font-semibold text-warning'
+											? 'font-bold text-warning'
 											: ''
 							)}
 						>
@@ -74,7 +74,7 @@
 				</span>
 			{:else}
 				<span>
-					オーダー未提出 <span class="font-medium">{pendingLineups.length} 件</span>
+					オーダー未提出 <span class="font-normal">{pendingLineups.length} 件</span>
 					{#if urgentRemainingMin !== null}
 						— 最短 <span
 							class={cn(
@@ -83,7 +83,7 @@
 									: urgentRemainingMin <= 5
 										? 'font-bold text-danger'
 										: urgentRemainingMin <= 10
-											? 'font-semibold text-warning'
+											? 'font-bold text-warning'
 											: ''
 							)}
 						>
@@ -94,7 +94,7 @@
 			{/if}
 		</div>
 		<div class="flex shrink-0 items-center gap-3">
-			<a href={tasksPath} class="text-xs font-semibold text-warning hover:underline">提出する →</a>
+			<a href={tasksPath} class="text-xs font-bold text-warning hover:underline">提出する →</a>
 			<button
 				type="button"
 				onclick={() => (bannerDismissed = true)}
@@ -110,7 +110,7 @@
 		<a
 			href={livePath}
 			class={cn(
-				'rounded-control px-4 py-1.5 text-sm font-medium',
+				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(livePath)
 					? 'bg-white text-zinc-900 shadow-sm'
 					: 'text-muted hover:bg-zinc-50 hover:text-default'
@@ -119,7 +119,7 @@
 		<a
 			href={standingsPath}
 			class={cn(
-				'rounded-control px-4 py-1.5 text-sm font-medium',
+				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(standingsPath)
 					? 'bg-white text-zinc-900 shadow-sm'
 					: 'text-muted hover:bg-zinc-50 hover:text-default'

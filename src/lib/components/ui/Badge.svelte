@@ -10,7 +10,7 @@
 	 * 状態を表すときは StatusBadge(statusTone の決まり)を使う。
 	 */
 	export const badgeStyles = tv({
-		base: 'inline-flex items-center rounded-full font-medium',
+		base: 'inline-flex items-center rounded-full font-normal',
 		variants: {
 			variant: {
 				subtle: '',

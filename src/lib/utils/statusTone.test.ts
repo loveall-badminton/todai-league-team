@@ -62,7 +62,7 @@ describe('statusBadgeProps', () => {
 
 describe('statusTextClass / statusDotClass', () => {
 	test('use theme tokens, not palette names', () => {
-		expect(statusTextClass('playing')).toBe('font-medium text-success');
+		expect(statusTextClass('playing')).toBe('font-normal text-success');
 		expect(statusTextClass('finished')).toBe('text-warning');
 		expect(statusTextClass('confirmed')).toBe('text-muted-foreground');
 		expect(statusTextClass('lineup_pending')).toBe('text-info');

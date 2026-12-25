@@ -13,7 +13,7 @@
 	<FormToast result={createPlayer.result} />
 	<div class="min-w-36 flex-1">
 		<label class="block">
-			<span class="text-xs font-medium text-muted-foreground">氏名 *</span>
+			<span class="text-xs font-normal text-muted-foreground">氏名 *</span>
 			<AppInput
 				{...createPlayer.fields.name.as('text', '')}
 				required
@@ -24,7 +24,7 @@
 	</div>
 	<div class="w-28">
 		<label class="block">
-			<span class="text-xs font-medium text-muted-foreground">性別</span>
+			<span class="text-xs font-normal text-muted-foreground">性別</span>
 			<AppSelect
 				{...createPlayer.fields.gender.as('select', 'unknown')}
 				items={genderItems}

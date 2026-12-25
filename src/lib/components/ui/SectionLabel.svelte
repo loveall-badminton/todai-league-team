@@ -15,6 +15,6 @@
 	} = $props();
 </script>
 
-<h2 class={cn('text-xs font-semibold tracking-wider text-muted', className)}>
+<h2 class={cn('text-xs font-bold tracking-wider text-muted', className)}>
 	{@render children?.()}
 </h2>

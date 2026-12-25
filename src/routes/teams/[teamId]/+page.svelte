@@ -56,7 +56,7 @@
 <header>
 	<a
 		href={resolve('teams')}
-		class="mb-2 inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-default"
+		class="mb-2 inline-flex items-center gap-1 text-xs font-normal text-muted-foreground hover:text-default"
 	>
 		<ArrowLeft class="size-3" /> チーム一覧
 	</a>
@@ -66,7 +66,7 @@
 <!-- Team edit form -->
 <Card>
 	{#snippet header()}
-		<h2 class="text-base font-semibold text-default">チーム情報</h2>
+		<h2 class="text-base font-bold text-default">チーム情報</h2>
 		<ConfirmDialog
 			onConfirm={async () => {
 				await deleteTeam();
@@ -87,7 +87,7 @@
 <!-- Players section -->
 <Card class="overflow-hidden" flush>
 	{#snippet header()}
-		<h2 class="text-base font-semibold text-default">
+		<h2 class="text-base font-bold text-default">
 			選手
 			<span class="ml-1.5 text-sm font-normal text-muted">{players.length}名</span>
 		</h2>

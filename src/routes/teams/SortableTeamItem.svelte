@@ -41,7 +41,7 @@
 	>
 		<!-- Name + shortName -->
 		<div class="min-w-0 flex-1 lg:flex-none">
-			<p class="truncate text-sm font-semibold text-default">{team.name}</p>
+			<p class="truncate text-sm font-bold text-default">{team.name}</p>
 			{#if team.shortName}
 				<p class="text-xs text-muted">{team.shortName}</p>
 			{/if}

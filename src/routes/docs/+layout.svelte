@@ -19,7 +19,7 @@
 <div class="flex min-w-0 items-start gap-0 lg:gap-8">
 	<!-- Desktop docs nav (left, sticky) -->
 	<aside class="sticky top-6 hidden w-48 shrink-0 self-start lg:block">
-		<p class="mb-3 px-3 text-xs font-semibold tracking-tight text-muted-foreground uppercase">
+		<p class="mb-3 px-3 text-xs font-bold tracking-tight text-muted-foreground uppercase">
 			使い方ガイド
 		</p>
 		<DocSidebar sections={data.sections} />
@@ -31,7 +31,7 @@
 		<div class="mb-6 rounded-element border border-border bg-white lg:hidden">
 			<button
 				type="button"
-				class="flex w-full items-center justify-between px-4 py-3 text-sm font-medium text-default"
+				class="flex w-full items-center justify-between px-4 py-3 text-sm font-normal text-default"
 				onclick={() => (mobileNavOpen = !mobileNavOpen)}
 			>
 				<span>ページ一覧</span>
@@ -55,7 +55,7 @@
 	<!-- Desktop "On this page" (right, sticky) -->
 	{#if h2Headings.length > 1}
 		<aside class="sticky top-6 hidden w-44 shrink-0 self-start lg:block">
-			<p class="mb-3 px-1 text-xs font-semibold tracking-tight text-muted-foreground uppercase">
+			<p class="mb-3 px-1 text-xs font-bold tracking-tight text-muted-foreground uppercase">
 				このページの内容
 			</p>
 			<nav class="flex flex-col gap-0.5">

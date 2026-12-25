@@ -17,7 +17,7 @@
 <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
 	<div>
 		<dt class="text-xs text-muted-foreground">コード</dt>
-		<dd class="mt-0.5 font-medium">{tie.tieCode}</dd>
+		<dd class="mt-0.5 font-normal">{tie.tieCode}</dd>
 	</div>
 	<div>
 		<dt class="text-xs text-muted-foreground">ラウンド</dt>

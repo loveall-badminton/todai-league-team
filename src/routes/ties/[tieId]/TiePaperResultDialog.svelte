@@ -73,11 +73,11 @@
 	<form class="space-y-4" onsubmit={submit}>
 		<div class="grid grid-cols-[5rem_1fr_1fr] items-end gap-2 text-sm">
 			<span></span>
-			<span class="truncate text-xs font-medium text-muted-emphasis">
+			<span class="truncate text-xs font-normal text-muted-emphasis">
 				{teamAName}
 				<span class="block truncate font-normal text-muted">{row.playersA.join('・')}</span>
 			</span>
-			<span class="truncate text-xs font-medium text-muted-emphasis">
+			<span class="truncate text-xs font-normal text-muted-emphasis">
 				{teamBName}
 				<span class="block truncate font-normal text-muted">{row.playersB.join('・')}</span>
 			</span>
@@ -101,7 +101,7 @@
 		</div>
 		<p class="text-xs text-muted">2ゲームで決まった試合は、第3ゲームを空けておきます。</p>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">審判名</span>
+			<span class="text-xs font-normal text-muted-emphasis">審判名</span>
 			<AppInput bind:value={refereeName} required />
 		</label>
 		<div class="flex justify-end gap-2 pt-1">

@@ -9,7 +9,7 @@
 <form {...signOut.for(uid)} class="border-t border-border p-3">
 	<button
 		class={cn(
-			'w-full rounded-control px-3 py-2 text-left text-sm font-medium text-muted-emphasis hover:bg-zinc-100',
+			'w-full rounded-control px-3 py-2 text-left text-sm font-normal text-muted-emphasis hover:bg-zinc-100',
 			className
 		)}
 	>

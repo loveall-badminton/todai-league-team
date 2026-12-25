@@ -42,7 +42,7 @@
 {#if needsAction.length > 0}
 	<Card class="border-warning-border bg-warning-bg/60">
 		<div class="mb-3 flex items-center justify-between">
-			<h2 class="flex items-center gap-1.5 text-base font-semibold text-warning">
+			<h2 class="flex items-center gap-1.5 text-base font-bold text-warning">
 				<CircleAlert class="size-4" aria-hidden="true" />
 				要対応
 			</h2>
@@ -52,12 +52,12 @@
 			{#each needsAction as tie (tie.id)}
 				<LinkCard tone="warning" class="p-3" href={resolve('/ties/[tieId]', { tieId: tie.id })}>
 					<div class="min-w-0">
-						<p class="text-sm font-semibold text-default">{tie.tieCode}</p>
+						<p class="text-sm font-bold text-default">{tie.tieCode}</p>
 						<p class="truncate text-xs text-muted-foreground">
 							{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 						</p>
 					</div>
-					<span class="flex shrink-0 items-center gap-1 text-xs font-medium text-warning">
+					<span class="flex shrink-0 items-center gap-1 text-xs font-normal text-warning">
 						{actionReason(tie.status)}
 						<ArrowRight class="size-3.5" aria-hidden="true" />
 					</span>
@@ -70,14 +70,14 @@
 <!-- Playing ties -->
 <Card>
 	<div class="mb-3 flex items-center justify-between">
-		<h2 class="text-base font-semibold text-default">進行中の対戦</h2>
+		<h2 class="text-base font-bold text-default">進行中の対戦</h2>
 		<Badge tone="success">{playing.length}</Badge>
 	</div>
 	<div class="grid gap-2 lg:grid-cols-2">
 		{#each playing as tie (tie.id)}
 			<LinkCard class="p-3" href={resolve('/ties/[tieId]', { tieId: tie.id })}>
 				<div class="min-w-0">
-					<p class="text-sm font-semibold text-default">{tie.tieCode}</p>
+					<p class="text-sm font-bold text-default">{tie.tieCode}</p>
 					<p class="truncate text-xs text-muted-foreground">
 						{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 					</p>
@@ -95,9 +95,9 @@
 <!-- まだ始まっていない対戦(表示順の先頭から) -->
 <Card flush>
 	{#snippet header()}
-		<h2 class="text-base font-semibold text-default">これからの対戦</h2>
+		<h2 class="text-base font-bold text-default">これからの対戦</h2>
 
-		<a href={resolve('ties')} class="text-xs font-medium text-muted-foreground hover:text-default"
+		<a href={resolve('ties')} class="text-xs font-normal text-muted-foreground hover:text-default"
 			>すべて見る <ArrowRight class="inline size-3" /></a
 		>
 	{/snippet}
@@ -109,7 +109,7 @@
 				class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-zinc-50"
 			>
 				<div class="w-16 flex-none">
-					<span class="text-sm font-semibold text-default">{tie.tieCode}</span>
+					<span class="text-sm font-bold text-default">{tie.tieCode}</span>
 				</div>
 				<div class="min-w-0 flex-1">
 					<p class="truncate text-sm text-zinc-700">

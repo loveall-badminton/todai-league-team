@@ -64,7 +64,7 @@
 {:else}
 	<Card>
 		{#snippet header()}
-			<h2 class="font-semibold text-default">最新バックアップ</h2>
+			<h2 class="font-bold text-default">最新バックアップ</h2>
 		{/snippet}
 		{#if data.manifest}
 			<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
@@ -110,7 +110,7 @@
 
 	<Card>
 		{#snippet header()}
-			<h2 class="font-semibold text-default">障害時の運営手順</h2>
+			<h2 class="font-bold text-default">障害時の運営手順</h2>
 		{/snippet}
 		<ol class="list-decimal space-y-1 pl-5 text-sm">
 			{#each procedureSteps as step (step)}
@@ -121,7 +121,7 @@
 
 	<Card>
 		{#snippet header()}
-			<h2 class="font-semibold text-default">本部PC用スクリプト</h2>
+			<h2 class="font-bold text-default">本部PC用スクリプト</h2>
 		{/snippet}
 		<p class="text-sm text-muted-foreground">
 			緊急パケットは、試合の終了や対戦・オーダーの変更があったときに数分以内に作り直されます。
@@ -140,7 +140,7 @@ BACKUP_DOWNLOAD_TOKEN="&lt;トークン&gt;" \
 
 	<Card>
 		{#snippet header()}
-			<h2 class="font-semibold text-default">生成履歴 (直近30件)</h2>
+			<h2 class="font-bold text-default">生成履歴 (直近30件)</h2>
 		{/snippet}
 		{#if data.snapshots.length === 0}
 			<p class="text-sm text-muted-foreground">履歴がありません。</p>

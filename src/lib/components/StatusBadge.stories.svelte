@@ -36,7 +36,7 @@
 		<div class="space-y-3">
 			{#each STATUS_GROUPS as group (group.name)}
 				<div class="flex flex-wrap items-center gap-2">
-					<span class="w-24 shrink-0 text-xs font-medium text-muted">{group.name}</span>
+					<span class="w-24 shrink-0 text-xs font-normal text-muted">{group.name}</span>
 					{#each group.statuses as status (status)}
 						<span title="{status} → {statusTone(status)}">
 							<StatusBadge {status} label={labelOf[group.kind](status)} />

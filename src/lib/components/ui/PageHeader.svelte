@@ -27,9 +27,9 @@
 <header class={cn('flex flex-wrap items-start justify-between gap-4', className)}>
 	<div class={cn('min-w-0 space-y-1', titleHidden && 'sr-only')}>
 		{#if eyebrow}
-			<p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">{eyebrow}</p>
+			<p class="text-xs font-normal tracking-wide text-muted-foreground uppercase">{eyebrow}</p>
 		{/if}
-		<h1 class="text-2xl font-semibold tracking-tight text-default">{title}</h1>
+		<h1 class="text-2xl font-bold tracking-tight text-default">{title}</h1>
 		{#if description}
 			<p class="text-sm text-muted-foreground">{description}</p>
 		{/if}

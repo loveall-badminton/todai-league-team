@@ -70,6 +70,12 @@ export const TEXT_TOKENS = [
 	{ className: 'text-muted', use: 'いちばん控えめ(屋外でも読める下限)' }
 ] as const;
 
+/** 太さは 2 段だけ(読み込むフォントも 400 と 700) */
+export const FONT_WEIGHTS = [
+	{ className: 'font-normal', use: '本文、説明、ラベル' },
+	{ className: 'font-bold', use: '見出し、点数、強調' }
+] as const;
+
 export const TYPE_SCALE = [
 	'text-2xs',
 	'text-xs',

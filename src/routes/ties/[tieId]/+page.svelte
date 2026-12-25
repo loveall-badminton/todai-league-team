@@ -185,7 +185,7 @@
 						Icon={Award}
 						label="勝者"
 						value={winnerName(tie.winnerTeamId)!}
-						class="mt-1 text-2xs font-medium text-success"
+						class="mt-1 text-2xs font-normal text-success"
 						iconClass="size-3 shrink-0"
 					/>
 				{/if}
@@ -251,7 +251,7 @@
 <!-- Info / edit panel -->
 <Card>
 	{#snippet header()}
-		<h2 class="text-xs font-medium tracking-wide text-muted">詳細情報</h2>
+		<h2 class="text-xs font-normal tracking-wide text-muted">詳細情報</h2>
 		{#if !editing}
 			<AppButton size="sm" variant="secondary" onclick={() => (editing = true)}>編集</AppButton>
 		{/if}
@@ -306,7 +306,7 @@
 
 	<Card flush class="overflow-hidden">
 		{#snippet header()}
-			<h2 class="font-semibold">種目別結果</h2>
+			<h2 class="font-bold">種目別結果</h2>
 		{/snippet}
 		<TieRubberList
 			rubbers={rubbers.map(toRubberRow)}

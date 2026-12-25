@@ -28,7 +28,7 @@
 <!-- League settings -->
 <Card>
 	{#snippet header()}
-		<h2 class="font-semibold text-default">運営設定</h2>
+		<h2 class="font-bold text-default">運営設定</h2>
 	{/snippet}
 
 	<LeagueSettingsForm settings={data.settings} {scoringRuleItems} {lineupRevealItems} />
@@ -38,7 +38,7 @@
 <Card>
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
-			<h2 class="font-semibold text-default">ユーザー管理</h2>
+			<h2 class="font-bold text-default">ユーザー管理</h2>
 			<p class="mt-1 text-sm text-muted-foreground">運営、一般参加者、チーム用のIDを管理します。</p>
 		</div>
 
@@ -50,7 +50,7 @@
 <Card>
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
-			<h2 class="font-semibold text-default">緊急バックアップ</h2>
+			<h2 class="font-bold text-default">緊急バックアップ</h2>
 			<p class="mt-1 text-sm text-muted-foreground">
 				障害時に紙運用へ切り替えるための緊急運営継続パケットを管理します。
 			</p>
@@ -62,7 +62,7 @@
 
 <!-- Scoring rules -->
 <section class="space-y-3">
-	<h2 class="font-semibold text-default">得点ルール</h2>
+	<h2 class="font-bold text-default">得点ルール</h2>
 	{#each data.scoringRules as rule (rule.id)}
 		<Card><ScoringRuleForm {rule} /></Card>
 	{/each}

@@ -30,7 +30,7 @@
 				<AppButton {...props}>開く</AppButton>
 			{/snippet}
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-emphasis">コード</span>
+				<span class="text-xs font-normal text-muted-emphasis">コード</span>
 				<AppInput placeholder="A-1" />
 			</label>
 			{#snippet footer()}
@@ -52,7 +52,7 @@
 			<div class="space-y-3">
 				{#each [1, 2, 3, 4, 5, 6] as n (n)}
 					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-emphasis">項目 {n}</span>
+						<span class="text-xs font-normal text-muted-emphasis">項目 {n}</span>
 						<AppInput />
 					</label>
 				{/each}

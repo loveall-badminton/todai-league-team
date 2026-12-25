@@ -73,7 +73,7 @@
 <!-- Creation form (inline) -->
 {#if showForm}
 	<Card>
-		<h2 class="mb-4 text-base font-semibold text-default">チーム追加</h2>
+		<h2 class="mb-4 text-base font-bold text-default">チーム追加</h2>
 		<TeamCreateForm {groupCodeItems} onCancel={() => (showForm = false)} />
 	</Card>
 {/if}

@@ -32,13 +32,13 @@
 	<form {...create} class="space-y-4">
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis"
+				<span class="text-xs font-normal text-muted-emphasis"
 					>コード <span class="text-danger">*</span></span
 				>
 				<AppInput {...create.fields.tieCode.as('text', '')} placeholder="A-1" required />
 			</label>
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis"
+				<span class="text-xs font-normal text-muted-emphasis"
 					>得点ルール <span class="text-danger">*</span></span
 				>
 				<AppSelect
@@ -54,7 +54,7 @@
 
 		<div class="grid gap-3 sm:grid-cols-3">
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis">リーグ</span>
+				<span class="text-xs font-normal text-muted-emphasis">リーグ</span>
 				<AppSelect
 					{...create.fields.groupCode.as('select', '')}
 					items={groupCodeItems}
@@ -62,18 +62,18 @@
 				/>
 			</label>
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis">フェーズ</span>
+				<span class="text-xs font-normal text-muted-emphasis">フェーズ</span>
 				<AppSelect {...create.fields.phase.as('select', 'semifinal')} items={phaseItems} />
 			</label>
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis">予定時刻</span>
+				<span class="text-xs font-normal text-muted-emphasis">予定時刻</span>
 				<AppInput {...create.fields.scheduledStartAt.as('time', '')} />
 			</label>
 		</div>
 
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis">A側チーム</span>
+				<span class="text-xs font-normal text-muted-emphasis">A側チーム</span>
 				<AppSelect
 					{...create.fields.teamAId.as('select', '')}
 					items={[
@@ -87,7 +87,7 @@
 				/>
 			</label>
 			<label class="space-y-1">
-				<span class="text-xs font-medium text-muted-emphasis">B側チーム</span>
+				<span class="text-xs font-normal text-muted-emphasis">B側チーム</span>
 				<AppSelect
 					{...create.fields.teamBId.as('select', '')}
 					items={[
@@ -103,7 +103,7 @@
 		</div>
 
 		<label class="space-y-1">
-			<span class="text-xs font-medium text-muted-emphasis">体育館・コート</span>
+			<span class="text-xs font-normal text-muted-emphasis">体育館・コート</span>
 			<CourtPicker
 				venueName={create.fields.venue.as('text').name}
 				courtBlockCodeName={create.fields.courtBlockCode.as('text').name}

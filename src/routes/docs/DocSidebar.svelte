@@ -22,7 +22,7 @@
 <nav class="flex flex-col gap-0.5">
 	{#each sections as section (section.title)}
 		<div class="mt-5 first:mt-0">
-			<p class="px-3 text-xs font-semibold tracking-tight text-muted-foreground uppercase">
+			<p class="px-3 text-xs font-bold tracking-tight text-muted-foreground uppercase">
 				{section.title}
 			</p>
 			<div class="mt-1.5 flex flex-col gap-0.5">
@@ -33,7 +33,7 @@
 						class={cn(
 							'block rounded-control px-3 py-1.5 text-sm transition-colors',
 							isActive(doc.slug)
-								? 'bg-zinc-100 font-medium text-zinc-900'
+								? 'bg-zinc-100 font-normal text-zinc-900'
 								: 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-800'
 						)}
 					>

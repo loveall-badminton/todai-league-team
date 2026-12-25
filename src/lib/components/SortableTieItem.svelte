@@ -66,7 +66,7 @@
 			>
 				<div class="flex min-w-0 flex-col gap-0.5">
 					<div class="flex flex-wrap items-center gap-2">
-						<span class="font-semibold text-zinc-950">{tie.tieCode}</span>
+						<span class="font-bold text-zinc-950">{tie.tieCode}</span>
 						<StatusBadge status={tie.status} />
 						{#if tie.scheduleChanged}
 							<Badge tone="warning">変更</Badge>
@@ -102,7 +102,7 @@
 									label="勝者"
 									value={(tie.winnerTeamId === tie.teamAId ? tie.teamAName : tie.teamBName) ??
 										'未定'}
-									class="text-2xs font-medium text-success"
+									class="text-2xs font-normal text-success"
 									iconClass="size-3 shrink-0"
 								/>
 							{/if}
@@ -116,7 +116,7 @@
 			<a
 				href={resolve('/ties/[tieId]', { tieId: tie.id })}
 				data-sveltekit-preload-data="tap"
-				class="hidden shrink-0 items-center border-l border-zinc-100 px-4 text-xs font-medium text-zinc-600 hover:bg-zinc-50 sm:flex"
+				class="hidden shrink-0 items-center border-l border-zinc-100 px-4 text-xs font-normal text-zinc-600 hover:bg-zinc-50 sm:flex"
 			>
 				詳細 <ArrowRight class="inline size-3" />
 			</a>

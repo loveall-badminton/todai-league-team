@@ -32,19 +32,19 @@
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		<div class="lg:col-span-1">
 			<label class="block">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground">チーム名 *</span>
+				<span class="text-xs font-normal tracking-wide text-muted-foreground">チーム名 *</span>
 				<AppInput {...updateTeam.fields.name.as('text', team.name)} required class="mt-1" />
 			</label>
 		</div>
 		<div>
 			<label class="block">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground">略称</span>
+				<span class="text-xs font-normal tracking-wide text-muted-foreground">略称</span>
 				<AppInput {...updateTeam.fields.shortName.as('text', team.shortName ?? '')} class="mt-1" />
 			</label>
 		</div>
 		<div>
 			<label class="block">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground">リーグ</span>
+				<span class="text-xs font-normal tracking-wide text-muted-foreground">リーグ</span>
 				<AppSelect
 					{...updateTeam.fields.groupCode.as('select', team.groupCode ?? '')}
 					items={groupCodeItems}
@@ -57,7 +57,7 @@
 	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 		<div>
 			<label class="block">
-				<span class="text-xs font-medium tracking-wide text-muted-foreground">状態</span>
+				<span class="text-xs font-normal tracking-wide text-muted-foreground">状態</span>
 				<AppSelect
 					{...updateTeam.fields.status.as('select', team.status)}
 					items={statusItems}

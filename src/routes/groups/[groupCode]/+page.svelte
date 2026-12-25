@@ -134,7 +134,7 @@
 
 <Card class="min-w-0" flush>
 	{#snippet header()}
-		<h2 class="font-semibold">順位表</h2>
+		<h2 class="font-bold">順位表</h2>
 	{/snippet}
 
 	<GroupStandingsTable
@@ -149,7 +149,7 @@
 
 <!-- Ties -->
 <section class="space-y-3">
-	<h2 class="font-semibold">総当たり対戦</h2>
+	<h2 class="font-bold">総当たり対戦</h2>
 
 	{#if allTies.length === 0}
 		<EmptyState message="チームが2つ以上ある場合、総当たり対戦を生成できます。" />
@@ -175,7 +175,7 @@
 								</div>
 								<div class="flex flex-1 items-center px-4 py-3">
 									<div class="flex min-w-0 flex-col gap-0.5">
-										<span class="font-semibold text-default">{tie.tieCode}</span>
+										<span class="font-bold text-default">{tie.tieCode}</span>
 										<p class="truncate text-sm text-muted-emphasis">
 											{tie.teamAName ?? '未定'} <span class="text-muted">vs</span>
 											{tie.teamBName ?? '未定'}

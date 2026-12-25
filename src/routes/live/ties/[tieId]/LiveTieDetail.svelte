@@ -96,7 +96,7 @@
 				class={cn(
 					'text-xs leading-tight tabular-nums',
 					rubber.winnerSide
-						? 'font-extrabold text-success'
+						? 'font-bold text-success'
 						: isPlaying
 							? 'font-bold text-success'
 							: 'font-bold text-muted-emphasis'
@@ -109,7 +109,7 @@
 					class={cn(
 						'text-2xs tabular-nums',
 						isPlaying && g.gameNo === rubber.gameDetails.length
-							? 'font-medium text-success/80'
+							? 'font-normal text-success/80'
 							: 'text-muted'
 					)}
 				>
@@ -144,7 +144,7 @@
 <div style="view-transition-name: tie-card-{tie.id}">
 	<Card class="mb-4" flush>
 		<div class="px-5 pt-4 pb-3">
-			<p class="text-xs font-medium text-muted">
+			<p class="text-xs font-normal text-muted">
 				{phaseLabel(tie.phase)} · {tie.tieCode}
 			</p>
 			<IconMeta
@@ -155,13 +155,13 @@
 				iconClass="size-3 shrink-0"
 			/>
 			<div class="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-				<p class="min-w-0 truncate font-semibold">{tie.teamAName ?? '未定'}</p>
+				<p class="min-w-0 truncate font-bold">{tie.teamAName ?? '未定'}</p>
 				<div class="text-center">
 					<p class="text-3xl leading-none font-bold text-success tabular-nums">
 						{tie.teamScoreA}<span class="mx-1 text-success/40">–</span>{tie.teamScoreB}
 					</p>
 				</div>
-				<p class="min-w-0 truncate text-right font-semibold">{tie.teamBName ?? '未定'}</p>
+				<p class="min-w-0 truncate text-right font-bold">{tie.teamBName ?? '未定'}</p>
 			</div>
 		</div>
 	</Card>
@@ -182,7 +182,7 @@
 			onclick={() => toggleRubber(rubber.id)}
 		>
 			<!-- スマートフォンでは「女子ダブル/ス」と折り返すので短い表記にする -->
-			<span class="w-12 shrink-0 font-medium text-muted-foreground sm:w-24">
+			<span class="w-12 shrink-0 font-normal text-muted-foreground sm:w-24">
 				<span class="sm:hidden">{rubberShortLabel(rubber.code)}</span>
 				<span class="hidden sm:inline">{rubberLabel(rubber.code)}</span>
 				<!-- 進行中は背景の色で示す。読み上げでは文字で伝える -->
@@ -216,7 +216,7 @@
 				class="border-b border-border-subtle bg-zinc-50 px-5 py-3"
 			>
 				<div class="mb-2 flex items-end justify-between gap-3">
-					<span class="text-xs font-semibold tracking-wide text-muted">スコア推移</span>
+					<span class="text-xs font-bold tracking-wide text-muted">スコア推移</span>
 					{#if currentScore}
 						<p
 							class="text-base leading-none font-bold tabular-nums"

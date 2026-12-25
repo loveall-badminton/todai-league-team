@@ -37,7 +37,7 @@
 				</div>
 				<div>
 					<div class="flex flex-wrap items-center gap-2">
-						<span class="font-mono text-sm font-semibold text-default">
+						<span class="font-mono text-sm font-bold text-default">
 							{editAccount.accountId}
 						</span>
 						<AccountTypeBadge accountType={acctType} />
@@ -52,17 +52,17 @@
 			{const acctType = $derived(accountTypeValue(editAccount))}
 
 			<div class="space-y-3">
-				<h3 class="text-xs font-semibold tracking-wide text-muted">アカウント情報</h3>
+				<h3 class="text-xs font-bold tracking-wide text-muted">アカウント情報</h3>
 				<FormToast result={updateAccount.result} />
 				<form {...updateAccount} class="space-y-3">
 					<input {...updateAccount.fields.userId.as('hidden', editAccount.id)} />
 					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-emphasis">表示名</span>
+						<span class="text-xs font-normal text-muted-emphasis">表示名</span>
 						<AppInput {...updateAccount.fields.name.as('text', editAccount.name)} required />
 					</label>
 					<div class={cn('grid gap-3', acctType === 'team' && 'sm:grid-cols-2')}>
 						<label class="grid gap-1">
-							<span class="text-xs font-medium text-muted-emphasis">種別</span>
+							<span class="text-xs font-normal text-muted-emphasis">種別</span>
 							<AppSelect
 								{...updateAccount.fields.accountType.as('select', acctType)}
 								items={accountTypeItems}
@@ -70,7 +70,7 @@
 						</label>
 						{#if acctType === 'team'}
 							<label class="grid gap-1">
-								<span class="text-xs font-medium text-muted-emphasis">チーム</span>
+								<span class="text-xs font-normal text-muted-emphasis">チーム</span>
 								<AppSelect
 									{...updateAccount.fields.teamId.as('select', editAccount.profile?.teamId ?? '')}
 									items={teamItems}
@@ -87,12 +87,12 @@
 			<div class="my-5 border-t border-border-subtle"></div>
 
 			<div class="space-y-3">
-				<h3 class="text-xs font-semibold tracking-wide text-muted">パスワード変更</h3>
+				<h3 class="text-xs font-bold tracking-wide text-muted">パスワード変更</h3>
 				<FormToast result={resetPassword.result} />
 				<form {...resetPassword} class="space-y-3">
 					<input {...resetPassword.fields.userId.as('hidden', editAccount.id)} />
 					<label class="grid gap-1">
-						<span class="text-xs font-medium text-muted-emphasis">新しいパスワード</span>
+						<span class="text-xs font-normal text-muted-emphasis">新しいパスワード</span>
 						<AppInput
 							{...resetPassword.fields.password.as('password')}
 							autocomplete="new-password"

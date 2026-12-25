@@ -53,11 +53,11 @@
 
 {#snippet playerSelects(serverName: string, receiverName: string)}
 	<label class="grid gap-1">
-		<span class="text-xs font-medium text-muted-foreground">1st サーバー</span>
+		<span class="text-xs font-normal text-muted-foreground">1st サーバー</span>
 		<AppSelect name={serverName} bind:value={initialServerPlayerId} items={serverItems} required />
 	</label>
 	<label class="grid gap-1">
-		<span class="text-xs font-medium text-muted-foreground">1st レシーバー</span>
+		<span class="text-xs font-normal text-muted-foreground">1st レシーバー</span>
 		<AppSelect
 			name={receiverName}
 			bind:value={initialReceiverPlayerId}
@@ -68,7 +68,7 @@
 {/snippet}
 
 <Card>
-	<h2 class="mb-3 font-semibold">
+	<h2 class="mb-3 font-bold">
 		{status === 'scheduled' ? '試合開始' : '次ゲーム開始'}
 	</h2>
 

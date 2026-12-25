@@ -47,7 +47,7 @@
 	<SectionLabel>{label}</SectionLabel>
 	<div class="flex items-start gap-2">
 		{@render teamSelect(a)}
-		<span class="mt-2.5 shrink-0 text-xs font-medium text-muted">vs</span>
+		<span class="mt-2.5 shrink-0 text-xs font-normal text-muted">vs</span>
 		{@render teamSelect(b)}
 	</div>
 </div>

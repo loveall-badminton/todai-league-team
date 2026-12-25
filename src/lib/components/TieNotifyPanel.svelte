@@ -92,14 +92,14 @@
 	{#snippet header()}
 		<div class="flex items-center gap-2">
 			<MessageSquareDashed class="size-4 text-muted-foreground" />
-			<h2 class="text-sm font-semibold text-default">チャット通知文面</h2>
+			<h2 class="text-sm font-bold text-default">チャット通知文面</h2>
 		</div>
 	{/snippet}
 
 	<div class="divide-y divide-border-subtle">
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
-				<p class="text-xs font-medium text-zinc-600">オーダー提出催促</p>
+				<p class="text-xs font-normal text-zinc-600">オーダー提出催促</p>
 				<CopyButton text={reminderText} label="催促文をコピー" />
 			</div>
 			<AppTextarea bind:value={reminderText} rows={5} class="text-xs" />
@@ -107,7 +107,7 @@
 
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
-				<p class="text-xs font-medium text-zinc-600">コール</p>
+				<p class="text-xs font-normal text-zinc-600">コール</p>
 				<CopyButton text={callText} label="コール文をコピー" />
 			</div>
 			<AppTextarea bind:value={callText} rows={4} class="text-xs" />
@@ -115,7 +115,7 @@
 
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
-				<p class="text-xs font-medium text-zinc-600">試合結果</p>
+				<p class="text-xs font-normal text-zinc-600">試合結果</p>
 				<CopyButton text={resultText} label="結果文をコピー" />
 			</div>
 			<AppTextarea bind:value={resultText} rows={7} class="text-xs" />
