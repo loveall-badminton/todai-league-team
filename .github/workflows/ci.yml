@@ -47,6 +47,9 @@ jobs:
       - name: Unit tests
         run: pnpm test
 
+      - name: Build Storybook
+        run: pnpm storybook:build
+
       - name: Typecheck backup worker
         run: pnpm backup:check
 

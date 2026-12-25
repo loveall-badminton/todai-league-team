@@ -1,3 +1,7 @@
+<!--
+@component
+複数行の入力欄。
+-->
 <script lang="ts">
 	import type { HTMLTextareaAttributes } from 'svelte/elements';
 	import { cn } from '#lib/utils/cn.ts';

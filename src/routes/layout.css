@@ -38,14 +38,7 @@
 	--color-info-border: var(--color-blue-200);
 	--color-info-solid: var(--color-blue-600);
 
-	/* Bリーグなど、状態ではない区別に使う色 */
-	--color-accent: var(--color-violet-700);
-	--color-accent-bg: var(--color-violet-50);
-	--color-accent-soft: var(--color-violet-100);
-	--color-accent-border: var(--color-violet-200);
-	--color-accent-solid: var(--color-violet-600);
-
-	/* コートの左右(A側・B側)。審判画面・ライブのグラフ・コート図で同じ色にする */
+	/* A と B の見分け: コートの左右(A側・B側)と、Aリーグ・Bリーグ。審判画面・ライブのグラフ・コート図・リーグの印で同じ色にする */
 	--color-court-a: var(--color-pink-700);
 	--color-court-a-bg: var(--color-pink-50);
 	--color-court-a-soft: var(--color-pink-100);
@@ -169,4 +162,22 @@ select {
 	::view-transition-group(*) {
 		animation: none;
 	}
+}
+
+/* トースト(svelte-sonner の richColors)の色を役割のトークンにする。標準の配色は
+   エラーの文字が淡く、コントラストが 4.5:1 に届かない(Storybook の見本のテストで分かった)。
+   sonner が後から差し込む指定より強くするため :root を付ける */
+:root [data-sonner-toaster][data-sonner-theme='light'] {
+	--success-bg: var(--color-success-bg);
+	--success-border: var(--color-success-border);
+	--success-text: var(--color-success);
+	--info-bg: var(--color-info-bg);
+	--info-border: var(--color-info-border);
+	--info-text: var(--color-info);
+	--warning-bg: var(--color-warning-bg);
+	--warning-border: var(--color-warning-border);
+	--warning-text: var(--color-warning);
+	--error-bg: var(--color-danger-bg);
+	--error-border: var(--color-danger-border);
+	--error-text: var(--color-danger);
 }

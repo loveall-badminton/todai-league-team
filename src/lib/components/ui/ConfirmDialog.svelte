@@ -1,3 +1,7 @@
+<!--
+@component
+実行する前に確認する操作。ボタンを押すとダイアログが開き、確認すると onConfirm を呼ぶ。
+-->
 <script lang="ts">
 	import { Dialog } from 'bits-ui';
 	import AppButton from './AppButton.svelte';
@@ -25,11 +29,14 @@
 		confirmClass = '',
 		children
 	}: {
+		/** onConfirm の代わりに、隠したフォームを送る(form action に送るとき) */
 		formObj?:
 			{ method: HTMLFormAttributes['method']; action: HTMLFormAttributes['action'] } | undefined;
 		hiddenFields?: { name: string; value: string }[];
+		/** 確認したときの処理。失敗(throw)したら理由をトーストで出す */
 		onConfirm?: ((payload?: unknown) => void | Promise<void>) | undefined;
 		confirmPayload?: (() => unknown | Promise<unknown>) | undefined;
+		/** ダイアログを開くボタンの文字 */
 		triggerLabel: string;
 		triggerVariant?: ButtonVariant;
 		triggerSize?: ButtonSize;
@@ -38,6 +45,7 @@
 		disabled?: boolean;
 		title: string;
 		description?: string;
+		/** 確認ボタンの文字。「〜する」の形にする */
 		confirmLabel?: string;
 		confirmVariant?: ButtonVariant;
 		confirmClass?: string;

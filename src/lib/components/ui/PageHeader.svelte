@@ -1,3 +1,7 @@
+<!--
+@component
+画面のいちばん上の見出し。右側の操作は actions に置く。
+-->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils/cn.ts';

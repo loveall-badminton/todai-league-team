@@ -15,8 +15,6 @@ export const buttonStyles = tv({
 			danger: 'rounded-element bg-danger-solid font-bold text-white shadow-sm hover:brightness-95',
 			success: 'rounded-element bg-success-solid font-medium text-white hover:brightness-95',
 			warning: 'rounded-element bg-warning-soft font-medium text-warning hover:brightness-95',
-			violet:
-				'rounded-element border border-accent-border bg-accent-bg font-medium text-accent hover:bg-accent-soft',
 			/** 表の中の「承認」など、色つきの控えめなボタン */
 			successSoft:
 				'rounded-element border border-success-border bg-success-bg font-medium text-success hover:bg-success-soft',

@@ -1,3 +1,7 @@
+<!--
+@component
+色つきの小さなラベル。色は tone(役割)で選ぶ。状態は StatusBadge を使う。
+-->
 <script lang="ts" module>
 	import { tv, type VariantProps } from '#lib/utils/tv.ts';
 
@@ -19,8 +23,7 @@
 				success: '',
 				warning: '',
 				danger: '',
-				accent: '',
-				/** コートの左右(A側・B側) */
+				/** A と B の見分け: コートの左右(A側・B側)と、Aリーグ・Bリーグ */
 				courtA: '',
 				courtB: ''
 			},
@@ -35,7 +38,6 @@
 			{ variant: 'subtle', tone: 'success', class: 'bg-success-soft text-success' },
 			{ variant: 'subtle', tone: 'warning', class: 'bg-warning-soft text-warning' },
 			{ variant: 'subtle', tone: 'danger', class: 'bg-danger-soft text-danger' },
-			{ variant: 'subtle', tone: 'accent', class: 'bg-accent-soft text-accent' },
 			{ variant: 'subtle', tone: 'courtA', class: 'bg-court-a-soft text-court-a' },
 			{ variant: 'subtle', tone: 'courtB', class: 'bg-court-b-soft text-court-b' },
 			{ variant: 'outline', tone: 'neutral', class: 'border-zinc-300 text-muted-foreground' },
@@ -43,7 +45,6 @@
 			{ variant: 'outline', tone: 'success', class: 'border-success-border text-success' },
 			{ variant: 'outline', tone: 'warning', class: 'border-warning-border text-warning' },
 			{ variant: 'outline', tone: 'danger', class: 'border-danger-border text-danger' },
-			{ variant: 'outline', tone: 'accent', class: 'border-accent-border text-accent' },
 			{ variant: 'outline', tone: 'courtA', class: 'border-court-a-border text-court-a' },
 			{ variant: 'outline', tone: 'courtB', class: 'border-court-b-border text-court-b' },
 			{ variant: 'solid', tone: 'neutral', class: 'bg-zinc-800' },
@@ -51,7 +52,6 @@
 			{ variant: 'solid', tone: 'success', class: 'bg-success-solid' },
 			{ variant: 'solid', tone: 'warning', class: 'bg-warning-solid' },
 			{ variant: 'solid', tone: 'danger', class: 'bg-danger-solid' },
-			{ variant: 'solid', tone: 'accent', class: 'bg-accent-solid' },
 			{ variant: 'solid', tone: 'courtA', class: 'bg-court-a-solid' },
 			{ variant: 'solid', tone: 'courtB', class: 'bg-court-b-solid' }
 		],

@@ -78,9 +78,9 @@ describe('statusTextClass / statusDotClass', () => {
 });
 
 describe('groupBadgeTone', () => {
-	test('A is info, B is accent, anything else neutral', () => {
-		expect(groupBadgeTone('A')).toBe('info');
-		expect(groupBadgeTone('B')).toBe('accent');
+	test('the leagues take the court A and B colours, anything else neutral', () => {
+		expect(groupBadgeTone('A')).toBe('courtA');
+		expect(groupBadgeTone('B')).toBe('courtB');
 		expect(groupBadgeTone(null)).toBe('neutral');
 		expect(groupBadgeTone('C')).toBe('neutral');
 	});

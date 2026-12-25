@@ -1,3 +1,7 @@
+<!--
+@component
+タブ。項目ごとに件数を出せる。
+-->
 <script lang="ts">
 	import { Tabs } from 'bits-ui';
 	import { cn } from '#lib/utils/cn.ts';

@@ -1,3 +1,7 @@
+<!--
+@component
+アイコンと短い値。マウスを載せると「ラベル: 値」が出る。
+-->
 <script lang="ts">
 	import { cn } from '#lib/utils/cn.ts';
 	import { Tooltip } from 'bits-ui';

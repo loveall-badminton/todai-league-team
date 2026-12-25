@@ -14,6 +14,7 @@
 		class: className = '',
 		children
 	}: {
+		/** 役割。warning は運営の対応が要ること、danger は失敗や取り返しのつかないこと */
 		tone?: NoticeTone;
 		/** 先頭のアイコン。中に操作ボタンなどを並べるときは false にしてもよい */
 		icon?: boolean;

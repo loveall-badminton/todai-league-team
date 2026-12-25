@@ -1,3 +1,7 @@
+<!--
+@component
+審判の得点ボタン。指やペンが画面にかすっただけで点が入らないよう、タッチは長押しで決まる。マウスとキーボードはすぐ決まる。
+-->
 <script lang="ts">
 	import { cn } from '#lib/utils/cn.ts';
 
@@ -13,9 +17,13 @@
 	}: {
 		class?: string;
 		disabled?: boolean;
+		/** タッチで決まるまでの長押しの時間(ミリ秒) */
 		threshold?: number;
+		/** タッチが threshold より短かったとき(点は入らない) */
 		onShortPress?: () => void;
+		/** タッチの長押しで決まったとき。無ければ囲んでいるフォームを送る */
 		onLongPress?: () => void;
+		/** マウスとキーボードの操作。すぐ呼ばれる */
 		onclick?: (event: MouseEvent) => void;
 		children: import('svelte').Snippet;
 		type?: 'submit' | 'button';
