@@ -22,8 +22,21 @@ export function isNetworkError(err: unknown): boolean {
 	);
 }
 
+/**
+ * データベースの内部エラー(drizzle の Failed query: …、D1_ERROR、SQLITE_…)か。
+ * SQL 文や引数が入っているので、利用者には見せない。
+ */
+export function isInternalDbError(err: unknown): boolean {
+	return err instanceof Error && /^Failed query:|D1_ERROR|SQLITE_[A-Z]+/.test(err.message);
+}
+
 export function errorMessage(err: unknown, fallback = '処理に失敗しました'): string {
 	if (isHttpError(err)) return err.body.message || fallback;
+	if (isInternalDbError(err)) {
+		// 画面には出さない代わりに、原因を追えるようログに残す(サーバーなら Workers のログ)
+		console.error('[db]', err);
+		return fallback;
+	}
 	// ブラウザーの英語の文言(Failed to fetch など)をそのまま見せない
 	if (isNetworkError(err)) return NETWORK_ERROR_MESSAGE;
 	if (err instanceof Error) return err.message || fallback;
