@@ -219,7 +219,7 @@
 							aria-label="スコア推移の得点 {currentScore.scoreA}–{currentScore.scoreB}"
 						>
 							<span class="text-court-a">{currentScore.scoreA}</span>
-							<span class="mx-1 text-zinc-300">–</span>
+							<span class="mx-1 text-muted" aria-hidden="true">–</span>
 							<span class="text-court-b">{currentScore.scoreB}</span>
 						</p>
 					{/if}

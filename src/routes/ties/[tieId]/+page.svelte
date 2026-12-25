@@ -311,7 +311,6 @@
 			rubbers={rubbers.map(toRubberRow)}
 			teamAName={teamName(tie.teamAId)}
 			teamBName={teamName(tie.teamBId)}
-			variant="table"
 			extraHead={rubberExtraHead}
 			extraCell={rubberExtraCell}
 		/>

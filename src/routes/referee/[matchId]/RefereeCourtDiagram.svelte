@@ -60,7 +60,7 @@
 				>レシーバー</span
 			>
 		{:else}
-			<span class="text-xs text-zinc-300">—</span>
+			<span class="text-xs text-muted">—</span>
 		{/if}
 		<p class="text-sm leading-tight font-medium text-zinc-800">{playerName(playerId)}</p>
 	</div>
@@ -103,7 +103,7 @@
 					class="col-start-2 row-span-2 row-start-1 flex items-center justify-center border-x-2 border-zinc-400 bg-zinc-100"
 				>
 					<span
-						class="text-2xs font-medium tracking-widest text-muted"
+						class="text-2xs font-medium tracking-widest text-muted-foreground"
 						style="writing-mode: vertical-rl">ネット</span
 					>
 				</div>
@@ -128,7 +128,7 @@
 				{/if}
 				<div class="flex items-center justify-center border-x-2 border-zinc-400 bg-zinc-100">
 					<span
-						class="text-2xs font-medium tracking-widest text-muted"
+						class="text-2xs font-medium tracking-widest text-muted-foreground"
 						style="writing-mode: vertical-rl">NET</span
 					>
 				</div>

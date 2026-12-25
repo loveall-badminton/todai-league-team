@@ -19,9 +19,7 @@ function makeRubber(overrides: Partial<RubberRow> = {}): RubberRow {
 	};
 }
 
-// ─── compact variant (default) ───────────────────────────────────────────────
-
-describe('TieRubberList.svelte — compact variant', () => {
+describe('TieRubberList.svelte — rows', () => {
 	it('renders team names in header', async () => {
 		render(TieRubberList, {
 			rubbers: [makeRubber()],
@@ -63,16 +61,6 @@ describe('TieRubberList.svelte — compact variant', () => {
 		// Both sides empty → two「—」marks
 		const dashes = page.getByText('—');
 		await expect.element(dashes.first()).toBeInTheDocument();
-	});
-
-	it('shows status label when gamesScore is null', async () => {
-		render(TieRubberList, {
-			rubbers: [makeRubber({ status: 'scheduled', gamesScore: null })],
-			teamAName: 'A',
-			teamBName: 'B'
-		});
-		// rubberStatusLabel('scheduled') = '予定'
-		await expect.element(page.getByText('予定')).toBeInTheDocument();
 	});
 
 	it('shows gamesScore instead of status when provided', async () => {
@@ -120,15 +108,6 @@ describe('TieRubberList.svelte — compact variant', () => {
 		// loserLabel only appears when there is a winner
 		const el = page.getByText('棄権');
 		await expect.element(el).not.toBeInTheDocument();
-	});
-
-	it('shows playing status while a rubber is in progress', async () => {
-		render(TieRubberList, {
-			rubbers: [makeRubber({ status: 'playing' })],
-			teamAName: 'A',
-			teamBName: 'B'
-		});
-		await expect.element(page.getByText('進行中')).toBeInTheDocument();
 	});
 
 	it('renders winner player name with the final game score', async () => {
@@ -197,15 +176,12 @@ describe('TieRubberList.svelte — compact variant', () => {
 	});
 });
 
-// ─── table variant ───────────────────────────────────────────────────────────
-
-describe('TieRubberList.svelte — table variant', () => {
+describe('TieRubberList.svelte — table', () => {
 	it('renders column headers with team names', async () => {
 		render(TieRubberList, {
 			rubbers: [makeRubber()],
 			teamAName: 'チームX',
-			teamBName: 'チームY',
-			variant: 'table'
+			teamBName: 'チームY'
 		});
 		// Team names appear in <th> elements — use getByText since columnheader role isn't computed
 		await expect.element(page.getByText('チームX', { exact: true })).toBeInTheDocument();
@@ -216,29 +192,26 @@ describe('TieRubberList.svelte — table variant', () => {
 		render(TieRubberList, {
 			rubbers: [],
 			teamAName: 'A',
-			teamBName: 'B',
-			variant: 'table'
+			teamBName: 'B'
 		});
 		await expect.element(page.getByText('種目が作成されていません')).toBeInTheDocument();
 	});
 
-	it('shows「—」in score cell when gamesScore is null (table variant)', async () => {
+	it('shows「—」in score cell when gamesScore is null', async () => {
 		render(TieRubberList, {
 			rubbers: [makeRubber({ gamesScore: null, playersA: [], playersB: [] })],
 			teamAName: 'A',
-			teamBName: 'B',
-			variant: 'table'
+			teamBName: 'B'
 		});
 		// Empty player sides render '—' placeholders
 		await expect.element(page.getByText('—').first()).toBeInTheDocument();
 	});
 
-	it('renders a playing rubber row in table variant', async () => {
+	it('renders a playing rubber row', async () => {
 		render(TieRubberList, {
 			rubbers: [makeRubber({ status: 'playing' })],
 			teamAName: 'A',
-			teamBName: 'B',
-			variant: 'table'
+			teamBName: 'B'
 		});
 		await expect.element(page.getByText('女子ダブルス')).toBeInTheDocument();
 		await expect.element(page.getByText('田中花子')).toBeInTheDocument();

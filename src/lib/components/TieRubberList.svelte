@@ -1,6 +1,7 @@
 <script lang="ts">
+	import ScrollRegion from '#lib/components/ui/ScrollRegion.svelte';
 	import type { Snippet } from 'svelte';
-	import { rubberLabel, rubberStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import { rubberLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { cn } from '#lib/utils/cn.ts';
 	import type { RubberRow } from '#lib/types/entities.ts';
 
@@ -8,14 +9,12 @@
 		rubbers,
 		teamAName,
 		teamBName,
-		variant = 'compact',
 		extraHead,
 		extraCell
 	}: {
 		rubbers: RubberRow[];
 		teamAName: string;
 		teamBName: string;
-		variant?: 'compact' | 'table';
 		extraHead?: Snippet;
 		extraCell?: Snippet<[RubberRow]>;
 	} = $props();
@@ -32,11 +31,11 @@
 				</div>
 			{/each}
 			{#if isLoser && rubber.loserLabel}
-				<p class="text-2xs text-zinc-400">{rubber.loserLabel}</p>
+				<p class="text-2xs text-muted">{rubber.loserLabel}</p>
 			{/if}
 		</div>
 	{:else}
-		<span class="text-zinc-400">—</span>
+		<span class="text-muted">—</span>
 	{/if}
 {/snippet}
 
@@ -60,94 +59,62 @@
 				class={cn(
 					'tabular-nums',
 					isPlaying && g.gameNo === rubber.gameDetails.length
-						? 'font-medium text-success/80'
-						: 'text-zinc-400',
-					variant === 'compact' ? 'text-2xs' : 'text-2xs'
+						? 'font-medium text-success'
+						: 'text-muted',
+					'text-2xs'
 				)}
 			>
 				{g.scoreA}–{g.scoreB}
 			</p>
 		{/each}
-	{:else if variant === 'compact'}
-		<span class="text-zinc-400">{rubberStatusLabel(rubber.status)}</span>
 	{:else}
-		<span class="text-zinc-300">—</span>
+		<span class="text-muted">—</span>
 	{/if}
 {/snippet}
 
-{#if variant === 'compact'}
-	<!-- Compact grid layout (live page card style) -->
-	<div class="overflow-x-auto">
-		<div class="min-w-88">
-			<div
-				class="grid grid-cols-[4rem_1fr_5rem_1fr] items-center gap-x-2 px-4 py-1 text-2xs font-medium tracking-wider text-zinc-300"
-			>
-				<span></span>
-				<span class="truncate">{teamAName}</span>
-				<span class="text-center">スコア</span>
-				<span class="truncate text-right">{teamBName}</span>
-			</div>
+<!-- Full table layout (tie detail style) -->
+<ScrollRegion label="種目の一覧">
+	<table class="w-full min-w-[18rem] text-sm text-nowrap sm:min-w-150">
+		<thead>
+			<tr class="border-b border-zinc-100">
+				<th
+					class="w-24 px-2 py-3 text-left text-2xs font-medium text-muted sm:w-32 sm:px-4 sm:text-xs"
+					>種目</th
+				>
+				<th class="px-2 py-3 text-left text-2xs font-medium text-muted sm:px-4 sm:text-xs"
+					>{teamAName}</th
+				>
+				<th
+					class="w-20 px-2 py-3 text-center text-2xs font-medium text-muted sm:w-24 sm:px-4 sm:text-xs"
+					>スコア</th
+				>
+				<th class="px-2 py-3 text-left text-2xs font-medium text-muted sm:px-4 sm:text-xs"
+					>{teamBName}</th
+				>
+				{@render extraHead?.()}
+			</tr>
+		</thead>
+		<tbody>
 			{#each rubbers as rubber (rubber.id)}
 				{const isPlaying = $derived(rubber.status === 'playing')}
-				<div
-					class={cn(
-						'grid grid-cols-[4rem_1fr_auto_1fr] items-center gap-x-2 border-t border-zinc-50 px-4 py-2 text-xs',
-						isPlaying && 'bg-success-bg'
-					)}
-				>
-					<span class="font-medium text-zinc-400">{rubberLabel(rubber.code)}</span>
-					<div class="min-w-0">{@render playerNames(rubber.playersA, 'A', rubber)}</div>
-					<div class="shrink-0 text-center">{@render scoreCell(rubber)}</div>
-					<div class="min-w-0 text-right">{@render playerNames(rubber.playersB, 'B', rubber)}</div>
-				</div>
-			{/each}
-		</div>
-	</div>
-{:else}
-	<!-- Full table layout (tie detail style) -->
-	<div class="overflow-x-auto">
-		<table class="w-full min-w-[18rem] text-sm text-nowrap sm:min-w-150">
-			<thead>
-				<tr class="border-b border-zinc-100">
-					<th
-						class="w-24 px-2 py-3 text-left text-2xs font-medium text-zinc-400 sm:w-32 sm:px-4 sm:text-xs"
-						>種目</th
+				<tr class={cn('border-b border-zinc-100 last:border-0', isPlaying && 'bg-success-bg')}>
+					<td class="px-2 py-3 font-medium sm:px-4">{rubberLabel(rubber.code)}</td>
+					<td class="px-2 py-3 text-sm sm:px-4"
+						>{@render playerNames(rubber.playersA, 'A', rubber)}</td
 					>
-					<th class="px-2 py-3 text-left text-2xs font-medium text-zinc-400 sm:px-4 sm:text-xs"
-						>{teamAName}</th
+					<td class="px-2 py-3 text-center sm:px-4">{@render scoreCell(rubber)}</td>
+					<td class="px-2 py-3 text-sm sm:px-4"
+						>{@render playerNames(rubber.playersB, 'B', rubber)}</td
 					>
-					<th
-						class="w-20 px-2 py-3 text-center text-2xs font-medium text-zinc-400 sm:w-24 sm:px-4 sm:text-xs"
-						>スコア</th
-					>
-					<th class="px-2 py-3 text-left text-2xs font-medium text-zinc-400 sm:px-4 sm:text-xs"
-						>{teamBName}</th
-					>
-					{@render extraHead?.()}
+					{@render extraCell?.(rubber)}
 				</tr>
-			</thead>
-			<tbody>
-				{#each rubbers as rubber (rubber.id)}
-					{const isPlaying = $derived(rubber.status === 'playing')}
-					<tr class={cn('border-b border-zinc-100 last:border-0', isPlaying && 'bg-success-bg')}>
-						<td class="px-2 py-3 font-medium sm:px-4">{rubberLabel(rubber.code)}</td>
-						<td class="px-2 py-3 text-sm sm:px-4"
-							>{@render playerNames(rubber.playersA, 'A', rubber)}</td
-						>
-						<td class="px-2 py-3 text-center sm:px-4">{@render scoreCell(rubber)}</td>
-						<td class="px-2 py-3 text-sm sm:px-4"
-							>{@render playerNames(rubber.playersB, 'B', rubber)}</td
-						>
-						{@render extraCell?.(rubber)}
-					</tr>
-				{:else}
-					<tr>
-						<td colspan="99" class="px-4 py-6 text-center text-sm text-zinc-400">
-							種目が作成されていません
-						</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
-	</div>
-{/if}
+			{:else}
+				<tr>
+					<td colspan="99" class="px-4 py-6 text-center text-sm text-muted">
+						種目が作成されていません
+					</td>
+				</tr>
+			{/each}
+		</tbody>
+	</table>
+</ScrollRegion>

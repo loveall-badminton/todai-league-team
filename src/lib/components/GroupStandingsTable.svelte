@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ScrollRegion from '#lib/components/ui/ScrollRegion.svelte';
 	import StatusBadge from './StatusBadge.svelte';
 	import { resolve } from '$app/paths';
 	import type { EntityOption } from '#lib/types/entities.ts';
@@ -37,34 +38,31 @@
 	}
 </script>
 
-<div class="overflow-x-auto">
+<ScrollRegion label="順位表">
 	<table class="w-full min-w-md text-sm whitespace-nowrap sm:min-w-180">
 		<thead>
 			<tr class="border-b border-zinc-100">
-				<th class="w-8 px-2 py-2 text-left text-xs font-medium text-zinc-400 sm:w-10 sm:px-4"
-					>順位</th
-				>
-				<th
-					class="min-w-24 px-2 py-2 text-left text-xs font-medium text-zinc-400 sm:min-w-28 sm:px-4"
+				<th class="w-8 px-2 py-2 text-left text-xs font-medium text-muted sm:w-10 sm:px-4">順位</th>
+				<th class="min-w-24 px-2 py-2 text-left text-xs font-medium text-muted sm:min-w-28 sm:px-4"
 					>チーム</th
 				>
 				{#each teams as team (team.id)}
 					<th
-						class="min-w-14 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:min-w-18 sm:px-2 sm:text-xs"
+						class="min-w-14 px-1 py-2 text-center text-2xs font-medium text-muted sm:min-w-18 sm:px-2 sm:text-xs"
 					>
 						{team.name}
 					</th>
 				{/each}
 				<th
-					class="w-12 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
+					class="w-12 px-1 py-2 text-center text-2xs font-medium text-muted sm:w-16 sm:px-2 sm:text-xs"
 					>団体</th
 				>
 				<th
-					class="w-12 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
+					class="w-12 px-1 py-2 text-center text-2xs font-medium text-muted sm:w-16 sm:px-2 sm:text-xs"
 					>種目</th
 				>
 				<th
-					class="w-12 px-1 py-2 text-center text-2xs font-medium text-zinc-400 sm:w-16 sm:px-2 sm:text-xs"
+					class="w-12 px-1 py-2 text-center text-2xs font-medium text-muted sm:w-16 sm:px-2 sm:text-xs"
 					>ゲーム</th
 				>
 				{@render extraHead?.()}
@@ -85,16 +83,14 @@
 							row.requiresTiebreaker && 'bg-warning-bg'
 						)}
 					>
-						<td
-							class="px-2 py-2.5 text-center text-sm font-bold text-zinc-400 tabular-nums sm:px-4"
-						>
+						<td class="px-2 py-2.5 text-center text-sm font-bold text-muted tabular-nums sm:px-4">
 							{row.rank ?? '—'}
 						</td>
 						<td class="px-2 py-2.5 font-medium text-zinc-950 sm:px-4">{row.teamName}</td>
 						{#each teams as col (col.id)}
 							<td class="px-1 py-2.5 text-center sm:px-2">
 								{#if row.teamId === col.id}
-									<span class="text-zinc-200">—</span>
+									<span class="text-muted">—</span>
 								{:else}
 									{const cell = $derived(cellInfo(row.teamId, col.id))}
 									{#if cell?.done}
@@ -114,7 +110,7 @@
 													colorClass
 												)}
 											>
-												<span class="font-normal opacity-50">{cell.tie.tieCode}</span>
+												<span class="font-normal">{cell.tie.tieCode}</span>
 												<span class="tabular-nums">{cell.myScore}–{cell.theirScore}</span>
 											</a>
 										{:else}
@@ -124,7 +120,7 @@
 													colorClass
 												)}
 											>
-												<span class="font-normal opacity-50">{cell.tie.tieCode}</span>
+												<span class="font-normal">{cell.tie.tieCode}</span>
 												<span class="tabular-nums">{cell.myScore}–{cell.theirScore}</span>
 											</span>
 										{/if}
@@ -135,21 +131,21 @@
 												data-sveltekit-preload-data="tap"
 												class="inline-flex flex-col items-center hover:opacity-80"
 											>
-												<span class="text-2xs text-zinc-400">{cell.tie.tieCode}</span>
+												<span class="text-2xs text-muted">{cell.tie.tieCode}</span>
 												<StatusBadge
 													status={cell.tie.status === 'playing' ? 'playing' : 'scheduled'}
 												/>
 											</a>
 										{:else}
 											<div class="inline-flex flex-col items-center">
-												<span class="text-2xs text-zinc-400">{cell.tie.tieCode}</span>
+												<span class="text-2xs text-muted">{cell.tie.tieCode}</span>
 												<StatusBadge
 													status={cell.tie.status === 'playing' ? 'playing' : 'scheduled'}
 												/>
 											</div>
 										{/if}
 									{:else}
-										<span class="text-xs text-zinc-300">-</span>
+										<span class="text-xs text-muted">-</span>
 									{/if}
 								{/if}
 							</td>
@@ -160,7 +156,7 @@
 						<td class="px-1 py-2.5 text-center text-zinc-700 tabular-nums sm:px-2">
 							{row.rubbersWon}-{row.rubbersLost}
 						</td>
-						<td class="px-1 py-2.5 text-center text-zinc-400 tabular-nums sm:px-2">
+						<td class="px-1 py-2.5 text-center text-muted tabular-nums sm:px-2">
 							{row.gamesWon}-{row.gamesLost}
 						</td>
 						{@render extraCell?.(row)}
@@ -169,4 +165,4 @@
 			{/if}
 		</tbody>
 	</table>
-</div>
+</ScrollRegion>

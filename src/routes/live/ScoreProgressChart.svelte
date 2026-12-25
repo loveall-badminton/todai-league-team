@@ -126,7 +126,14 @@
 		</div>
 		<div class="h-40 w-full" bind:clientWidth={width} bind:clientHeight={height}>
 			{#if width > 0 && height > 0}
-				<svg {width} {height} role="img" onmousemove={onMouseMove} onmouseleave={onMouseLeave}>
+				<svg
+					{width}
+					{height}
+					role="img"
+					aria-label={`スコア推移(${nameA} 対 ${nameB})`}
+					onmousemove={onMouseMove}
+					onmouseleave={onMouseLeave}
+				>
 					<g transform="translate({margin.left},{margin.top})">
 						<!-- Y grid lines + ticks -->
 						{#each yTicks as tick (tick)}

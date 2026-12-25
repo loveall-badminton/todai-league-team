@@ -96,11 +96,11 @@
 											{tie.tieCode}
 										</span>
 										{#if tie.scheduledStartAt}
-											<span class="text-zinc-300">·</span>
+											<span class="text-muted" aria-hidden="true">·</span>
 											<span
 												class={cn(
 													'inline-flex min-w-0 items-center gap-0.5 whitespace-nowrap tabular-nums',
-													myTie ? 'text-info' : 'text-zinc-400'
+													myTie ? 'text-info' : 'text-muted'
 												)}
 											>
 												<Clock class="size-3 shrink-0" />

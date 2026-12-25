@@ -49,7 +49,7 @@
 			<p
 				class={cn(
 					'text-xs font-medium',
-					isCurrent ? 'text-default' : isComplete ? 'text-muted-foreground' : 'text-zinc-300'
+					isCurrent ? 'text-default' : isComplete ? 'text-muted-foreground' : 'text-muted'
 				)}
 			>
 				{step.label}

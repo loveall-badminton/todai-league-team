@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ScrollRegion from '#lib/components/ui/ScrollRegion.svelte';
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { cn } from '#lib/utils/cn.ts';
@@ -49,7 +50,7 @@
 				{/if}
 			</div>
 
-			<div class="overflow-x-auto">
+			<ScrollRegion label={`第${game.gameNo}ゲームのスコアシート`}>
 				<table class="w-full border-collapse text-xs">
 					<tbody>
 						{#each aPlayers as player (player.id)}
@@ -75,7 +76,7 @@
 												<div class="flex items-center border-r-2 border-zinc-300"></div>
 											{/if}
 										{:else}
-											<div class="px-2 py-1.5 text-zinc-300">—</div>
+											<div class="px-2 py-1.5 text-muted">—</div>
 										{/each}
 									</div>
 								</td>
@@ -127,7 +128,7 @@
 												<div class="flex items-center border-r-2 border-zinc-300"></div>
 											{/if}
 										{:else}
-											<div class="px-2 py-1.5 text-zinc-300">—</div>
+											<div class="px-2 py-1.5 text-muted">—</div>
 										{/each}
 									</div>
 								</td>
@@ -135,7 +136,7 @@
 						{/each}
 					</tbody>
 				</table>
-			</div>
+			</ScrollRegion>
 
 			<div class="mt-2 flex items-center gap-4 text-2xs text-muted">
 				<span>太線 ＝ サービスオーバー</span>
