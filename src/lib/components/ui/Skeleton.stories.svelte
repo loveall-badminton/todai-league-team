@@ -3,7 +3,7 @@
 	import Card from './Card.svelte';
 	import Skeleton from './Skeleton.svelte';
 
-	// 読み込み中の形。ライブ画面の一覧や順位表が、データが届くまでこの形を出す
+	// 読み込み中の形。ライブ画面の一覧や順位表で、データが届くまでこの形を表示する
 	const { Story } = defineMeta({
 		title: 'UI/Skeleton',
 		component: Skeleton,

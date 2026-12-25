@@ -3,7 +3,7 @@
 	import { finishedMatch } from '../../stories/fixtures/match';
 	import ScoreProgressChart from './ScoreProgressChart.svelte';
 
-	// ライブの対戦の画面のスコア推移のグラフ。点の流れは本物の点数計算で作ったもの
+	// ライブ対戦画面のスコア推移グラフ。点の流れは本物の点数計算で作ったもの
 	const points = finishedMatch.events
 		.filter((e) => e.eventType === 'rally_won')
 		.map((e) => ({

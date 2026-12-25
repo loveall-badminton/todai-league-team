@@ -165,7 +165,7 @@ select {
 }
 
 /* トースト(svelte-sonner の richColors)の色を役割のトークンにする。標準の配色は
-   エラーの文字が淡く、コントラストが 4.5:1 に届かない(Storybook の見本のテストで分かった)。
+   エラーの文字が淡く、コントラストが 4.5:1 に届かない(Storybook の見本テストで分かった)。
    sonner が後から差し込む指定より強くするため :root を付ける */
 :root [data-sonner-toaster][data-sonner-theme='light'] {
 	--success-bg: var(--color-success-bg);

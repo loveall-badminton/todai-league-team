@@ -9,7 +9,7 @@
 	} from '../../stories/fixtures/league';
 	import GroupStandingsTable from './GroupStandingsTable.svelte';
 
-	// リーグの順位表と星取表。ライブの順位、リーグの画面で使う
+	// リーグの順位表と星取表。ライブの順位画面とリーグ画面で使う
 	const { Story } = defineMeta({
 		title: 'Screens/League/GroupStandingsTable',
 		component: GroupStandingsTable,

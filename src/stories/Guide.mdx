@@ -5,8 +5,8 @@ import { Meta } from '@storybook/addon-docs/blocks';
 # 東大リーグ団体戦のデザインシステム
 
 この Storybook は、画面を作るときに使う部品と決まりの見本です。決まりの本体は
-`src/routes/layout.css` の `@theme` にあり、決まりの外の書き方は
-`src/lib/designRules.test.ts` がテストで止めます。
+`src/routes/layout.css` の `@theme` にあり、決まりから外れた書き方は
+`src/lib/designRules.test.ts` のテストで止めます。
 
 ## 見る順番
 
@@ -14,19 +14,19 @@ import { Meta } from '@storybook/addon-docs/blocks';
   court-a / court-b)で指定し、amber や emerald のような色の名前は使いません。A と B の見分け
   (コートの左右、Aリーグ・Bリーグ)は court-a / court-b の一組だけを使います。
 - **UI** — どの画面でも使う部品(`src/lib/components/ui/`)。
-- **Domain** — 大会の言葉を知っている部品(`src/lib/components/`)。
+- **Domain** — 大会の用語を扱う部品(`src/lib/components/`)。
 - **Screens** — 画面の一部を、仮のデータで並べたもの。
 
-上のツールバーの画面幅の切り替えで、iPhone SE・iPhone・PC の幅にできます。審判・チーム・
+上のツールバーで画面幅を切り替えると、iPhone SE・iPhone・PC の幅にできます。審判・チーム・
 ライブの画面はスマホ、運営の画面は PC で使われます。
 
 ## どの部品を使うか
 
 - **ボタン** — `AppButton`。`variant` で役割を選ぶ。取り返しのつかない操作は `danger` / `dangerLink`。
-- **実行前に確認する操作** — `ConfirmDialog`。失敗したら理由をトーストで出す。
+- **実行前に確認が必要な操作** — `ConfirmDialog`。失敗したら理由をトーストで出す。
 - **対戦・種目・試合・オーダーの状態** — `StatusBadge`。色は `statusTone` が決める。画面ごとに色を決めない。
-- **状態ではない区別** — `Badge` の `tone`。リーグは `GroupBadge`、コートの左右は `courtA` / `courtB`(リーグも同じ色)。
-- **画面に残しておく説明・注意** — `Notice`。一回きりの結果(保存した、失敗した)はトースト。
+- **状態以外の区別** — `Badge` の `tone`。リーグは `GroupBadge`、コートの左右は `courtA` / `courtB`(リーグも同じ色)。
+- **画面に残しておく説明・注意** — `Notice`。一時的な結果(保存した、失敗した)はトースト。
 - **押すと別の画面に移るカード型の行** — `LinkCard`。
 - **まとまりの枠** — `Card`。何もないときは `EmptyState`。
 - **入力欄** — `AppInput` / `AppTextarea` / `AppSelect` / `AppMultipleSelect` / `AppCheckbox`。
@@ -38,5 +38,5 @@ import { Meta } from '@storybook/addon-docs/blocks';
 - 角の丸みは `rounded-container`(カード・ダイアログ)、`rounded-element`(行・入力欄・ボタン)、
   `rounded-control`(小さいボタン・選択肢)、`rounded-full` のどれか。
 - キーボードで移動したときの青い枠(`--color-focus`)を `outline-none` で消さない。
-- 見本はテストとして描かれ、axe でアクセシビリティを調べられる。コントラストで落ちたら、
-  トークンの段が淡すぎるということ。
+- 見本はテストとして描画し、axe でアクセシビリティを検査する。コントラストで落ちたら、
+  トークンの段が淡すぎる。

@@ -1,6 +1,6 @@
 <!--
 @component
-横にスクロールする表や一覧の枠。名前(label)を付け、キーボードでも(Tab で選んで矢印キーで)スクロールできるようにする。
+横にスクロールする表や一覧の枠。名前(label)を付け、キーボードでも Tab で選んで矢印キーでスクロールできるようにする。
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';

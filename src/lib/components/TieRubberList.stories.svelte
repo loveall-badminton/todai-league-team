@@ -4,7 +4,7 @@
 	import { tieRubbers } from '../../stories/fixtures/league';
 	import TieRubberList from './TieRubberList.svelte';
 
-	// 対戦の 5 種目の表(運営の対戦の画面、PC)。右の「状態」「操作」の列は画面が extraCell で足す
+	// 対戦 5 種目の表(運営の対戦画面、PC)。右の「状態」「操作」の列は呼び出し元の画面から extraCell で足す
 	const { Story } = defineMeta({
 		title: 'Screens/Tie/TieRubberList',
 		component: TieRubberList,

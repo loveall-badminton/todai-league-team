@@ -46,7 +46,7 @@
 		<AppDialog
 			open
 			title={args.title}
-			description="スマホでは左右に余白を残し、長い中身はダイアログの中でスクロールします。"
+			description="スマホでは左右に余白を残し、中身が長いときはダイアログの中でスクロールします。"
 			size={args.size}
 		>
 			<div class="space-y-3">

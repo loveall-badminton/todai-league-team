@@ -1,6 +1,6 @@
 <!--
 @component
-実行する前に確認する操作。ボタンを押すとダイアログが開き、確認すると onConfirm を呼ぶ。
+実行前に確認を求めるダイアログ。ボタンを押すと開き、確認すると onConfirm を呼ぶ。
 -->
 <script lang="ts">
 	import AppButton from './AppButton.svelte';
@@ -29,7 +29,7 @@
 		confirmClass = '',
 		children
 	}: {
-		/** onConfirm の代わりに、隠したフォームを送る(form action に送るとき) */
+		/** onConfirm の代わりに、非表示のフォームを送る(form action に送るとき) */
 		formObj?:
 			{ method: HTMLFormAttributes['method']; action: HTMLFormAttributes['action'] } | undefined;
 		hiddenFields?: { name: string; value: string }[];
