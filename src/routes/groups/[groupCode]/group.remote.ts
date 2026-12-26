@@ -3,12 +3,11 @@ import { requireAdmin } from '#lib/server/auth/access.ts';
 import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { emptyToNull } from '#lib/utils/validation.ts';
 import {
-	getTeamWithPlayers,
 	listGroupTies,
+	listPlayersByTeamIds,
 	listRankingTiebreakers,
 	listScoringRules,
 	listTeams,
-	listTeamsByGroup,
 	reorderTies,
 	setGroupStandingOverride
 } from '#lib/server/repositories/tokyoLeagueRepository.ts';
@@ -44,18 +43,19 @@ export const getGroupRealtimeData = query(v.string(), async (groupCodeValue) => 
 export const getGroupPageData = query(v.string(), async (groupCodeValue) => {
 	requireAdmin();
 	const groupCode = parseGroupCode(groupCodeValue);
+	// 得点ルールが足りなければ先に作るので、listScoringRules より前に済ませる
 	const settings = await ensureDefaultSettings();
-	const [groupTeams, allTeams, scoringRules] = await Promise.all([
-		listTeamsByGroup(groupCode),
-		listTeams(),
-		listScoringRules()
-	]);
-	const groupTeamPlayers = await Promise.all(
-		groupTeams.map(async (team) => ({
-			teamId: team.id,
-			players: (await getTeamWithPlayers(team.id))?.players ?? []
-		}))
+	const [allTeams, scoringRules] = await Promise.all([listTeams(), listScoringRules()]);
+	// listTeamsByGroup と同じ条件・同じ並び(listTeams は表示順に並ぶ)
+	const groupTeams = allTeams.filter(
+		(team) => team.groupCode === groupCode && team.status === 'active'
 	);
+	// 選手は全チーム分を 1 回で引く(チームごとに引くと N+1 になる)
+	const playersByTeamId = await listPlayersByTeamIds(groupTeams.map((team) => team.id));
+	const groupTeamPlayers = groupTeams.map((team) => ({
+		teamId: team.id,
+		players: playersByTeamId.get(team.id) ?? []
+	}));
 
 	return {
 		groupCode,

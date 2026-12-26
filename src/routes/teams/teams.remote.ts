@@ -2,8 +2,8 @@ import { command, form } from '$app/server';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import {
 	createTeam,
-	createTeamPlayer,
-	getTeamWithPlayers,
+	importTeamsAndPlayers,
+	listPlayersByTeamIds,
 	listTeams,
 	reorderTeams
 } from '#lib/server/repositories/tokyoLeagueRepository.ts';
@@ -23,9 +23,6 @@ export const importTeams = form(importTeamsSchema, async ({ file }) => {
 
 	const allTeams = await listTeams();
 	const teamsByName = new Map(allTeams.map((t) => [t.name, t]));
-	const now = new Date().toISOString();
-	let addedCount = 0;
-	const createdTeams: string[] = [];
 
 	const byTeam = new Map<string, typeof entries>();
 	for (const entry of entries) {
@@ -33,33 +30,41 @@ export const importTeams = form(importTeamsSchema, async ({ file }) => {
 		byTeam.get(entry.teamName)!.push(entry);
 	}
 
+	// 既存チームの選手は 1 回で引き、書き込みは最後に 1 回の batch にまとめる
+	const existingTeamIds = [...byTeam.keys()]
+		.map((name) => teamsByName.get(name)?.id)
+		.filter((id): id is string => !!id);
+	const playersByTeamId = await listPlayersByTeamIds(existingTeamIds);
+
+	const newTeams: { id: string; name: string; displayOrder: number }[] = [];
+	const players: Parameters<typeof importTeamsAndPlayers>[0]['players'] = [];
 	for (const [teamName, teamEntries] of byTeam) {
-		const foundTeam = teamsByName.get(teamName);
-		let teamId: string;
-		if (foundTeam) {
-			teamId = foundTeam.id;
-		} else {
-			teamId = await createTeam({ name: teamName, displayOrder: allTeams.length, now });
-			createdTeams.push(teamName);
+		let teamId = teamsByName.get(teamName)?.id;
+		if (!teamId) {
+			teamId = crypto.randomUUID();
+			newTeams.push({
+				id: teamId,
+				name: teamName,
+				displayOrder: allTeams.length + newTeams.length
+			});
 		}
 
-		const existing = await getTeamWithPlayers(teamId);
-		const existingNames = new Set(existing?.players.map((p) => p.name) ?? []);
+		const existing = playersByTeamId.get(teamId) ?? [];
+		const existingNames = new Set(existing.map((p) => p.name));
 		const newPlayers = teamEntries.filter((e) => !existingNames.has(e.playerName));
-		const startOrder = existing?.players.length ?? 0;
-
-		for (let i = 0; i < newPlayers.length; i++) {
-			const p = newPlayers[i];
-			await createTeamPlayer({
+		newPlayers.forEach((p, i) =>
+			players.push({
 				teamId,
 				name: p.playerName,
 				gender: p.gender,
-				displayOrder: startOrder + i,
-				now
-			});
-			addedCount++;
-		}
+				displayOrder: existing.length + i
+			})
+		);
 	}
+
+	await importTeamsAndPlayers({ newTeams, players, now: new Date().toISOString() });
+	const addedCount = players.length;
+	const createdTeams = newTeams.map((team) => team.name);
 
 	return { success: true, addedCount, createdTeams };
 });
