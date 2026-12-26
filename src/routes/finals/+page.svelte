@@ -132,7 +132,7 @@
 {#if finalsData.current}
 	<Card>
 		{#snippet header()}
-			<h2 class="font-semibold">試合生成</h2>
+			<h2 class="font-bold">試合生成</h2>
 		{/snippet}
 
 		<AppTabs bind:value={selectionTab} items={selectionTabItems} />

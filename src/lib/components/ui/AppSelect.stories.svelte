@@ -22,7 +22,7 @@
 <Story name="Single">
 	{#snippet template(args)}
 		<label class="grid max-w-xs gap-1">
-			<span class="text-xs font-medium text-muted-emphasis">A側チーム</span>
+			<span class="text-xs font-normal text-muted-emphasis">A側チーム</span>
 			<AppSelect
 				items={args.items}
 				value={args.value}

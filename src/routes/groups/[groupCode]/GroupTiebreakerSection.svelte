@@ -103,12 +103,12 @@
 
 <Card>
 	{#snippet header()}
-		<h2 class="font-semibold">順位決定再試合</h2>
+		<h2 class="font-bold">順位決定再試合</h2>
 	{/snippet}
 	<div class="space-y-5">
 		<form {...createTiebreaker} class="grid gap-3 lg:grid-cols-6">
 			<label class="grid gap-1 lg:col-span-6">
-				<span class="text-xs font-medium text-muted-foreground">種目</span>
+				<span class="text-xs font-normal text-muted-foreground">種目</span>
 				<AppSelect
 					{...createTiebreaker.fields.discipline.as('select')}
 					items={disciplineItems}
@@ -119,7 +119,7 @@
 				/>
 			</label>
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-foreground">A側チーム</span>
+				<span class="text-xs font-normal text-muted-foreground">A側チーム</span>
 				<AppSelect
 					{...createTiebreaker.fields.teamAId.as('select')}
 					items={groupTeamItems}
@@ -130,7 +130,7 @@
 				/>
 			</label>
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-foreground">A側選手1</span>
+				<span class="text-xs font-normal text-muted-foreground">A側選手1</span>
 				<AppSelect
 					{...createTiebreaker.fields.playerA1Id.as('select')}
 					items={playerA1Items}
@@ -139,7 +139,7 @@
 				/>
 			</label>
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-foreground">A側選手2</span>
+				<span class="text-xs font-normal text-muted-foreground">A側選手2</span>
 				<AppSelect
 					{...createTiebreaker.fields.playerA2Id.as('select')}
 					items={playerA2Items}
@@ -148,7 +148,7 @@
 				/>
 			</label>
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-foreground">B側チーム</span>
+				<span class="text-xs font-normal text-muted-foreground">B側チーム</span>
 				<AppSelect
 					{...createTiebreaker.fields.teamBId.as('select')}
 					items={groupTeamItems}
@@ -160,7 +160,7 @@
 			</label>
 
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-foreground">B側選手1</span>
+				<span class="text-xs font-normal text-muted-foreground">B側選手1</span>
 				<AppSelect
 					{...createTiebreaker.fields.playerB1Id.as('select')}
 					items={playerB1Items}
@@ -169,7 +169,7 @@
 				/>
 			</label>
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-muted-foreground">B側選手2</span>
+				<span class="text-xs font-normal text-muted-foreground">B側選手2</span>
 				<AppSelect
 					{...createTiebreaker.fields.playerB2Id.as('select')}
 					items={playerB2Items}
@@ -178,7 +178,7 @@
 				/>
 			</label>
 			<label class="grid gap-1 lg:col-span-6">
-				<span class="text-xs font-medium text-muted-foreground">理由</span>
+				<span class="text-xs font-normal text-muted-foreground">理由</span>
 				<AppInput
 					{...createTiebreaker.fields.reason.as('text')}
 					placeholder="順位未確定のため"
@@ -198,7 +198,7 @@
 						class="flex flex-wrap items-center justify-between gap-3 rounded-element border border-border-subtle px-4 py-3 text-sm"
 					>
 						<div class="space-y-0.5">
-							<p class="font-medium">{item.reason}</p>
+							<p class="font-normal">{item.reason}</p>
 							<p class="text-xs text-muted-foreground">
 								{tiebreakerStatusLabel(item.status)}
 								{#if item.winnerTeamId}

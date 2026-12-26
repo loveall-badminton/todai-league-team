@@ -8,7 +8,7 @@ export const dialogStyles = tv({
 		overlay: 'fixed inset-0 z-40 bg-black/40 backdrop-blur-sm',
 		content:
 			'fixed top-1/2 left-1/2 z-50 max-h-[90dvh] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-container bg-white p-6 shadow-xl outline-none',
-		title: 'text-base font-semibold text-default',
+		title: 'text-base font-bold text-default',
 		description: 'mt-1 text-sm text-muted-foreground'
 	},
 	variants: {

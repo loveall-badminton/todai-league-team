@@ -10,7 +10,7 @@
 	{#snippet template()}
 		<Card>
 			{#snippet header()}
-				<h2 class="text-base font-semibold text-default">進行中の対戦</h2>
+				<h2 class="text-base font-bold text-default">進行中の対戦</h2>
 			{/snippet}
 			<p class="text-sm text-muted-foreground">カードの中身</p>
 		</Card>

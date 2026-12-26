@@ -51,7 +51,7 @@
 </script>
 
 <Card>
-	<h2 class="font-semibold">試合終了操作</h2>
+	<h2 class="font-bold">試合終了操作</h2>
 	<p class="mt-1 text-sm text-muted">
 		{status === 'forfeited'
 			? '棄権により試合が終了しました'
@@ -62,7 +62,7 @@
 	<div class="mt-4 grid gap-3">
 		<form {...enhancedSaveRefereeName} class="grid grid-cols-[1fr_auto] gap-2">
 			<div class="grid gap-1">
-				<label class="text-xs font-medium text-muted-foreground" for="referee-name">審判名</label>
+				<label class="text-xs font-normal text-muted-foreground" for="referee-name">審判名</label>
 				<AppInput
 					{...saveRefereeName.fields.refereeName.as('text', initialRefereeName)}
 					id="referee-name"
@@ -80,7 +80,7 @@
 
 		{#if winnerSideName}
 			<div class="mt-2 flex flex-col gap-2">
-				<p class="text-xs font-medium text-muted-foreground">
+				<p class="text-xs font-normal text-muted-foreground">
 					<strong>勝者（{winnerSideName}）</strong>に試合結果の確認を求めてください
 				</p>
 				{#if winnerConfirmed}

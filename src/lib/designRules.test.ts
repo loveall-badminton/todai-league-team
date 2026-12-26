@@ -1,7 +1,7 @@
 /**
  * デザインの決まり(src/routes/layout.css の @theme)を守っているかを調べる。
  * 色は役割のトークン(success / warning / danger / info / court-a / court-b)、
- * 文字は text-2xs 以上の段、角の丸みは container / element / control / full だけを使う。
+ * 文字は text-2xs 以上の段、太さは font-normal と font-bold、角の丸みは container / element / control / full だけを使う。
  * 部品と見本は Storybook(pnpm storybook)で見られる。
  */
 import { readFileSync } from 'node:fs';
@@ -21,6 +21,11 @@ const RULES = [
 	{
 		name: '任意の文字サイズ(text-2xs 以上の段を使う)',
 		pattern: /(?<![\w-])text-\[\d+(?:\.\d+)?(?:px|rem|em)\]/g
+	},
+	{
+		name: '決まりにない太さ(font-normal と font-bold だけ。フォントも 400 と 700 しか読み込まない)',
+		pattern:
+			/(?<![\w-])font-(?:thin|extralight|light|medium|semibold|extrabold|black|\[\d+\])(?![\w-])/g
 	},
 	{
 		name: '決まりにない角の丸み(rounded-container / element / control / full を使う)',
@@ -55,7 +60,8 @@ describe('design rules', () => {
 			'<div class="bg-amber-100 hover:text-emerald-700/80">',
 			'<p class="text-[10px]">',
 			'<span class="rounded-lg sm:rounded-t-xl">',
-			'<i class="rounded border">'
+			'<i class="rounded border">',
+			'<b class="font-semibold sm:font-medium">'
 		].join('\n');
 		expect(findViolations(sample).map((v) => v.match)).toEqual([
 			'bg-amber-100',
@@ -63,13 +69,15 @@ describe('design rules', () => {
 			'text-[10px]',
 			'rounded-lg',
 			'rounded-t-xl',
-			'rounded'
+			'rounded',
+			'font-semibold',
+			'font-medium'
 		]);
 	});
 
 	test('allows the theme tokens and the neutral ramp', () => {
 		const sample =
-			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded-t-container';
+			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded-t-container font-normal font-bold font-mono';
 		expect(findViolations(sample)).toEqual([]);
 	});
 

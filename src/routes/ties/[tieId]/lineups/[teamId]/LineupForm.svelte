@@ -90,7 +90,7 @@
 		{const itemField = $derived(lineup.fields.items[index])}
 		<div class="px-5 py-4">
 			<input {...itemField.rubberCode.as('hidden', rubber.code)} />
-			<p class="mb-2.5 text-xs font-medium text-muted-foreground">{rubberLabel(rubber.code)}</p>
+			<p class="mb-2.5 text-xs font-normal text-muted-foreground">{rubberLabel(rubber.code)}</p>
 			<div class="grid grid-cols-2 gap-2">
 				{#each [1, 2] as const as typedOrder (typedOrder)}
 					{const slotPlayers = $derived(filteredPlayers(rubber.discipline, typedOrder))}

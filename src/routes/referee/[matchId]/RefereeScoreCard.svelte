@@ -33,7 +33,7 @@
 	)}
 	innerClass="flex flex-col h-full"
 >
-	<p class="grow text-sm font-medium text-muted-foreground">{name}</p>
+	<p class="grow text-sm font-normal text-muted-foreground">{name}</p>
 	{#if teamName}
 		<p class="text-xs text-muted">{teamName}</p>
 	{/if}

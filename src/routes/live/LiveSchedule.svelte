@@ -54,7 +54,7 @@
 			{#each grouped! as group (group.phase)}
 				<Card class="overflow-hidden" flush>
 					{#snippet header()}
-						<h3 class="text-xs font-semibold tracking-wide text-muted-foreground">
+						<h3 class="text-xs font-bold tracking-wide text-muted-foreground">
 							{phaseLabel(group.phase)}
 						</h3>
 					{/snippet}
@@ -90,7 +90,7 @@
 									<div class="flex items-center gap-1.5 text-2xs text-muted">
 										<span
 											class={cn(
-												'shrink-0 font-semibold whitespace-nowrap',
+												'shrink-0 font-bold whitespace-nowrap',
 												myTie ? 'text-info' : 'text-zinc-500'
 											)}
 										>
@@ -112,7 +112,7 @@
 									<!-- team name -->
 									<p
 										class={cn(
-											'truncate text-sm font-semibold',
+											'truncate text-sm font-bold',
 											myTie ? 'text-zinc-900' : 'text-zinc-700'
 										)}
 									>
@@ -122,7 +122,7 @@
 										<div class="mt-0.5 flex flex-wrap items-center gap-2">
 											<p
 												class={cn(
-													'inline-flex items-center gap-1 text-2xs font-medium',
+													'inline-flex items-center gap-1 text-2xs font-normal',
 													lineupSubmitted ? 'text-success' : 'text-warning'
 												)}
 											>
@@ -146,7 +146,7 @@
 															})
 														);
 													}}
-													class="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-2xs font-semibold text-warning hover:brightness-95"
+													class="inline-flex items-center rounded-full bg-warning-soft px-2 py-0.5 text-2xs font-bold text-warning hover:brightness-95"
 												>
 													<ArrowRight class="size-3 shrink-0" /> 提出する
 												</button>

@@ -18,7 +18,7 @@
 	<input {...signIn.fields.redirectTo.as('hidden', redirectTo)} />
 
 	<label class="grid gap-1.5">
-		<span class="text-sm font-medium text-zinc-700">ID</span>
+		<span class="text-sm font-normal text-zinc-700">ID</span>
 		<AppInput
 			type="text"
 			autocomplete="username"
@@ -28,7 +28,7 @@
 	</label>
 
 	<label class="grid gap-1.5">
-		<span class="text-sm font-medium text-zinc-700">パスワード</span>
+		<span class="text-sm font-normal text-zinc-700">パスワード</span>
 		<span class="relative">
 			<AppInput
 				autocomplete="current-password"

@@ -211,7 +211,7 @@
 	aria-checked={enabled}
 	onclick={() => setAutoUpdateEnabled(!enabled)}
 	class={cn(
-		'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors',
+		'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-normal transition-colors',
 		statusToneClasses[statusTone]
 	)}
 >

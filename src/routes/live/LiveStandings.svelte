@@ -117,7 +117,7 @@
 								<span
 									class={cn(
 										'min-w-0 flex-1 text-sm',
-										entry.confirmed ? 'font-semibold text-zinc-900' : 'text-muted'
+										entry.confirmed ? 'font-bold text-zinc-900' : 'text-muted'
 									)}
 								>
 									{entry.name ?? `${matchLabel}待ち`}
@@ -144,7 +144,7 @@
 					{const teams = $derived(groupTeams(group.rows, query.current!.teams))}
 					<Card class="overflow-hidden" flush>
 						{#snippet header()}
-							<h3 class="text-xs font-semibold tracking-wide text-muted-foreground">
+							<h3 class="text-xs font-bold tracking-wide text-muted-foreground">
 								{group.label}
 							</h3>
 						{/snippet}

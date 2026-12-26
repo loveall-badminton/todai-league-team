@@ -23,7 +23,7 @@
 			<LoaderCircle class="size-4 shrink-0 animate-spin" />
 			<span>送信中…（{pending.label}）</span>
 		{:else}
-			<p class="flex items-center gap-2 font-medium">
+			<p class="flex items-center gap-2 font-normal">
 				<WifiOff class="size-4 shrink-0" />
 				未送信の操作があります（{pending.label}）
 			</p>

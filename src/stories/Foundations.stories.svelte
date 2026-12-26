@@ -4,7 +4,14 @@
 -->
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { RADII, TEXT_TOKENS, TONE_STEP_NAMES, TONE_SWATCHES, TYPE_SCALE } from './designCatalog';
+	import {
+		FONT_WEIGHTS,
+		RADII,
+		TEXT_TOKENS,
+		TONE_STEP_NAMES,
+		TONE_SWATCHES,
+		TYPE_SCALE
+	} from './designCatalog';
 
 	const { Story } = defineMeta({ title: 'Foundations', tags: ['!autodocs'] });
 </script>
@@ -16,11 +23,11 @@
 			<table class="text-sm">
 				<thead>
 					<tr class="text-left text-xs text-muted">
-						<th class="py-2 pr-4 font-medium">役割</th>
+						<th class="py-2 pr-4 font-normal">役割</th>
 						{#each TONE_STEP_NAMES as step (step)}
-							<th class="px-2 py-2 font-medium">{step}</th>
+							<th class="px-2 py-2 font-normal">{step}</th>
 						{/each}
-						<th class="py-2 pl-4 font-medium">使いどころ</th>
+						<th class="py-2 pl-4 font-normal">使いどころ</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -62,6 +69,22 @@
 			{#each TYPE_SCALE as size (size)}
 				<p class="{size} text-default">
 					<span class="inline-block w-24 font-mono text-xs text-muted">{size}</span>東大リーグ 15–11
+				</p>
+			{/each}
+		</div>
+	{/snippet}
+</Story>
+
+<!-- 太さは 400 と 700 の 2 段だけ。その間や、より太い段は使わない -->
+<Story name="Weight">
+	{#snippet template()}
+		<div class="space-y-2">
+			{#each FONT_WEIGHTS as weight (weight.className)}
+				<p class="text-base text-default {weight.className}">
+					<span class="inline-block w-28 font-mono text-xs font-normal text-muted"
+						>{weight.className}</span
+					>東大リーグ 15–11
+					<span class="text-xs font-normal text-muted-foreground">{weight.use}</span>
 				</p>
 			{/each}
 		</div>

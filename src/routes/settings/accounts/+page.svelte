@@ -58,7 +58,7 @@
 
 <Card>
 	{#snippet header()}
-		<h2 class="font-semibold text-default">アカウント発行</h2>
+		<h2 class="font-bold text-default">アカウント発行</h2>
 	{/snippet}
 
 	<AccountCreateForm {accountTypeItems} {teamItems} />
@@ -67,7 +67,7 @@
 <section class="space-y-4">
 	<div class="flex flex-wrap items-end justify-between gap-3">
 		<div>
-			<h2 class="font-semibold text-default">発行済みアカウント</h2>
+			<h2 class="font-bold text-default">発行済みアカウント</h2>
 			<p class="mt-1 text-sm text-muted-foreground">
 				ログインID、権限、チーム紐づけを一覧で確認できます。
 			</p>
@@ -98,7 +98,7 @@
 										<AccountIcon class="h-3.5 w-3.5" />
 									</div>
 									<div class="min-w-0">
-										<p class="truncate font-mono text-sm font-semibold text-default">
+										<p class="truncate font-mono text-sm font-bold text-default">
 											{account.accountId}
 										</p>
 										<p class="truncate text-xs text-muted-foreground">{account.name}</p>

@@ -28,7 +28,7 @@
 <form {...updateSettings} class="space-y-4">
 	<FormToast result={updateSettings.result} />
 	<div class="grid gap-1">
-		<span class="text-sm font-medium text-zinc-700">大会名</span>
+		<span class="text-sm font-normal text-zinc-700">大会名</span>
 		<AppInput {...updateSettings.fields.eventName.as('text', settings.eventName ?? '')} required />
 		{#each updateSettings.fields.eventName.issues() ?? [] as issue, index (`${issue.message}-${index}`)}
 			<span class="text-xs text-danger">{issue.message}</span>
@@ -36,7 +36,7 @@
 	</div>
 
 	<div class="grid gap-1">
-		<span class="text-sm font-medium text-zinc-700">大会実施日</span>
+		<span class="text-sm font-normal text-zinc-700">大会実施日</span>
 		<AppInput
 			{...updateSettings.fields.tournamentDate.as('date', settings.tournamentDate ?? '')}
 			class="max-w-xs"
@@ -52,7 +52,7 @@
 
 	<div class="grid gap-4 sm:grid-cols-3">
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">予選ルール</span>
+			<span class="text-sm font-normal text-zinc-700">予選ルール</span>
 			<AppSelect
 				{...updateSettings.fields.groupStageScoringRuleId.as(
 					'select',
@@ -62,7 +62,7 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">決勝トーナメントルール</span>
+			<span class="text-sm font-normal text-zinc-700">決勝トーナメントルール</span>
 			<AppSelect
 				{...updateSettings.fields.knockoutScoringRuleId.as(
 					'select',
@@ -72,7 +72,7 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">順位決定再試合</span>
+			<span class="text-sm font-normal text-zinc-700">順位決定再試合</span>
 			<AppSelect
 				{...updateSettings.fields.tiebreakerScoringRuleId.as(
 					'select',
@@ -85,7 +85,7 @@
 
 	<div class="grid gap-4 sm:grid-cols-2">
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">オーダー公開</span>
+			<span class="text-sm font-normal text-zinc-700">オーダー公開</span>
 			<AppSelect
 				{...updateSettings.fields.lineupRevealPolicy.as(
 					'select',
@@ -95,7 +95,7 @@
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">提出期限 (開始前の分数)</span>
+			<span class="text-sm font-normal text-zinc-700">提出期限 (開始前の分数)</span>
 			<AppInput
 				type="number"
 				{...updateSettings.fields.defaultLineupDueMinutesBefore.as(

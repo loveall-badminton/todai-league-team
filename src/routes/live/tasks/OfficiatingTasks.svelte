@@ -31,7 +31,7 @@
 <section class="space-y-3">
 	<div class="flex items-center gap-2">
 		<Shield class="size-4 text-muted-foreground" />
-		<h2 class="text-sm font-semibold text-default">審判担当</h2>
+		<h2 class="text-sm font-bold text-default">審判担当</h2>
 	</div>
 
 	<AppTabs
@@ -108,7 +108,7 @@
 								>
 									<span
 										class={cn(
-											'shrink-0 text-sm font-semibold',
+											'shrink-0 text-sm font-bold',
 											isDone ? 'text-zinc-500' : 'text-zinc-700'
 										)}
 									>

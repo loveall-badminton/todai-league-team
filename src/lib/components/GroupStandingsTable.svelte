@@ -79,7 +79,7 @@
 						<td class={tableCell({ align: 'center', class: 'font-bold text-muted tabular-nums' })}>
 							{row.rank ?? '—'}
 						</td>
-						<td class={tableCell({ class: 'font-medium text-default' })}>{row.teamName}</td>
+						<td class={tableCell({ class: 'font-normal text-default' })}>{row.teamName}</td>
 						{#each teams as col (col.id)}
 							<td class={tableCell({ align: 'center', compact: true })}>
 								{#if row.teamId === col.id}
@@ -99,7 +99,7 @@
 												href={getTieHref(cell.tie.id)}
 												data-sveltekit-preload-data="tap"
 												class={cn(
-													'inline-flex min-w-12 flex-col items-center rounded-control px-2 py-0.5 text-xs font-semibold',
+													'inline-flex min-w-12 flex-col items-center rounded-control px-2 py-0.5 text-xs font-bold',
 													colorClass
 												)}
 											>
@@ -109,7 +109,7 @@
 										{:else}
 											<span
 												class={cn(
-													'inline-flex min-w-12 flex-col items-center rounded-control px-2 py-0.5 text-xs font-semibold',
+													'inline-flex min-w-12 flex-col items-center rounded-control px-2 py-0.5 text-xs font-bold',
 													colorClass
 												)}
 											>

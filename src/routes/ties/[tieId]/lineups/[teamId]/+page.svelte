@@ -162,7 +162,7 @@
 					remainingMin <= 0
 						? 'text-muted-foreground'
 						: remainingMin <= 1
-							? 'font-medium text-danger'
+							? 'font-normal text-danger'
 							: remainingMin <= 5
 								? 'text-warning'
 								: 'text-muted-foreground'
@@ -188,7 +188,7 @@
 			{#each RUBBER_DEFINITIONS as rubber (rubber.code)}
 				{const item = $derived(data.items.find((i: Item) => i.rubberCode === rubber.code))}
 				<div class="grid grid-cols-[8rem_1fr] gap-3 px-5 py-3.5">
-					<p class="pt-0.5 text-xs font-medium text-muted-foreground">{rubberLabel(rubber.code)}</p>
+					<p class="pt-0.5 text-xs font-normal text-muted-foreground">{rubberLabel(rubber.code)}</p>
 					<div class="space-y-0.5">
 						{#if item?.player1Id}
 							<p class="text-sm">{playerName(item.player1Id)}</p>

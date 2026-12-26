@@ -77,7 +77,7 @@
 						value={item.value}
 						label={item.label}
 						disabled={item.disabled}
-						class="relative flex cursor-default items-center gap-2 rounded-control px-3 py-2 text-sm text-zinc-700 outline-none select-none data-disabled:opacity-50 data-highlighted:bg-zinc-100 data-selected:font-medium data-selected:text-default"
+						class="relative flex cursor-default items-center gap-2 rounded-control px-3 py-2 text-sm text-zinc-700 outline-none select-none data-disabled:opacity-50 data-highlighted:bg-zinc-100 data-selected:font-normal data-selected:text-default"
 					>
 						{#snippet children({ selected })}
 							<span class="min-w-0 flex-1 truncate">{item.label}</span>

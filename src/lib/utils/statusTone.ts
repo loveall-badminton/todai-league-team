@@ -67,7 +67,7 @@ const TEXT: Record<StatusTone, string> = {
 	upcoming: 'text-muted',
 	waiting: 'text-info',
 	attention: 'text-warning',
-	live: 'font-medium text-success',
+	live: 'font-normal text-success',
 	done: 'text-muted-foreground',
 	danger: 'text-danger'
 };

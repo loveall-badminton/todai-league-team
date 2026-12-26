@@ -145,15 +145,15 @@
 	<div
 		class="flex flex-wrap items-center gap-2 rounded-element border border-warning-border bg-warning-bg/70 px-4 py-2.5"
 	>
-		<span class="text-xs font-semibold text-warning">要対応</span>
+		<span class="text-xs font-bold text-warning">要対応</span>
 		{#each actionItems as item (item.id)}
 			<button
 				type="button"
-				class="inline-flex items-center gap-1 rounded-full border border-warning-border bg-white px-2.5 py-0.5 text-xs font-medium text-warning transition-colors hover:bg-warning-soft"
+				class="inline-flex items-center gap-1 rounded-full border border-warning-border bg-white px-2.5 py-0.5 text-xs font-normal text-warning transition-colors hover:bg-warning-soft"
 				onclick={() => setFilter(item.id)}
 			>
 				{item.label}
-				<span class="font-semibold">{item.count}件</span>
+				<span class="font-bold">{item.count}件</span>
 			</button>
 		{/each}
 	</div>
@@ -190,7 +190,7 @@
 							</div>
 							<div class="flex flex-1 items-center px-4 py-3">
 								<div class="flex min-w-0 flex-col gap-0.5">
-									<span class="font-semibold text-default">{tie.tieCode}</span>
+									<span class="font-bold text-default">{tie.tieCode}</span>
 									<p class="truncate text-sm text-muted-emphasis">
 										{tie.teamAName ?? '未定'} <span class="text-muted">vs</span>
 										{tie.teamBName ?? '未定'}

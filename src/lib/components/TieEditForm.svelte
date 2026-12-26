@@ -62,18 +62,18 @@
 
 	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-zinc-500">予定時刻</span>
+			<span class="text-xs font-normal text-zinc-500">予定時刻</span>
 			<AppInput
 				{...updateTieInstance.fields.scheduledStartAt.as('time', tie.scheduledStartAt ?? '')}
 			/>
 		</label>
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-zinc-500">オーダー期限</span>
+			<span class="text-xs font-normal text-zinc-500">オーダー期限</span>
 			<AppInput {...updateTieInstance.fields.lineupDueAt.as('time', tie.lineupDueAt ?? '')} />
 		</label>
 		{#if teams.length > 0}
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-zinc-500">審判担当</span>
+				<span class="text-xs font-normal text-zinc-500">審判担当</span>
 				<AppMultipleSelect
 					name={updateTieInstance.fields.assignedTeamIds.as('select multiple').name}
 					value={assignedTeamIds}
@@ -85,7 +85,7 @@
 	</div>
 
 	<label class="grid gap-1">
-		<span class="text-xs font-medium text-zinc-500">体育館・コート</span>
+		<span class="text-xs font-normal text-zinc-500">体育館・コート</span>
 		<CourtPicker
 			venueName={updateTieInstance.fields.venue.as('text').name}
 			courtBlockCodeName={updateTieInstance.fields.courtBlockCode.as('text').name}
@@ -96,12 +96,12 @@
 
 	<div class="grid gap-3 sm:grid-cols-2">
 		<label class="grid gap-1">
-			<span class="text-xs font-medium text-zinc-500">運営メモ</span>
+			<span class="text-xs font-normal text-zinc-500">運営メモ</span>
 			<AppInput {...updateTieInstance.fields.operationNote.as('text', tie.operationNote ?? '')} />
 		</label>
 		{#if teams.length > 0}
 			<label class="grid gap-1">
-				<span class="text-xs font-medium text-zinc-500">審判メモ</span>
+				<span class="text-xs font-normal text-zinc-500">審判メモ</span>
 				<AppInput
 					{...updateTieInstance.fields.officiatingNote.as('text', tie.officiatingNote ?? '')}
 				/>

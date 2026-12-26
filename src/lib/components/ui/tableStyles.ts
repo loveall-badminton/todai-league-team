@@ -31,7 +31,7 @@ const cellVariants = {
 } as const;
 
 export const tableHeadCell = tv({
-	base: 'py-2.5 text-2xs font-medium whitespace-nowrap text-muted sm:text-xs',
+	base: 'py-2.5 text-2xs font-normal whitespace-nowrap text-muted sm:text-xs',
 	variants: cellVariants,
 	defaultVariants: { align: 'left', compact: false }
 });

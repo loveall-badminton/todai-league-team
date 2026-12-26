@@ -62,7 +62,7 @@
 		{:else}
 			<span class="text-xs text-muted">—</span>
 		{/if}
-		<p class="text-sm leading-tight font-medium text-zinc-800">{playerName(playerId)}</p>
+		<p class="text-sm leading-tight font-normal text-zinc-800">{playerName(playerId)}</p>
 	</div>
 {/snippet}
 
@@ -70,7 +70,7 @@
 	<Card>
 		<div class="mb-1 grid grid-cols-[1fr_2rem_1fr]">
 			<p class="text-center text-xs">
-				<span class={cn('font-semibold', leftAccent === 'pink' ? 'text-court-a' : 'text-court-b')}
+				<span class={cn('font-bold', leftAccent === 'pink' ? 'text-court-a' : 'text-court-b')}
 					>左</span
 				>
 				{#if leftSidePlayers[0]?.teamName}
@@ -81,7 +81,7 @@
 			</p>
 			<div></div>
 			<p class="text-center text-xs">
-				<span class={cn('font-semibold', rightAccent === 'pink' ? 'text-court-a' : 'text-court-b')}
+				<span class={cn('font-bold', rightAccent === 'pink' ? 'text-court-a' : 'text-court-b')}
 					>右</span
 				>
 				{#if rightSidePlayers[0]?.teamName}
@@ -103,7 +103,7 @@
 					class="col-start-2 row-span-2 row-start-1 flex items-center justify-center border-x-2 border-zinc-400 bg-zinc-100"
 				>
 					<span
-						class="text-2xs font-medium tracking-widest text-muted-foreground"
+						class="text-2xs font-normal tracking-widest text-muted-foreground"
 						style="writing-mode: vertical-rl">ネット</span
 					>
 				</div>
@@ -128,7 +128,7 @@
 				{/if}
 				<div class="flex items-center justify-center border-x-2 border-zinc-400 bg-zinc-100">
 					<span
-						class="text-2xs font-medium tracking-widest text-muted-foreground"
+						class="text-2xs font-normal tracking-widest text-muted-foreground"
 						style="writing-mode: vertical-rl">NET</span
 					>
 				</div>

@@ -38,7 +38,7 @@
 </script>
 
 <Card>
-	<h2 class="mb-3 text-xs font-medium tracking-wide text-muted">イベントログ</h2>
+	<h2 class="mb-3 text-xs font-normal tracking-wide text-muted">イベントログ</h2>
 	<div class="max-h-72 space-y-1.5 overflow-auto">
 		{#each reversedEvents as event (event.id)}
 			<div
@@ -46,7 +46,7 @@
 			>
 				<span class="text-muted tabular-nums">#{event.seqNo}</span>
 				<span class="text-zinc-700">{eventLabel(event.eventType)}</span>
-				<span class="font-medium text-muted-foreground tabular-nums">
+				<span class="font-normal text-muted-foreground tabular-nums">
 					{event.scoreAAfter ?? '-'}–{event.scoreBAfter ?? '-'}
 				</span>
 			</div>

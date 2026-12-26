@@ -48,7 +48,7 @@
 			</div>
 			<p
 				class={cn(
-					'text-xs font-medium',
+					'text-xs font-normal',
 					isCurrent ? 'text-default' : isComplete ? 'text-muted-foreground' : 'text-muted'
 				)}
 			>

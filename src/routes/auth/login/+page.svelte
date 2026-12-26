@@ -22,7 +22,7 @@
 		{#if data.showBootstrap}
 			<a
 				href={resolve('auth/bootstrap')}
-				class="my-4 block text-center text-xs font-medium text-muted-foreground"
+				class="my-4 block text-center text-xs font-normal text-muted-foreground"
 			>
 				初回管理者作成
 			</a>

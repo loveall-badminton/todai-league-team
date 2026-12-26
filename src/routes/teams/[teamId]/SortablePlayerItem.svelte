@@ -85,7 +85,7 @@
 					title={genderLabel(player.gender)}
 				></span>
 				<div class="min-w-0 flex-1">
-					<p class="text-sm font-medium text-default">{player.name}</p>
+					<p class="text-sm font-normal text-default">{player.name}</p>
 				</div>
 				<div class="flex shrink-0 items-center gap-2">
 					{#if player.status === 'inactive'}
@@ -118,7 +118,7 @@
 				<div class="flex flex-wrap gap-3">
 					<div class="min-w-32 flex-1">
 						<label class="block">
-							<span class="text-xs font-medium text-muted-foreground">氏名 *</span>
+							<span class="text-xs font-normal text-muted-foreground">氏名 *</span>
 							<AppInput
 								{...updatePlayerForm.fields.name.as('text', player.name)}
 								required
@@ -128,7 +128,7 @@
 					</div>
 					<div class="w-28">
 						<label class="block">
-							<span class="text-xs font-medium text-muted-foreground">性別</span>
+							<span class="text-xs font-normal text-muted-foreground">性別</span>
 							<AppSelect
 								name={updatePlayerForm.fields.gender.as('select').name}
 								bind:value={editGender}
@@ -139,7 +139,7 @@
 					</div>
 					<div class="w-24">
 						<label class="block">
-							<span class="text-xs font-medium text-muted-foreground">状態</span>
+							<span class="text-xs font-normal text-muted-foreground">状態</span>
 							<AppSelect
 								name={updatePlayerForm.fields.status.as('select').name}
 								bind:value={editStatus}

@@ -29,7 +29,7 @@
 	{#if names.length > 0}
 		<div class="space-y-0.5">
 			{#each names as name, i (name + i)}
-				<div class={cn(isWinner ? 'font-semibold text-zinc-950' : 'text-zinc-700')}>
+				<div class={cn(isWinner ? 'font-bold text-zinc-950' : 'text-zinc-700')}>
 					{name}
 				</div>
 			{/each}
@@ -49,7 +49,7 @@
 			class={cn(
 				'tabular-nums',
 				rubber.winnerSide
-					? 'font-extrabold text-success'
+					? 'font-bold text-success'
 					: isPlaying
 						? 'font-bold text-success'
 						: 'font-bold text-zinc-600'
@@ -62,7 +62,7 @@
 				class={cn(
 					'tabular-nums',
 					isPlaying && g.gameNo === rubber.gameDetails.length
-						? 'font-medium text-success'
+						? 'font-normal text-success'
 						: 'text-muted',
 					'text-2xs'
 				)}
@@ -91,7 +91,7 @@
 			{#each rubbers as rubber (rubber.id)}
 				{const isPlaying = $derived(rubber.status === 'playing')}
 				<tr class={cn(tableRow(), isPlaying && 'bg-success-bg')}>
-					<td class={tableCell({ class: 'font-medium' })}>{rubberLabel(rubber.code)}</td>
+					<td class={tableCell({ class: 'font-normal' })}>{rubberLabel(rubber.code)}</td>
 					<td class={tableCell()}>{@render playerNames(rubber.playersA, 'A', rubber)}</td>
 					<td class={tableCell({ align: 'center' })}>{@render scoreCell(rubber)}</td>
 					<td class={tableCell()}>{@render playerNames(rubber.playersB, 'B', rubber)}</td>

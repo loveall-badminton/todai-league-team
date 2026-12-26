@@ -21,7 +21,7 @@
 <form {...createAccount} class="space-y-4">
 	<div class="grid gap-4 sm:grid-cols-2">
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">種別</span>
+			<span class="text-sm font-normal text-zinc-700">種別</span>
 			<AppSelect
 				{...createAccount.fields.accountType.as('select', 'participant')}
 				items={accountTypeItems}
@@ -32,7 +32,7 @@
 		</label>
 		{#if accountType === 'team'}
 			<label class="grid gap-1">
-				<span class="text-sm font-medium text-zinc-700">チーム</span>
+				<span class="text-sm font-normal text-zinc-700">チーム</span>
 				<AppSelect {...createAccount.fields.teamId.as('select')} items={teamItems} required />
 			</label>
 		{/if}
@@ -40,15 +40,15 @@
 
 	<div class="grid gap-4 sm:grid-cols-3">
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">ID</span>
+			<span class="text-sm font-normal text-zinc-700">ID</span>
 			<AppInput {...createAccount.fields.accountId.as('text')} autocomplete="username" required />
 		</label>
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">表示名</span>
+			<span class="text-sm font-normal text-zinc-700">表示名</span>
 			<AppInput {...createAccount.fields.name.as('text')} required />
 		</label>
 		<label class="grid gap-1">
-			<span class="text-sm font-medium text-zinc-700">パスワード</span>
+			<span class="text-sm font-normal text-zinc-700">パスワード</span>
 			<AppInput
 				{...createAccount.fields.password.as('password')}
 				autocomplete="new-password"

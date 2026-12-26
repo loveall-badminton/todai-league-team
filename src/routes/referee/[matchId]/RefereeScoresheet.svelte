@@ -42,7 +42,7 @@
 	{#each scoresheetByGame as game, gi (gi)}
 		<div class={cn('pb-4', gi > 0 && 'border-t border-border pt-4')}>
 			<div class="mb-3 flex items-center justify-between">
-				<p class="text-xs font-medium tracking-wide text-muted">第{game.gameNo}ゲーム</p>
+				<p class="text-xs font-normal tracking-wide text-muted">第{game.gameNo}ゲーム</p>
 				{#if game.winnerSide}
 					<Badge tone={game.winnerSide === 'A' ? 'courtA' : 'courtB'} class="font-bold">
 						{game.finalScoreA}–{game.finalScoreB}
@@ -56,7 +56,7 @@
 						{#each aPlayers as player (player.id)}
 							<tr class={cn('w-fit border-b border-border-subtle')}>
 								<td
-									class="sticky left-0 z-10 border-r border-border bg-court-a-bg px-2 py-1.5 font-medium whitespace-nowrap text-court-a"
+									class="sticky left-0 z-10 border-r border-border bg-court-a-bg px-2 py-1.5 font-normal whitespace-nowrap text-court-a"
 									style="min-width: 5rem; max-width: 7rem;"
 								>
 									<div class="flex items-center gap-1 truncate">
@@ -68,7 +68,7 @@
 										{#each game.columns as column, ci (ci)}
 											{const score = $derived(cellScore(column, player.id, 'A'))}
 											<div
-												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-medium text-court-a tabular-nums"
+												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-normal text-court-a tabular-nums"
 											>
 												{score ?? ''}
 											</div>
@@ -87,7 +87,7 @@
 					<tbody>
 						<tr>
 							<td
-								class="sticky left-0 z-10 border-y-2 border-zinc-400 bg-zinc-100 px-2 py-0.5 text-center text-2xs font-medium tracking-wider text-muted"
+								class="sticky left-0 z-10 border-y-2 border-zinc-400 bg-zinc-100 px-2 py-0.5 text-center text-2xs font-normal tracking-wider text-muted"
 							>
 								—
 							</td>
@@ -108,7 +108,7 @@
 						{#each bPlayers as player (player.id)}
 							<tr class={cn('w-fit border-b border-border-subtle')}>
 								<td
-									class="sticky left-0 z-10 border-r border-border bg-court-b-bg px-2 py-1.5 font-medium whitespace-nowrap text-court-b"
+									class="sticky left-0 z-10 border-r border-border bg-court-b-bg px-2 py-1.5 font-normal whitespace-nowrap text-court-b"
 									style="min-width: 5rem; max-width: 7rem;"
 								>
 									<div class="flex items-center gap-1 truncate">
@@ -120,7 +120,7 @@
 										{#each game.columns as column, ci (ci)}
 											{const score = $derived(cellScore(column, player.id, 'B'))}
 											<div
-												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-medium text-court-b tabular-nums"
+												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-normal text-court-b tabular-nums"
 											>
 												{score ?? ''}
 											</div>
