@@ -109,7 +109,10 @@
 						</div>
 					{/if}
 					<ChevronDown
-						class={cn('size-4 text-zinc-400 transition-transform', open && 'rotate-180')}
+						class={cn(
+							'size-4 text-zinc-400 transition-transform motion-reduce:transition-none',
+							open && 'rotate-180'
+						)}
 					/>
 				</div>
 			</button>

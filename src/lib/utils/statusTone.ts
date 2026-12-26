@@ -81,7 +81,7 @@ const DOT: Record<StatusTone, string> = {
 	upcoming: 'ring-1 ring-zinc-400 ring-inset',
 	waiting: 'bg-info-solid',
 	attention: 'bg-warning-solid',
-	live: 'animate-pulse bg-success-solid',
+	live: 'motion-safe:animate-pulse bg-success-solid',
 	done: 'bg-zinc-300',
 	danger: 'bg-danger-border'
 };

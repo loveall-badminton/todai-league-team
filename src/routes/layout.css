@@ -97,6 +97,13 @@
 		outline: 2px solid var(--color-focus);
 		outline-offset: 2px;
 	}
+
+	/* 押せるものはダブルタップで拡大しない(ピンチでの拡大はできる)。取り消しやタブを
+	   続けて押したとき、2 回目のタップが拡大にならないようにする
+	   (審判の +1 は長押しの部品 LongPressButton で、もとから touch-none) */
+	:where(a[href], button, input, label, select, summary, textarea, [role='button'], [role='tab']) {
+		touch-action: manipulation;
+	}
 }
 
 body,
