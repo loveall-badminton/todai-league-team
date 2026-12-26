@@ -54,7 +54,7 @@
 			<span class="relative flex size-2">
 				{#if playingCount > 0}
 					<span
-						class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-border opacity-75"
+						class="absolute inline-flex h-full w-full rounded-full bg-success-border opacity-75 motion-safe:animate-ping"
 					></span>
 				{/if}
 				<span
@@ -92,7 +92,7 @@
 						>
 							<span class="relative flex size-2 shrink-0">
 								<span
-									class="absolute inline-flex h-full w-full animate-ping rounded-full bg-success-border opacity-75"
+									class="absolute inline-flex h-full w-full rounded-full bg-success-border opacity-75 motion-safe:animate-ping"
 								></span>
 								<span class="relative inline-flex size-2 rounded-full bg-success-solid"></span>
 							</span>

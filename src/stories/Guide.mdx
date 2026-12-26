@@ -39,5 +39,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 - 角の丸みは `rounded-container`(カード・ダイアログ)、`rounded-element`(行・入力欄・ボタン)、
   `rounded-control`(小さいボタン・選択肢)、`rounded-full` のどれか。
 - キーボードで移動したときの青い枠(`--color-focus`)を `outline-none` で消さない。
+- 動き続けるアニメーションには `motion-safe:` を付ける(視差効果を減らす設定の端末では止まる)。動きのある切り替えには `motion-reduce:transition-none` を付け、`transition-all` は使わない。
+- 押せるものはダブルタップで拡大しない(`layout.css` の `touch-action: manipulation`)。ピンチでの拡大はできる。
 - 見本はテストとして描画し、axe でアクセシビリティを検査する。コントラストで落ちたら、
   トークンの段が淡すぎる。

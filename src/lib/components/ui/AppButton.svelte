@@ -35,7 +35,7 @@
 	{...restProps}
 >
 	{#if loading}
-		<LoaderCircle class="h-4 w-4 animate-spin" />
+		<LoaderCircle class="h-4 w-4 motion-safe:animate-spin" />
 	{/if}
 	{@render children?.()}
 </Button.Root>

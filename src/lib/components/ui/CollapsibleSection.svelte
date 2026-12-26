@@ -28,12 +28,12 @@
 		{title}
 		<ChevronDown
 			class={cn(
-				'size-4 shrink-0 text-muted transition-transform duration-200 group-data-[state=open]:rotate-180'
+				'size-4 shrink-0 text-muted transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none'
 			)}
 		/>
 	</Collapsible.Trigger>
 	<Collapsible.Content
-		class="grid transition-all duration-200 ease-out data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr]"
+		class="grid transition-[grid-template-rows] duration-200 ease-out data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr] motion-reduce:transition-none"
 	>
 		<div class="overflow-hidden px-5 py-4">
 			{@render children?.()}
