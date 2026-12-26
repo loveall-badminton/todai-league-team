@@ -10,7 +10,6 @@ import {
 	lockLineup as lockLineupService,
 	unlockLineup as unlockLineupService
 } from '#lib/server/services/lineupService.ts';
-import { getPublicRubbers } from '#lib/server/services/liveBoardService.ts';
 import {
 	confirmTie as confirmTieService,
 	startTie as startTieService,
@@ -20,7 +19,7 @@ import { cutoffTie as cutoffTieService } from '#lib/server/services/tieCancellat
 import { error } from '@sveltejs/kit';
 import { applyMatchActionWithRealtime } from '#lib/server/services/matchRealtimeActionService.ts';
 import * as v from 'valibot';
-import { getTieHeaderData, getTieLineupsData } from './tiePageData';
+import { getTieAdminPageData } from './tiePageData';
 import { getMatchWithPlayers } from '#lib/server/repositories/matchRepository.ts';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
 import {
@@ -33,12 +32,7 @@ import {
 // 初期表示・全体 refresh のたびに Workers リクエストが3倍になるため)
 export const getTieAdminPage = query(v.string(), async (tieId) => {
 	requireAdmin();
-	const [header, lineups, liveRubbers] = await Promise.all([
-		getTieHeaderData(tieId),
-		getTieLineupsData(tieId),
-		getPublicRubbers(tieId)
-	]);
-	return { header, lineups, liveRubbers };
+	return getTieAdminPageData(tieId);
 });
 
 export const startTie = command(async () => {
