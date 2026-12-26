@@ -2,7 +2,7 @@
 // 順位の手動上書きと順位決定戦は groupRankingRepository にある。
 import { isGroupPhase, type GroupCode, type TiePhase } from '#lib/domain/tokyoLeague.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
-import { batchAll, batchQuery } from '#lib/server/db/utils.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
 import { matches, officiatingAssignments, rubbers, teams, ties } from '#lib/server/db/schema.ts';
 import { ensureDefaultSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
 import { resolveUpdatedLineupDueAt } from '#lib/server/services/tieService.ts';
@@ -92,45 +92,32 @@ export async function reorderTies(orderedIds: string[], now: string) {
 export async function listTies(phase?: TiePhase): Promise<TieSummary[]> {
 	const db = getRequestDb();
 
-	const [tieRows, teamRows] = await db.batch([
-		phase
-			? db
-					.select()
-					.from(ties)
-					.where(eq(ties.phase, phase))
-					.orderBy(asc(ties.displayOrder), asc(ties.tieCode))
-			: db.select().from(ties).orderBy(asc(ties.displayOrder), asc(ties.tieCode)),
-		db.select().from(teams)
+	// 対戦・チーム・種目・審判割り当てを 1 回の batch で読む。種目と審判割り当ては対戦の ID を
+	// 並べずに副問い合わせで絞るので、対戦が増えても bind 変数上限(100)で分割せずに済む
+	const tieFilter = phase ? eq(ties.phase, phase) : undefined;
+	const tieIds = db.select({ id: ties.id }).from(ties).where(tieFilter);
+	const [tieRows, teamRows, rubberRows, allAssignments] = await db.batch([
+		db.select().from(ties).where(tieFilter).orderBy(asc(ties.displayOrder), asc(ties.tieCode)),
+		db.select().from(teams),
+		db
+			.select({ tieId: rubbers.tieId, winnerSide: rubbers.winnerSide })
+			.from(rubbers)
+			.where(phase ? inArray(rubbers.tieId, tieIds) : undefined),
+		db
+			.select()
+			.from(officiatingAssignments)
+			.where(
+				and(
+					phase ? inArray(officiatingAssignments.tieId, tieIds) : undefined,
+					eq(officiatingAssignments.role, 'umpire_team')
+				)
+			)
+			.orderBy(asc(officiatingAssignments.createdAt))
 	]);
 
 	const teamMap = new Map(teamRows.map((t) => [t.id, t.name]));
 
 	if (!tieRows.length) return [];
-
-	const tieIds = tieRows.map((tie) => tie.id);
-
-	// D1 の bind 変数上限対策で分割しつつ、チャンクごとに db.batch で1リクエストにまとめる
-	const chunkResults = await batchQuery(tieIds, async (chunk) => {
-		const [chunkRubbers, chunkAssignments] = await db.batch([
-			db
-				.select({ tieId: rubbers.tieId, winnerSide: rubbers.winnerSide })
-				.from(rubbers)
-				.where(inArray(rubbers.tieId, chunk)),
-			db
-				.select()
-				.from(officiatingAssignments)
-				.where(
-					and(
-						inArray(officiatingAssignments.tieId, chunk),
-						eq(officiatingAssignments.role, 'umpire_team')
-					)
-				)
-				.orderBy(asc(officiatingAssignments.createdAt))
-		]);
-		return [{ rubbers: chunkRubbers, assignments: chunkAssignments }];
-	});
-	const rubberRows = chunkResults.flatMap((result) => result.rubbers);
-	const allAssignments = chunkResults.flatMap((result) => result.assignments);
 
 	const summaryByTieId = summarizeTieSummaries(tieRows, rubberRows);
 
@@ -210,7 +197,9 @@ export async function getTieWithRubbers(tieId: string) {
 			refereeName: match?.refereeName ?? null,
 			winnerConfirmedAt: match?.winnerConfirmedAt ?? null,
 			winnerConfirmedBySide: match?.winnerConfirmedBySide ?? null
-		}))
+		})),
+		/** 種目に割り当て済みの試合(公開用の種目の表示を、読み直さずに組み立てるため) */
+		matches: rubberRows.flatMap(({ matches: match }) => (match ? [match] : []))
 	};
 }
 

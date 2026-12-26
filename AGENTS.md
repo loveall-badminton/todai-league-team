@@ -50,6 +50,9 @@ The cf CLI does not read `.env`. With several Cloudflare accounts, run cf throug
 
 **Database access**: `getRequestDb()` from `#lib/server/db/request.ts` returns a Drizzle client bound to the D1 `DB` binding. Call it from server-side code (load functions, `.remote.ts`).
 
+- Every query is a round trip to D1. Read the rows of many parents with one query (`inArray`, or a subquery such as `inArray(rubbers.tieId, db.select({ id: ties.id }).from(ties).where(…))`), not one query per parent (e.g. `listPlayersByTeamIds`, not `getTeamWithPlayers` in a loop). Put independent reads in one `db.batch`, or at least in `Promise.all`; put writes that belong together in one `batchAll`.
+- D1 takes at most 100 bound values per statement. A list of IDs over 100 goes through `batchQuery` (or a subquery); a multi-row insert is split with `chunkRows(rows, valuesPerRow)` (drizzle binds every column, defaults included). Local D1 enforces the same limit, so a `*.cf.test.ts` with enough rows catches it.
+
 **Bindings**: SvelteKit 3 has no `event.platform`. Read bindings and `waitUntil` from `cloudflare:workers` (`import { env, waitUntil } from 'cloudflare:workers'`). In the Node `server` Vitest project that module is aliased to `src/lib/vitest-cloudflare-workers-stub.ts`; tests replace it with `vi.mock('cloudflare:workers', ...)`. Schema is in `src/lib/server/db/schema.ts`.
 
 ## Key directories

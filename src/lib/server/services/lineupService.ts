@@ -247,20 +247,49 @@ export function buildRevealLineupsStatements(
 	];
 }
 
-export async function getLineupsForTie(tieId: string) {
+/** 対戦の両チームのオーダーを、提出と中身の 2 回の問い合わせで読む(提出ごとに中身を引かない) */
+export async function loadTieLineupRows(tieId: string) {
 	const db = getRequestDb();
 	const submissions = await db
 		.select()
 		.from(lineupSubmissions)
 		.where(eq(lineupSubmissions.tieId, tieId))
 		.orderBy(asc(lineupSubmissions.side));
-	const items = await Promise.all(
-		submissions.map(async (submission) => ({
-			submission,
-			items: await getSubmissionItems(submission.id)
+	const items = submissions.length
+		? await db
+				.select()
+				.from(lineupItems)
+				.where(
+					inArray(
+						lineupItems.submissionId,
+						submissions.map((submission) => submission.id)
+					)
+				)
+				.orderBy(asc(lineupItems.rubberCode))
+		: [];
+	return { submissions, items };
+}
+
+export function groupLineupRows({
+	submissions,
+	items
+}: Awaited<ReturnType<typeof loadTieLineupRows>>): {
+	submission: typeof lineupSubmissions.$inferSelect;
+	items: LineupItemInput[];
+}[] {
+	const itemsBySubmissionId = Map.groupBy(items, (item) => item.submissionId);
+	return submissions.map((submission) => ({
+		submission,
+		items: (itemsBySubmissionId.get(submission.id) ?? []).map((row) => ({
+			rubberCode: row.rubberCode,
+			player1Id: row.player1Id,
+			player2Id: row.player2Id
 		}))
-	);
-	return items;
+	}));
+}
+
+export async function getLineupsForTie(tieId: string) {
+	return groupLineupRows(await loadTieLineupRows(tieId));
 }
 
 async function getSubmission(tieId: string, teamId: string) {

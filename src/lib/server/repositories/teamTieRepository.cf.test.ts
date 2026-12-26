@@ -27,8 +27,10 @@ import {
 	getTeam,
 	getTeamNamesByIds,
 	getTeamWithPlayers,
+	importTeamsAndPlayers,
 	listAllTeamsWithPlayers,
 	listPlayersByIds,
+	listPlayersByTeamIds,
 	listPlayersForTeam,
 	listTeams,
 	listTeamsByGroup,
@@ -206,6 +208,59 @@ describe('teamRepository', () => {
 		);
 	});
 
+	test('adds more players at once than one statement can bind', async () => {
+		const teamId = await createTeam({ name: 'T', now });
+		await createTeamPlayer({ teamId, name: '既存', now });
+		// D1 は 1 文に 100 個までしか値を渡せない。30 人 × 8 列 = 240 個
+		const names = Array.from({ length: 30 }, (_, i) => `選手${String(i + 1).padStart(2, '0')}`);
+
+		expect(
+			await bulkCreateTeamPlayers({ teamId, names, gender: 'female', displayOrderStart: 1, now })
+		).toBe(30);
+
+		const players = await listPlayersForTeam(teamId);
+		expect(players.map((player) => player.name)).toEqual(['既存', ...names]);
+		expect(players.slice(1).every((player) => player.gender === 'female')).toBe(true);
+	});
+
+	test('imports new teams and many players in one go', async () => {
+		const teamIds = Array.from({ length: 20 }, (_, i) => `import-team-${i}`);
+		await importTeamsAndPlayers({
+			newTeams: teamIds.map((id, i) => ({ id, name: `チーム${i}`, displayOrder: i })),
+			players: teamIds.flatMap((teamId) =>
+				Array.from({ length: 8 }, (_, i) => ({
+					teamId,
+					name: `選手${i}`,
+					gender: 'male' as const,
+					displayOrder: i
+				}))
+			),
+			now
+		});
+
+		const teams = await listTeams();
+		expect(teams).toHaveLength(20);
+		expect(teams.every((team) => team.playerCount === 8 && team.status === 'active')).toBe(true);
+	});
+
+	test('reads the players of several teams at once, in display order', async () => {
+		const x = await createTeam({ name: 'X', now });
+		const y = await createTeam({ name: 'Y', now });
+		const empty = await createTeam({ name: 'Z', now });
+		await createTeamPlayer({ teamId: x, name: 'X2', displayOrder: 2, now });
+		await createTeamPlayer({ teamId: x, name: 'X1', displayOrder: 1, now });
+		await createTeamPlayer({ teamId: y, name: 'Y1', now });
+
+		const players = await listPlayersByTeamIds([x, y, empty]);
+
+		expect([...players].map(([teamId, rows]) => [teamId, rows.map((p) => p.name)])).toEqual([
+			[x, ['X1', 'X2']],
+			[y, ['Y1']],
+			[empty, []]
+		]);
+		expect(await listPlayersByTeamIds([])).toEqual(new Map());
+	});
+
 	test('deletes a player, and a team with its players', async () => {
 		const teamId = await createTeam({ name: 'T', now });
 		const keep = await createTeamPlayer({ teamId, name: '残す', now });
@@ -284,6 +339,7 @@ describe('tieRepository', () => {
 		await createTie({ tieCode: 'SF-1', phase: 'semifinal' });
 
 		expect((await listTies('semifinal')).map((tie) => tie.tieCode)).toEqual(['SF-1']);
+		expect((await listTies('group_b')).map((tie) => tie.rubberCount)).toEqual([5]);
 		expect((await listGroupTies('A')).map((tie) => tie.tieCode)).toEqual(['A-1']);
 		expect((await listGroupTies('B')).map((tie) => tie.tieCode)).toEqual(['B-1']);
 		expect(await listTies('final')).toEqual([]);

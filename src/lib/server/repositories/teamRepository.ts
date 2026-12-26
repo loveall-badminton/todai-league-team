@@ -1,7 +1,7 @@
 // チーム・選手の読み書き。
 import { type GroupCode } from '#lib/domain/tokyoLeague.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
-import { batchAll } from '#lib/server/db/utils.ts';
+import { batchAll, batchQuery, chunkRows } from '#lib/server/db/utils.ts';
 import { teamPlayers, teams } from '#lib/server/db/schema.ts';
 import { and, asc, count, eq, inArray } from 'drizzle-orm';
 
@@ -12,6 +12,13 @@ export type TeamPlayer = typeof teamPlayers.$inferSelect;
 export interface TeamSummary extends Team {
 	playerCount: number;
 }
+
+type NewTeamPlayer = typeof teamPlayers.$inferInsert;
+
+// 選手 1 行でバインドする値(id, team_id, name, gender, display_order, status, created_at, updated_at)
+const PLAYER_COLUMNS = 8;
+// チーム 1 行でバインドする値(id, name, short_name, group_code, display_order, status, created_at, updated_at)
+const TEAM_COLUMNS = 8;
 
 export async function listTeams(): Promise<TeamSummary[]> {
 	const db = getRequestDb();
@@ -136,18 +143,60 @@ export async function bulkCreateTeamPlayers(input: {
 	const db = getRequestDb();
 	if (input.names.length === 0) return 0;
 
-	const rows = input.names.map((name, i) => ({
+	const rows: NewTeamPlayer[] = input.names.map((name, i) => ({
 		id: crypto.randomUUID(),
 		teamId: input.teamId,
 		name,
-		gender: input.gender ?? ('unknown' as const),
+		gender: input.gender ?? 'unknown',
 		displayOrder: input.displayOrderStart + i,
+		status: 'active',
 		createdAt: input.now,
 		updatedAt: input.now
 	}));
 
-	await db.insert(teamPlayers).values(rows);
+	await batchAll(
+		db,
+		chunkRows(rows, PLAYER_COLUMNS).map((chunk) => db.insert(teamPlayers).values(chunk))
+	);
 	return rows.length;
+}
+
+/**
+ * CSV の取り込み。新しいチームと選手を、1 回の batch でまとめて書く
+ * (途中で失敗しても、一部だけ取り込まれた状態を残さない)。
+ */
+export async function importTeamsAndPlayers(input: {
+	newTeams: { id: string; name: string; displayOrder: number }[];
+	players: {
+		teamId: string;
+		name: string;
+		gender: 'male' | 'female' | 'unknown';
+		displayOrder: number;
+	}[];
+	now: string;
+}): Promise<void> {
+	const db = getRequestDb();
+	const teamRows: (typeof teams.$inferInsert)[] = input.newTeams.map((team) => ({
+		id: team.id,
+		name: team.name,
+		shortName: null,
+		groupCode: null,
+		displayOrder: team.displayOrder,
+		status: 'active',
+		createdAt: input.now,
+		updatedAt: input.now
+	}));
+	const playerRows: NewTeamPlayer[] = input.players.map((player) => ({
+		id: crypto.randomUUID(),
+		...player,
+		status: 'active',
+		createdAt: input.now,
+		updatedAt: input.now
+	}));
+	await batchAll(db, [
+		...chunkRows(teamRows, TEAM_COLUMNS).map((chunk) => db.insert(teams).values(chunk)),
+		...chunkRows(playerRows, PLAYER_COLUMNS).map((chunk) => db.insert(teamPlayers).values(chunk))
+	]);
 }
 
 export async function updateTeamPlayer(input: {
@@ -222,25 +271,28 @@ export async function listPlayersForTeam(teamId: string): Promise<TeamPlayer[]> 
 		.orderBy(asc(teamPlayers.displayOrder), asc(teamPlayers.name));
 }
 
+/** 複数チームの選手を 1 回で引く(チームごとに引くと N+1 になる)。表示順に並ぶ */
+export async function listPlayersByTeamIds(teamIds: string[]): Promise<Map<string, TeamPlayer[]>> {
+	const playersByTeamId = new Map<string, TeamPlayer[]>(teamIds.map((id) => [id, []]));
+	if (teamIds.length === 0) return playersByTeamId;
+	const db = getRequestDb();
+	const rows = await batchQuery(teamIds, (batch) =>
+		db
+			.select()
+			.from(teamPlayers)
+			.where(inArray(teamPlayers.teamId, batch))
+			.orderBy(asc(teamPlayers.displayOrder), asc(teamPlayers.name))
+	);
+	for (const player of rows) playersByTeamId.get(player.teamId)?.push(player);
+	return playersByTeamId;
+}
+
 export async function listAllTeamsWithPlayers(): Promise<{ team: Team; players: TeamPlayer[] }[]> {
 	const db = getRequestDb();
 	const allTeams = await db.select().from(teams).orderBy(asc(teams.displayOrder), asc(teams.name));
 	if (!allTeams.length) return [];
 
-	const teamIds = allTeams.map((t) => t.id);
-	const allPlayers = await db
-		.select()
-		.from(teamPlayers)
-		.where(inArray(teamPlayers.teamId, teamIds))
-		.orderBy(asc(teamPlayers.displayOrder), asc(teamPlayers.name));
-
-	const playersByTeamId = new Map<string, TeamPlayer[]>();
-	for (const p of allPlayers) {
-		const list = playersByTeamId.get(p.teamId) ?? [];
-		list.push(p);
-		playersByTeamId.set(p.teamId, list);
-	}
-
+	const playersByTeamId = await listPlayersByTeamIds(allTeams.map((t) => t.id));
 	return allTeams.map((team) => ({ team, players: playersByTeamId.get(team.id) ?? [] }));
 }
 

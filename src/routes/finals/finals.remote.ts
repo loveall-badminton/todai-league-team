@@ -8,7 +8,7 @@ import {
 	generateFinalAndThirdPlace,
 	generateSemifinals as generateSemifinalsService
 } from '#lib/server/services/finalsService.ts';
-import { calculateGroupStandings } from '#lib/server/services/standingService.ts';
+import { calculateAllGroupStandings } from '#lib/server/services/standingService.ts';
 import { error } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
@@ -29,12 +29,12 @@ const fifthPlaceSelectionSchema = v.object({
 
 export const getFinalsData = query(async () => {
 	requireAdmin();
-	const [allTies, allTeams, standingA, standingB] = await Promise.all([
+	const [allTies, allTeams, standings] = await Promise.all([
 		listTies(),
 		listTeams(),
-		calculateGroupStandings('A'),
-		calculateGroupStandings('B')
+		calculateAllGroupStandings()
 	]);
+	const { A: standingA, B: standingB } = standings;
 
 	return {
 		ties: allTies.filter((t) => (finalPhases as readonly string[]).includes(t.phase)),

@@ -20,6 +20,19 @@ export async function batchQuery<TValue, TResult>(
 }
 
 /**
+ * D1 は 1 つの文にバインドできる値が 100 個まで。複数行の insert は、
+ * 1 行で使う値の数から 1 文あたりの行数を決めて分ける。
+ */
+export const D1_MAX_BOUND_VALUES = 100;
+
+export function chunkRows<T>(rows: T[], valuesPerRow: number): T[][] {
+	const size = Math.max(1, Math.floor(D1_MAX_BOUND_VALUES / valuesPerRow));
+	const chunks: T[][] = [];
+	for (let i = 0; i < rows.length; i += size) chunks.push(rows.slice(i, i + size));
+	return chunks;
+}
+
+/**
  * db.batch() の型は非空タプル (readonly [BatchItem, ...BatchItem[]]) を要求するが、
  * .map()/spread で作った配列は T[] としてしか推論されずタプルに一致しない。
  * このヘルパーに型アサーションを一箇所へ集約する。

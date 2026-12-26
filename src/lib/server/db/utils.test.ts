@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import { batchAll, batchQuery } from './utils';
+import { batchAll, batchQuery, chunkRows } from './utils';
 
 describe('batchQuery', () => {
 	test('returns an empty array when values is empty', async () => {
@@ -29,5 +29,19 @@ describe('batchAll', () => {
 		const db = { batch: vi.fn() } as unknown as { batch: typeof vi.fn };
 		await batchAll(db as never, ['q1' as never]);
 		expect(db.batch).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('chunkRows', () => {
+	test('keeps each chunk within 100 bound values', () => {
+		const rows = Array.from({ length: 30 }, (_, i) => i);
+		const chunks = chunkRows(rows, 8);
+		expect(chunks.map((chunk) => chunk.length)).toEqual([12, 12, 6]);
+		expect(chunks.flat()).toEqual(rows);
+	});
+
+	test('returns no chunks for no rows, and one row per chunk for very wide rows', () => {
+		expect(chunkRows([], 8)).toEqual([]);
+		expect(chunkRows([1, 2], 150)).toEqual([[1], [2]]);
 	});
 });

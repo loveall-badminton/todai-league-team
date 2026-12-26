@@ -33,7 +33,7 @@ export async function getPublicRubbersForTie(
 
 // 各ゲームのスコアは matchSnapshots の MatchState(常に正)から取得する。
 // スコアイベント全走査(試合あたり100行超)に比べ、試合あたり1行の読み込みで済む。
-async function fetchLiveGameScores(matchIds: string[]): Promise<PublicGameScoreInput[]> {
+export async function fetchLiveGameScores(matchIds: string[]): Promise<PublicGameScoreInput[]> {
 	if (matchIds.length === 0) return [];
 	const db = getRequestDb();
 
@@ -112,65 +112,59 @@ export async function getBatchedPublicRubbers(
 	const db = getRequestDb();
 	const revealed = options.revealed ?? true;
 
-	// 1. Fetch all rubbers for all ties
-	// (各 tie は必ず単一チャンクに収まるため tie 内の displayOrder 順は保たれる)
-	const allRubbers = await batchQuery(tieIds, (batch) =>
-		db
-			.select()
-			.from(rubbers)
-			.where(inArray(rubbers.tieId, batch))
-			.orderBy(asc(rubbers.displayOrder))
-	);
+	// 種目→(試合・ゲームのスコア)と、オーダー提出→中身→選手は互いに関係しないので、並べて読む
+	const loadRubbersAndMatches = async () => {
+		// 各 tie は必ず単一チャンクに収まるため tie 内の displayOrder 順は保たれる
+		const allRubbers = await batchQuery(tieIds, (batch) =>
+			db
+				.select()
+				.from(rubbers)
+				.where(inArray(rubbers.tieId, batch))
+				.orderBy(asc(rubbers.displayOrder))
+		);
+		const matchIds = allRubbers.map((r) => r.matchId).filter((id): id is string => !!id);
+		const [allMatches, allGameScores] = await Promise.all([
+			batchQuery(matchIds, (batch) =>
+				db
+					.select({
+						id: matches.id,
+						gamesWonA: matches.gamesWonA,
+						gamesWonB: matches.gamesWonB,
+						currentScoreA: matches.currentScoreA,
+						currentScoreB: matches.currentScoreB,
+						currentGameNo: matches.currentGameNo,
+						status: matches.status,
+						lastSeqNo: matches.lastSeqNo,
+						refereeName: matches.refereeName
+					})
+					.from(matches)
+					.where(inArray(matches.id, batch))
+			),
+			fetchLiveGameScores(matchIds)
+		]);
+		return { allRubbers, allMatches, allGameScores };
+	};
 
-	const matchIds = allRubbers.map((r) => r.matchId).filter((id): id is string => !!id);
+	const loadLineups = async () => {
+		if (!revealed) return { allSubmissions: [], allItems: [], allPlayers: [] };
+		const allSubmissions = await batchQuery(tieIds, (batch) =>
+			db.select().from(lineupSubmissions).where(inArray(lineupSubmissions.tieId, batch))
+		);
+		const allItems = await batchQuery(
+			allSubmissions.map((s) => s.id),
+			(batch) => db.select().from(lineupItems).where(inArray(lineupItems.submissionId, batch))
+		);
+		const playerIds = allItems
+			.flatMap((item) => [item.player1Id, item.player2Id])
+			.filter((id): id is string => !!id);
+		const allPlayers = await batchQuery(playerIds, (batch) =>
+			db.select().from(teamPlayers).where(inArray(teamPlayers.id, batch))
+		);
+		return { allSubmissions, allItems, allPlayers };
+	};
 
-	// 2. Fetch all matches
-	const allMatches = await batchQuery(matchIds, (batch) =>
-		db
-			.select({
-				id: matches.id,
-				gamesWonA: matches.gamesWonA,
-				gamesWonB: matches.gamesWonB,
-				currentScoreA: matches.currentScoreA,
-				currentScoreB: matches.currentScoreB,
-				currentGameNo: matches.currentGameNo,
-				status: matches.status,
-				lastSeqNo: matches.lastSeqNo,
-				refereeName: matches.refereeName
-			})
-			.from(matches)
-			.where(inArray(matches.id, batch))
-	);
-
-	// 3. Fetch all game scores
-	const allGameScores = await fetchLiveGameScores(matchIds);
-
-	// 4. Fetch all lineup submissions
-	const allSubmissions = revealed
-		? await batchQuery(tieIds, (batch) =>
-				db.select().from(lineupSubmissions).where(inArray(lineupSubmissions.tieId, batch))
-			)
-		: [];
-
-	const submissionIds = allSubmissions.map((s) => s.id);
-
-	// 5. Fetch all lineup items
-	const allItems = revealed
-		? await batchQuery(submissionIds, (batch) =>
-				db.select().from(lineupItems).where(inArray(lineupItems.submissionId, batch))
-			)
-		: [];
-
-	const playerIds = allItems
-		.flatMap((item) => [item.player1Id, item.player2Id])
-		.filter((id): id is string => !!id);
-
-	// 6. Fetch all players
-	const allPlayers = revealed
-		? await batchQuery(playerIds, (batch) =>
-				db.select().from(teamPlayers).where(inArray(teamPlayers.id, batch))
-			)
-		: [];
+	const [{ allRubbers, allMatches, allGameScores }, { allSubmissions, allItems, allPlayers }] =
+		await Promise.all([loadRubbersAndMatches(), loadLineups()]);
 
 	// Group per tie
 	const rubbersByTieId = Map.groupBy(allRubbers, (rubber) => rubber.tieId);
