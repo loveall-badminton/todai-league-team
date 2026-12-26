@@ -1,7 +1,12 @@
 import { error } from '@sveltejs/kit';
 import { APIError } from 'better-auth/api';
-import { describe, expect, test } from 'vitest';
-import { errorMessage, isNetworkError, NETWORK_ERROR_MESSAGE } from './errorMessage';
+import { describe, expect, test, vi } from 'vitest';
+import {
+	errorMessage,
+	isInternalDbError,
+	isNetworkError,
+	NETWORK_ERROR_MESSAGE
+} from './errorMessage';
 
 function caught(fn: () => unknown): unknown {
 	try {
@@ -45,5 +50,25 @@ describe('errorMessage', () => {
 		const err = new TypeError('x is not a function');
 		expect(isNetworkError(err)).toBe(false);
 		expect(errorMessage(err, '失敗')).toBe('x is not a function');
+	});
+
+	test('hides database errors, which carry SQL and parameters, and logs them', () => {
+		const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const err = new Error(
+			'Failed query: update "lineup_submissions" set "status" = ? params: locked,abc',
+			{ cause: new Error('D1_ERROR: database is locked: SQLITE_BUSY') }
+		);
+		expect(isInternalDbError(err)).toBe(true);
+		expect(errorMessage(err, '操作に失敗しました')).toBe('操作に失敗しました');
+		expect(errorMessage(new Error('D1_ERROR: no such table: x'), '失敗')).toBe('失敗');
+		expect(log).toHaveBeenCalledTimes(2);
+		log.mockRestore();
+	});
+
+	test('keeps the reasons that services give in Japanese', () => {
+		expect(isInternalDbError(new Error('オーダーが揃っていません'))).toBe(false);
+		expect(errorMessage(new Error('オーダーが揃っていません'), '失敗')).toBe(
+			'オーダーが揃っていません'
+		);
 	});
 });

@@ -54,7 +54,9 @@ test.describe.serial('extended team management', () => {
 		await playerRow(page, UPDATED_PLAYER).click();
 		await page.getByRole('button', { name: '選手を削除', exact: true }).click();
 		await page.getByRole('button', { name: '削除する' }).click();
-		await expect(page.getByText(UPDATED_PLAYER)).toHaveCount(0);
+		// 削除が終わって一覧が読み直されるまで待つ。名前は編集欄の中にあり、getByText では
+		// 削除の前から見つからないので、削除が済んだ合図にならない
+		await expect(page.getByText('選手はまだ登録されていません')).toBeVisible();
 
 		await page.reload();
 		await expect(page.getByText(UPDATED_PLAYER)).toHaveCount(0);
