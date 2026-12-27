@@ -35,7 +35,7 @@ export {
 } from './service';
 // 呼び出し側は今までどおり scoring から読める
 export { completedGameWinner, isGameWon, isMatchWon, scoringConfigError } from './scoringRules';
-export { checkEnteredResult, type EnteredResult } from './enteredResult';
+export { checkEnteredResult } from './enteredResult';
 
 export function createInitialMatchState(params: {
 	matchId: string;

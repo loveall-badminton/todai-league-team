@@ -1,5 +1,5 @@
 import { MatchStateSchema, ScoreEventInputSchema } from '#lib/domain/schemas.ts';
-import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
+import type { MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
 
 export const MATCH_ACTION_COORDINATOR_URL = 'https://match-action.internal/apply';
@@ -38,16 +38,6 @@ export const MatchActionCoordinatorResponseSchema = v.union([
 	MatchActionCoordinatorSuccessSchema,
 	MatchActionCoordinatorErrorSchema
 ]);
-
-export type MatchActionCoordinatorRequest = {
-	matchId: string;
-	input: ScoreEventInput;
-	actorName?: string | null;
-	actorUserId?: string | null;
-	now: string;
-	beforeState?: MatchState | null;
-	players?: MatchPlayer[] | null;
-};
 
 export type MatchActionCoordinatorSuccess = {
 	ok: true;

@@ -2,7 +2,6 @@ import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types
 import { buildRealtimeScorePayload } from '#lib/realtime/matchScorePayload.ts';
 import { getMatchPlayers, getMatchState } from '#lib/server/repositories/matchRepository.ts';
 import { applySerializedMatchAction } from '#lib/server/services/matchActionSerializedService.ts';
-import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
 
 export type MatchActionRealtimeResult = {
 	input: ScoreEventInput;
@@ -40,31 +39,4 @@ export async function applyMatchActionWithRealtime(params: {
 		players,
 		scorePayload: buildRealtimeScorePayload(input, beforeState, afterState)
 	};
-}
-
-export async function autoConfirmMatchIfComplete(params: {
-	matchId: string;
-	state: MatchState;
-	players: MatchPlayer[];
-	actorName?: string | null;
-	actorUserId?: string | null;
-	now: string;
-}): Promise<MatchActionRealtimeResult | null> {
-	if (!isConfirmableMatchStatus(params.state.status)) return null;
-
-	const input: ScoreEventInput = {
-		type: 'match_confirmed',
-		idempotencyKey: crypto.randomUUID(),
-		observedSeqNo: params.state.lastSeqNo
-	};
-
-	return applyMatchActionWithRealtime({
-		matchId: params.matchId,
-		input,
-		actorName: params.actorName,
-		actorUserId: params.actorUserId,
-		now: params.now,
-		beforeState: params.state,
-		players: params.players
-	});
 }

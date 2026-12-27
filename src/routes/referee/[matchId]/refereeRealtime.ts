@@ -1,11 +1,7 @@
 import type { MatchState } from '#lib/domain/types.ts';
 import type { LiveScoreEvent, LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
 
-export {
-	buildRealtimeScoreEvent,
-	buildRealtimeScorePayload,
-	resolveRealtimeInput
-} from '#lib/realtime/matchScorePayload.ts';
+export { buildRealtimeScoreEvent, resolveRealtimeInput } from '#lib/realtime/matchScorePayload.ts';
 
 /** 審判画面が必要とするイベント行(DB の score_events 行のサブセット互換) */
 export type RefereeEventView = {

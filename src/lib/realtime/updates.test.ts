@@ -8,8 +8,7 @@ import {
 	shouldRefreshGroupPage,
 	shouldRefreshTieHeaderData,
 	shouldRefreshTieLiveRubbers,
-	shouldRefreshTieLineups,
-	shouldRefreshTiesPage
+	shouldRefreshTieLineups
 } from './updates';
 
 function liveUpdate(update: Partial<RealtimeUpdate>): RealtimeUpdate {
@@ -181,7 +180,7 @@ describe('realtime consumer routing', () => {
 
 	test('ties page ignores non-terminal score updates', () => {
 		expect(
-			shouldRefreshTiesPage(
+			shouldRefreshOnScheduleOrTerminalScore(
 				liveUpdate({
 					topics: ['score'],
 					data: {
@@ -229,7 +228,7 @@ describe('realtime consumer routing', () => {
 
 	test('ties page refreshes on terminal score updates', () => {
 		expect(
-			shouldRefreshTiesPage(
+			shouldRefreshOnScheduleOrTerminalScore(
 				liveUpdate({
 					topics: ['score'],
 					data: {
@@ -277,21 +276,21 @@ describe('realtime consumer routing', () => {
 
 	test('ties page refreshes for poll and schedule updates, and ignores unknown topics', () => {
 		expect(
-			shouldRefreshTiesPage(
+			shouldRefreshOnScheduleOrTerminalScore(
 				liveUpdate({
 					source: 'poll'
 				})
 			)
 		).toBe(true);
 		expect(
-			shouldRefreshTiesPage(
+			shouldRefreshOnScheduleOrTerminalScore(
 				liveUpdate({
 					topics: ['schedule']
 				})
 			)
 		).toBe(true);
 		expect(
-			shouldRefreshTiesPage(
+			shouldRefreshOnScheduleOrTerminalScore(
 				liveUpdate({
 					topics: ['standings']
 				})

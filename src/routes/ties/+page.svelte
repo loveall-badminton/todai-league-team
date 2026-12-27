@@ -12,7 +12,7 @@
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import SortableTieItem from '#lib/components/SortableTieItem.svelte';
-	import { shouldRefreshTiesPage } from '#lib/realtime/updates.ts';
+	import { shouldRefreshOnScheduleOrTerminalScore } from '#lib/realtime/updates.ts';
 	import { parseSearchParams, updateUrlSearchParams } from '#lib/utils/searchParams.ts';
 	import { getTiesData, getTiesPageData, reorder } from './ties.remote';
 	import { tieMatchesFilter, VALID_TIE_FILTERS, type TieFilter } from './tieFilter';
@@ -124,7 +124,7 @@
 			<RealtimeSync
 				topics={['score', 'schedule']}
 				refresh={() => tiesQuery.refresh()}
-				shouldRefresh={(update) => shouldRefreshTiesPage(update)}
+				shouldRefresh={(update) => shouldRefreshOnScheduleOrTerminalScore(update)}
 				pollInterval={12000}
 			/>
 		{/if}

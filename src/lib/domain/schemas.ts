@@ -110,11 +110,6 @@ export const MatchStateSchema = v.object({
 	updatedAt: v.string()
 });
 
-export const MatchStatePayloadSchema = v.object({
-	beforeState: v.optional(MatchStateSchema),
-	afterState: v.optional(MatchStateSchema)
-});
-
 export const CourtNumbersSchema = v.array(v.number());
 
 export const LetReasonSchema = v.picklist([
