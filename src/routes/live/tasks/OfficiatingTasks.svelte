@@ -174,9 +174,6 @@
 							</li>
 						{/each}
 					</ul>
-					<p class="border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground">
-						対戦が始まると、種目ごとに審判画面を開けます
-					</p>
 				</Card>
 			{/if}
 		</div>
