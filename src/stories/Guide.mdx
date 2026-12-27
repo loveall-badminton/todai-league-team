@@ -4,37 +4,37 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 # 東大リーグ団体戦のデザインシステム
 
-この Storybook は、画面を作るときに使う部品と決まりの見本です。決まりの定義は `src/routes/layout.css` の `@theme` にあり、決まりから外れた書き方は `src/lib/designRules.test.ts` のテストで止めます。
+この Storybook は画面を作るときに使う部品とデザインルールの見本です。ルールは `src/routes/layout.css` の `@theme` で定義しています。ルールから外れた書き方をすると、`src/lib/designRules.test.ts` のテストが失敗します。
 
 ## 見る順番
 
-- **Foundations** — 色、文字の大きさと太さ、角の丸みの決まりです。色は役割の名前(success / warning / danger / info / court-a / court-b)で指定し、amber や emerald のような色の名前は使いません。A と B(コートの左右、Aリーグ・Bリーグ)の区別には、court-a / court-b の一組だけを使います。
-- **UI** — どの画面でも使う部品です(`src/lib/components/ui/`)。
-- **Domain** — 大会の用語を扱う部品です(`src/lib/components/`)。
-- **Screens** — 画面の一部を、仮のデータで並べたものです。
+- Foundations：色、文字の大きさと太さ、角の丸みのルールです。色は役割の名前(success / warning / danger / info / court-a / court-b)で指定し、amber や emerald のような色の名前は使いません。A と B(コートの左右、Aリーグ・Bリーグ)の区別には、court-a / court-b の一組だけを使います。
+- UI：どの画面でも使う部品です(`src/lib/components/ui/`)。
+- Domain：大会の用語を扱う部品です(`src/lib/components/`)。
+- Screens：画面の一部を仮のデータで並べたものです。
 
 上のツールバーを使うと、iPhone SE・iPhone・PC の画面幅にできます。審判・チーム・ライブの画面はスマホで、運営の画面は PC で使われます。
 
 ## どの部品を使うか
 
-- **ボタン** — `AppButton` を使います。`variant` で役割を選び、取り返しのつかない操作には `danger` / `dangerLink` を指定します。
-- **実行前に確認が必要な操作** — `ConfirmDialog` を使います。操作に失敗したときは、理由をトーストで表示します。
-- **対戦・種目・試合・オーダーの状態** — `StatusBadge` を使います。色は `statusTone` で決まるため、画面ごとに色を指定しません。
-- **状態以外の区別** — `Badge` の `tone` を使います。リーグには `GroupBadge` を、コートの左右には `courtA` / `courtB` を使います(リーグにも同じ色を使います)。
-- **画面に残しておく説明・注意** — `Notice` を使います。一時的な結果(保存した、失敗した)はトーストで表示します。
-- **押すと別の画面に移るカード型の行** — `LinkCard` を使います。
-- **まとまりの枠** — `Card` を使います。表示する内容がないときは `EmptyState` を使います。
-- **入力欄** — `AppInput` / `AppTextarea` / `AppSelect` / `AppMultipleSelect` / `AppCheckbox` を使います。
-- **誤って触れても点が入らないボタン(審判用)** — `LongPressButton` を使います。
-- **語の途中で行を分けたくない日本語の文** — `PhraseText` を使います(BudouX により、文節の切れ目でのみ改行します)。`PageHeader`・`EmptyState`・`AppDialog` の文には、すでに使われています。
-- **値が変わったことを伝える** — `{@attach popOnChange(value)}`(弾む動き)または `{@attach flashOnChange(value)}`(一瞬光る動き)を使います。
-- **表** — `<table>` 要素をそのまま書き、クラスには `tableStyles` / `tableHeadCell` / `tableCell` を使います。数字だけの細い列には `compact` を指定し、横にはみ出す表は `ScrollRegion` で包みます。
+- ボタン：`AppButton` を使います。`variant` で役割を選び、取り返しのつかない操作には `danger` / `dangerLink` を指定します。
+- 実行前に確認が必要な操作：`ConfirmDialog` を使います。操作に失敗したときは、理由をトーストで表示します。
+- 対戦・種目・試合・オーダーの状態：`StatusBadge` を使います。色は `statusTone` で決まるため、画面ごとに色を指定しません。
+- 状態以外の区別：`Badge` の `tone` を使います。リーグには `GroupBadge` を、コートの左右には `courtA` / `courtB` を使います(リーグにも同じ色を使います)。
+- 画面に残しておく説明・注意：`Notice` を使います。一時的な結果(保存した、失敗した)はトーストで表示します。
+- 押すと別の画面に移るカード型の行：`LinkCard` を使います。
+- まとまりの枠：`Card` を使います。表示する内容がないときは `EmptyState` を使います。
+- 入力欄：`AppInput` / `AppTextarea` / `AppSelect` / `AppMultipleSelect` / `AppCheckbox` を使います。
+- 誤って触れても点が入らないボタン(審判用)：`LongPressButton` を使います。
+- 語の途中で行を分けたくない日本語の文：`PhraseText` を使います(BudouX により、文節の切れ目でのみ改行します)。`PageHeader`・`EmptyState`・`AppDialog` の文にはすでに使われています。
+- 値が変わったことを伝える：`{@attach popOnChange(value)}`(弾む動き)または `{@attach flashOnChange(value)}`(一瞬光る動き)を使います。
+- 表：`<table>` 要素をそのまま書き、クラスには `tableStyles` / `tableHeadCell` / `tableCell` を使います。数字だけの細い列には `compact` を指定し、横にはみ出す表は `ScrollRegion` で包みます。
 
 ## 守ること
 
 - 文字は `text-2xs`(11px)より小さくしません。屋外のスマホで読めなくなるためです。
-- 角の丸みには、`rounded-container`(カード・ダイアログ)、`rounded-element`(行・入力欄・ボタン)、`rounded-control`(小さいボタン・選択肢)、`rounded-full` のいずれかを使います。
+- 角の丸みには `rounded-container`(カード・ダイアログ)、`rounded-element`(行・入力欄・ボタン)、`rounded-control`(小さいボタン・選択肢)、`rounded-full` のいずれかを使います。
 - キーボードで移動したときに表示される青い枠(`--color-focus`)は、`outline-none` で消しません。
 - 動き続けるアニメーションには `motion-safe:` を付けます(視差効果を減らす設定の端末では止まります)。動きのある切り替えには `motion-reduce:transition-none` を付け、`transition-all` は使いません。
-- 押せる要素は、ダブルタップで拡大しない設定になっています(`layout.css` の `touch-action: manipulation`)。ピンチでの拡大はできます。
+- 押せる要素はダブルタップで拡大しない設定になっています(`layout.css` の `touch-action: manipulation`)。ピンチでの拡大はできます。
 - 見本はテストとして描画し、axe でアクセシビリティを検査します。コントラストの検査で失敗した場合は、トークンの段階が淡すぎます。

@@ -22,13 +22,13 @@ backups/
     snapshots/<JSTタイムスタンプ>/  # 監査・復元用の時系列履歴
 ```
 
-`lastEventId` は score_events の rowid の最大値(大会全体の通し番号)で、パケットがどこまでの記録を含むかを示す目印である。紙で続けた試合は、復旧後に対戦画面の「紙の結果を入力」で勝敗とゲームスコアを入力する。1点ごとの経過は入力しない。
+`lastEventId` は score_events の rowid の最大値(大会全体の通し番号)で、パケットがどこまでの記録を含むかを示す目印である。紙で続けた試合は復旧後に対戦画面の「紙の結果を入力」で勝敗とゲームスコアを入力する。1点ごとの経過は入力しない。
 
 ## いつ作るか
 
 変更があったときだけパケットを生成する(`src/scheduler.ts` の Durable Object `BackupScheduler`)。
 
-- アプリが節目ごとに `POST /backup-request` で通知する(`src/lib/server/realtime/liveChanges.ts`)。対象となる節目は、試合のゲームの区切りと終了、対戦の開始・確定・打ち切り、オーダーの提出、日程の変更、決勝の生成などである。通知を受けると2分後に1回だけ生成し、その間に届いた通知は1回にまとめる。試合中の1点ごとには生成しない。
+- アプリが節目ごとに `POST /backup-request` で通知する(`src/lib/server/realtime/liveChanges.ts`)。対象となる節目は試合のゲームの区切りと終了、対戦の開始・確定・打ち切り、オーダーの提出、日程の変更、決勝の生成などである。通知を受けると2分後に1回だけ生成し、その間に届いた通知は1回にまとめる。試合中の1点ごとには生成しない。
 - 通知が届かなかった場合に備え、cron(`*/30 * * * *`)が定期的に変更を確認する。負荷の小さい目印として score_events の rowid の最大値と、対戦・試合・オーダー・チームの更新時刻を調べ、前回から変わっていれば生成する。
 - 大会のない日は D1 をほとんど読まない。以前は2分ごとに大会全体を読み直していたため、終了した大会でも D1 の無料枠(1日500万行)を使い切った(2026-12-24)。1回の生成で読むのは数千行にとどまり、score_events の読み取り方は `src/lib/server/backup/backupSnapshot.cf.test.ts` で確認している。
 - PDF は管理画面の「今すぐ緊急パケット生成」(`POST /backup-now`)を実行したときだけ生成する。自動生成では作らず、HTML より古い内容を印刷しないよう、古い PDF は `latest/` から削除する。印刷は HTML から行う。
@@ -38,11 +38,11 @@ backups/
 
 ## コードの構成
 
-- `src/snapshot.ts` — D1 からの読み出しを担当する。アプリと同じ Drizzle スキーマ(`src/lib/server/db/schema.ts`)を使うため、列名や型が変わると `pnpm backup:check` で型エラーになる。
-- `src/render/view.ts` — 読み出した行を、パケットに載せる形(表の行やスコアシート)に組み立てる。
-- `src/render/page/` — emergency.html の部品(hono/jsx)を置く。値は JSX が自動でエスケープする。スコアシートの得点欄の中身は `src/render/scoresheetBlocks.ts` で生成する。
-- `src/render/steps.ts` — 障害時と復旧後の手順を定義し、emergency.html と emergency.md の両方に載せる。
-- `src/render/markdown.ts` / `csv.ts` / `ndjson.ts` — その他の出力形式を担当する。
+- `src/snapshot.ts`：D1 からの読み出しを担当する。アプリと同じ Drizzle スキーマ(`src/lib/server/db/schema.ts`)を使うため、列名や型が変わると `pnpm backup:check` で型エラーになる。
+- `src/render/view.ts`：読み出した行を、パケットに載せる形(表の行やスコアシート)に組み立てる。
+- `src/render/page/`：emergency.html の部品(hono/jsx)を置く。値は JSX が自動でエスケープする。スコアシートの得点欄の中身は `src/render/scoresheetBlocks.ts` で生成する。
+- `src/render/steps.ts`：障害時と復旧後の手順を定義し、emergency.html と emergency.md の両方に載せる。
+- `src/render/markdown.ts` / `csv.ts` / `ndjson.ts`：その他の出力形式を担当する。
 
 ## エンドポイント
 
@@ -75,7 +75,7 @@ printf '%s' "$DOWNLOAD_TOKEN" | node scripts/cf.mjs workers secrets update DOWNL
 Secrets は設定ファイルに書いていないため、デプロイしても消えない。
 同じ値をメインアプリ側にも設定するので、パスワードマネージャーなどに控えておく。
 
-対象となる大会は、tournaments の中から `running` > `published` の優先順で自動選択する。
+対象となる大会は tournaments の中から `running` > `published` の優先順で自動選択する。
 大会を固定したい場合は、`cloudflare.config.ts` の `env` に `TOURNAMENT_ID: bindings.text('<大会ID>')` を追加する。
 
 ## メインアプリ側の設定

@@ -4,7 +4,7 @@ description: Cloudflare Workers へのデプロイ手順、更新方法、トラ
 order: 5
 ---
 
-このページは、初めてシステムをデプロイする運営者や、更新作業を担当する運営者向けのガイドです。コマンドの詳細な動作については、開発者に確認してください。
+このページは、初めてシステムをデプロイする運営者や、更新作業を担当する運営者向けのガイドです。コマンドの詳細な動作については開発者に確認してください。
 
 ## 前提条件
 
@@ -37,9 +37,9 @@ Git、Node.js、pnpm のインストールやリポジトリのクローンが�
    3. Durable Objects を置くリアルタイム用の Worker（`todai-league-realtime`）をデプロイします。
    4. アプリの Worker をデプロイします。`BETTER_AUTH_SECRET` がなければ、ここで生成してデプロイと同時に登録します。
 
-この手順では、**Deploy Button 専用の独立した環境** を作成します。既存の `pnpm run deploy` 環境や手元の D1 データベースには接続しません。以降の push でも同じコマンドが実行されますが、2 回目からは作成済みの D1 と secret をそのまま使います。
+この手順では **Deploy Button 専用の独立した環境** を作成します。既存の `pnpm run deploy` 環境や手元の D1 データベースには接続しません。以降の push でも同じコマンドが実行されますが、2 回目からは作成済みの D1 と secret をそのまま使います。
 
-`BETTER_AUTH_SECRET` の作成に失敗した場合は、Cloudflare ダッシュボードから手動で作成し、再デプロイを実行してください（下記の「ボタン経路での復旧」を参照してください）。
+`BETTER_AUTH_SECRET` の作成に失敗した場合は、Cloudflare ダッシュボードから手動で作成し、再デプロイを実行してください。手順は下記の「ボタン経路での復旧」にあります。
 
 - [Deploy to Cloudflare ボタン（公式）](https://developers.cloudflare.com/workers/platform/deploy-buttons/)
 - [Workers Builds 概要](https://developers.cloudflare.com/workers/ci-cd/builds/)
@@ -78,7 +78,7 @@ pnpm run deploy
 
 `BETTER_AUTH_SECRET` は自動で作成されます。Git に含めたり、チャットに貼ったりしないでください。
 
-設定ファイル（`cloudflare.config.ts`）には本番 D1 の ID を書きません。デプロイ済みの Worker は、それまでの D1 バインディングをそのまま引き継ぎます。初めてデプロイする Worker は、同じ名前の D1 データベースに接続されます。
+設定ファイル（`cloudflare.config.ts`）には本番 D1 の ID を書きません。デプロイ済みの Worker はそれまでの D1 バインディングをそのまま引き継ぎます。初めてデプロイする Worker は同じ名前の D1 データベースに接続されます。
 
 ### 3. リソースの確認
 
@@ -202,7 +202,7 @@ Deploy Button 経路で D1 migration や secret の作成に失敗した場合�
 ### `BETTER_AUTH_SECRET` の作成に失敗した場合
 
 1. ダッシュボード → **Workers & Pages** → 対象 Worker → **Secrets** を開きます。
-2. `BETTER_AUTH_SECRET` を追加します（強固な乱数を安全な方法で生成して設定してください）。
+2. `BETTER_AUTH_SECRET` を追加します。値には、安全な方法で生成した強固な乱数を設定してください。
 3. ダッシュボードから **Retry deploy** を実行します。
 
 secret の値はリポジトリやビルドログに含めないでください。

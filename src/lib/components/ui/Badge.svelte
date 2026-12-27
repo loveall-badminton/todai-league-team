@@ -7,7 +7,7 @@
 
 	/**
 	 * バッジは色の名前ではなく役割(tone)で指定する。
-	 * 状態を表すときは StatusBadge(statusTone の決まり)を使う。
+	 * 状態を表すときは StatusBadge(色は statusTone で決まる)を使う。
 	 */
 	export const badgeStyles = tv({
 		base: 'inline-flex items-center rounded-full font-normal',
