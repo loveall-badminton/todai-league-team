@@ -10,7 +10,7 @@
 	"dependencies": {
 		"@cloudflare/puppeteer": "^3.0.0",
 		"drizzle-orm": "0.45.2",
-		"hono": "^4.13.27",
+		"hono": "^5.0.5",
 		"papaparse": "^5.7.2"
 	},
 	"devDependencies": {
