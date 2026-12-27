@@ -3,6 +3,7 @@
 画面のいちばん上の見出し。右側の操作は actions に置く。
 -->
 <script lang="ts">
+	import PhraseText from './PhraseText.svelte';
 	import type { Snippet } from 'svelte';
 	import { cn } from '#lib/utils/cn.ts';
 
@@ -29,9 +30,9 @@
 		{#if eyebrow}
 			<p class="text-xs font-normal tracking-wide text-muted-foreground uppercase">{eyebrow}</p>
 		{/if}
-		<h1 class="text-2xl font-bold tracking-tight text-default">{title}</h1>
+		<h1 class="text-2xl font-bold tracking-tight text-default"><PhraseText text={title} /></h1>
 		{#if description}
-			<p class="text-sm text-muted-foreground">{description}</p>
+			<p class="text-sm text-muted-foreground"><PhraseText text={description} /></p>
 		{/if}
 	</div>
 

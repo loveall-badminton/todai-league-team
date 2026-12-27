@@ -3,6 +3,7 @@
 何もないときの表示。
 -->
 <script lang="ts">
+	import PhraseText from './PhraseText.svelte';
 	import type { Snippet } from 'svelte';
 
 	let { message, children }: { message: string; children?: Snippet } = $props();
@@ -14,5 +15,5 @@
 	{#if children}
 		{@render children()}
 	{/if}
-	<p>{message}</p>
+	<p><PhraseText text={message} /></p>
 </div>
