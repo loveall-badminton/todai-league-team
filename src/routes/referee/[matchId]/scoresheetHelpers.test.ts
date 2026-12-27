@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+	initialServerAndReceiver,
 	buildScoresheetByGame,
 	buildSheetColumns,
 	type EventRow,
@@ -579,5 +580,33 @@ describe('buildScoresheetByGame: edge cases', () => {
 		// Result: runs has two receiver slots, currentRun = second match_started's server
 		// This is an edge case; just ensure no crash and at least one GameSheet
 		expect(result.length).toBeGreaterThanOrEqual(1);
+	});
+});
+
+describe('initialServerAndReceiver', () => {
+	const players = [makePlayer('a1', 'A'), makePlayer('a2', 'A'), makePlayer('b1', 'B')];
+
+	test('names the first server and receiver of each game (S and R on the paper sheet)', () => {
+		resetSeq();
+		const events = [
+			matchStarted('a1', 'b1'),
+			rallyWon({ side: 'B', scoreA: 0, scoreB: 1, serverBefore: 'a1', serverAfter: 'b1' }),
+			gameStarted(2, 'b1', 'a2')
+		];
+		const [game1, game2] = buildScoresheetByGame(events, [], players);
+		expect(initialServerAndReceiver(game1)).toEqual({ server: 'a1', receiver: 'b1' });
+		expect(initialServerAndReceiver(game2)).toEqual({ server: 'b1', receiver: 'a2' });
+	});
+
+	test('is empty before the game has started', () => {
+		expect(
+			initialServerAndReceiver({
+				gameNo: 1,
+				serviceRuns: [],
+				finalScoreA: 0,
+				finalScoreB: 0,
+				winnerSide: null
+			})
+		).toEqual({ server: null, receiver: null });
 	});
 });

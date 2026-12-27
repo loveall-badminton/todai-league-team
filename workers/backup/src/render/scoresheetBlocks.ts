@@ -2,6 +2,7 @@ import type { GameState, MatchPlayer } from '../../../../src/lib/domain/scoreshe
 import {
 	buildScoresheetByGame,
 	buildSheetColumns,
+	initialServerAndReceiver,
 	type EventRow as SheetEventRow,
 	type GameSheet,
 	type SheetColumn
@@ -114,8 +115,7 @@ function renderColumns(source: SheetColumn[]): RenderColumn[] {
 function blocksForGame(sheet: GameSheet, gameIndex: number): RenderBlock[] {
 	const columns = buildSheetColumns(sheet);
 	const chunks = chunkSheetColumns(columns);
-	const firstServer = sheet.serviceRuns.find((run) => !run.isPlaceholder)?.serverPlayerId;
-	const firstReceiver = sheet.serviceRuns.find((run) => run.isPlaceholder)?.serverPlayerId;
+	const { server: firstServer, receiver: firstReceiver } = initialServerAndReceiver(sheet);
 
 	return chunks.map((chunk, blockIndex) => {
 		const srMarks = new Map<string, 'S' | 'R'>();

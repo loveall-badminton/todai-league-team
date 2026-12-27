@@ -67,7 +67,7 @@ src/lib/realtime/       # Shared (client+server) channel types, WebSocket client
 src/lib/components/     # Domain-specific shared components (TieEditForm, RealtimeSync, etc.)
 src/lib/components/ui/  # Generic UI primitives (AppButton, Card, Badge, PageHeader, etc.)
 src/lib/types/          # Shared TypeScript types (entities, forms, ui)
-src/lib/attachments/    # Svelte attachments: keepScreenOn (Screen Wake Lock), popOnChange / flashOnChange (a changed value pops or flashes)
+src/lib/attachments/    # Svelte attachments: keepScreenOn (Screen Wake Lock), popOnChange / flashOnChange (a changed value pops or flashes), scrollToEnd
 src/lib/live/           # Client-side live state: LiveCollection (server rows + versioned realtime patches), LiveValue (one value + versioned patch), LiveEventLog (snapshot + seqNo events)
 workers/realtime/       # Realtime Worker (todai-league-realtime): the Durable Objects LiveBoard and MatchActionCoordinator
 workers/backup/         # Independent BCP backup worker (Hono)

@@ -250,6 +250,17 @@
 			{/each}
 		</div>
 
+		<!-- Court diagram: ラリーのたびに見るので、得点ボタンのすぐ下に置く -->
+		<RefereeCourtDiagram
+			service={matchState.service}
+			{sideAIsLeft}
+			{leftAccent}
+			{rightAccent}
+			{leftSidePlayers}
+			{rightSidePlayers}
+			players={data.players}
+		/>
+
 		<!-- Change-of-ends -->
 		<CourtSideToggle ontoggle={doChangeEnds} />
 	{/if}
@@ -278,17 +289,6 @@
 	{/if}
 
 	{#if !isBeforeStart}
-		<!-- Court diagram -->
-		<RefereeCourtDiagram
-			service={matchState.service}
-			{sideAIsLeft}
-			{leftAccent}
-			{rightAccent}
-			{leftSidePlayers}
-			{rightSidePlayers}
-			players={data.players}
-		/>
-
 		<!-- Scoresheet -->
 		<RefereeScoresheet events={matchEvents} games={matchState.games} players={data.players} />
 	{/if}
