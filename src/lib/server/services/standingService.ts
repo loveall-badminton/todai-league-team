@@ -193,40 +193,40 @@ export function calculateGroupStandingsFromRecords(params: {
 		}
 	}
 
-	const sorted = [...rows].sort(
-		(a, b) =>
-			compareStanding(a, b, params.ties, activeTeamMatchesWonGroupSizes) ||
-			a.teamName.localeCompare(b.teamName)
-	);
+	// 手動順位のチームはその順位に固定し、残りのチームは空いている順位に自動計算の順で入れる。
+	// 3・4 位だけを手で決めても、1・2 位のチームは 1・2 位のままになる
+	const manualRows = rows.filter((row) => row.manualRank !== null);
+	const autoRows = rows
+		.filter((row) => row.manualRank === null)
+		.sort(
+			(a, b) =>
+				compareStanding(a, b, params.ties, activeTeamMatchesWonGroupSizes) ||
+				a.teamName.localeCompare(b.teamName)
+		);
 
 	const roundRobinComplete = isRoundRobinComplete(params.ties);
 	if (roundRobinComplete) {
-		for (const tiedRows of Map.groupBy(sorted, standingTieKey).values()) {
+		for (const tiedRows of Map.groupBy(autoRows, standingTieKey).values()) {
 			if (tiedRows.length < 2) continue;
-			for (const row of tiedRows) {
-				if (row.manualRank !== null) continue;
-				row.requiresTiebreaker = true;
-			}
+			for (const row of tiedRows) row.requiresTiebreaker = true;
 		}
 	}
 
-	let rank = 1;
+	for (const row of manualRows) row.rank = row.manualRank ?? null;
+	const manualRanks = new Set(manualRows.map((row) => row.manualRank));
+	let rank = 0;
 	let prevKey: string | null = null;
-	for (const row of sorted) {
-		if (row.manualRank) {
-			row.rank = row.manualRank;
-			rank = Math.max(rank, row.manualRank + 1);
-			prevKey = null;
-			continue;
-		}
+	for (const row of autoRows) {
 		const key = standingTieKey(row);
-		if (prevKey !== null && key !== prevKey) {
-			rank += 1;
+		// 並んだチームは同じ順位。次の順位は手動順位で使われていない番号から選ぶ
+		if (key !== prevKey) {
+			do rank += 1;
+			while (manualRanks.has(rank));
 		}
 		prevKey = key;
 		row.rank = rank;
 	}
-	return sorted.sort(
+	return [...manualRows, ...autoRows].sort(
 		(a, b) => (a.rank ?? 999) - (b.rank ?? 999) || a.teamName.localeCompare(b.teamName)
 	);
 }
@@ -288,9 +288,6 @@ function compareStanding(
 	groupTies: StandingTieRecord[],
 	teamMatchesWonGroupSizes: Map<number, number>
 ) {
-	if (a.manualRank !== null || b.manualRank !== null) {
-		return (a.manualRank ?? 999) - (b.manualRank ?? 999);
-	}
 	if (b.teamMatchesWon !== a.teamMatchesWon) return b.teamMatchesWon - a.teamMatchesWon;
 	if ((teamMatchesWonGroupSizes.get(a.teamMatchesWon) ?? 0) === 2) {
 		const headToHead = headToHeadOrder(a, b, groupTies);
