@@ -1,6 +1,6 @@
 <!--
-	デザインの決まり(src/routes/layout.css の @theme)の見本。
-	決まりの外の書き方は src/lib/designRules.test.ts が止める。
+	デザインルール(src/routes/layout.css の @theme)の見本。
+	ルールから外れた書き方をすると src/lib/designRules.test.ts が失敗する。
 -->
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
