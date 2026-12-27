@@ -98,12 +98,14 @@
 
 	function isActive(href: NavItem['href']) {
 		const pathname = page.url.pathname;
-		if (href === resolve('/')) return pathname === href;
-		if (href === resolve('live'))
-			return pathname.startsWith(href) && !pathname.startsWith(resolve('live/tasks'));
-		if (href === resolve('docs')) return pathname.startsWith(href);
+		// サーバーで描くとき resolve() は ./teams のような相対パスを返すので、今のページを基準に
+		// 絶対パスに直して比べる。比べないと、読み込むたびに選択中の色が後から付く
+		const target = new URL(href, page.url.href).pathname;
+		if (target === '/') return pathname === '/';
+		if (target === '/live')
+			return pathname.startsWith('/live') && !pathname.startsWith('/live/tasks');
 
-		return pathname.startsWith(href);
+		return pathname === target || pathname.startsWith(`${target}/`);
 	}
 
 	function closeDrawer() {
@@ -157,8 +159,11 @@
 		<div class="fixed inset-0 z-40 bg-black/30 lg:hidden" onclick={closeDrawer}></div>
 	{/if}
 
-	<!-- Mobile slide-out drawer -->
-	<div
+	<!-- Mobile slide-out drawer。閉じているあいだは画面の外にあるだけなので、inert で
+	     キーボードや読み上げからも外す -->
+	<aside
+		aria-label="メニュー"
+		inert={!drawerOpen}
 		class={cn(
 			'fixed inset-y-0 left-0 z-50 w-64 transform overflow-y-auto bg-surface shadow-xl transition-transform duration-200 ease-in-out motion-reduce:transition-none lg:hidden',
 			drawerOpen ? 'translate-x-0' : '-translate-x-full'
@@ -186,7 +191,7 @@
 				</div>
 			</div>
 		{/if}
-		<nav class="flex flex-col gap-0.5 p-3">
+		<nav aria-label="メニュー" class="flex flex-col gap-0.5 p-3">
 			{#each visibleNavItems as item (item.href)}
 				{const Icon = $derived(item.icon)}
 				<a
@@ -204,12 +209,13 @@
 		</nav>
 		<ThemeSwitcher class="mx-3 mb-3" />
 		<Logout />
-	</div>
+	</aside>
 
 	<!-- Desktop layout -->
 	<div class="flex min-h-screen min-w-0 bg-zinc-50 lg:min-h-screen">
 		<!-- Desktop sidebar -->
 		<aside
+			aria-label="サイドバー"
 			class="fixed inset-y-0 left-0 hidden w-52 flex-col border-r border-border bg-surface [view-transition-name:app-sidebar] lg:flex"
 		>
 			<div class="border-b border-border px-4 py-5">
@@ -226,7 +232,7 @@
 					</div>
 				</div>
 			{/if}
-			<nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
+			<nav aria-label="メニュー" class="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
 				{#each visibleNavItems as item (item.href)}
 					{const Icon = $derived(item.icon)}
 					<a

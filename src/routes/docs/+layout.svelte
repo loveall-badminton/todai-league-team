@@ -18,7 +18,7 @@
 
 <div class="flex min-w-0 items-start gap-0 lg:gap-8">
 	<!-- Desktop docs nav (left, sticky) -->
-	<aside class="sticky top-6 hidden w-48 shrink-0 self-start lg:block">
+	<aside aria-label="使い方の目次" class="sticky top-6 hidden w-48 shrink-0 self-start lg:block">
 		<p class="mb-3 px-3 text-xs font-bold tracking-tight text-muted-foreground uppercase">
 			使い方ガイド
 		</p>
@@ -54,11 +54,14 @@
 
 	<!-- Desktop "On this page" (right, sticky) -->
 	{#if h2Headings.length > 1}
-		<aside class="sticky top-6 hidden w-44 shrink-0 self-start lg:block">
+		<aside
+			aria-label="このページの内容"
+			class="sticky top-6 hidden w-44 shrink-0 self-start lg:block"
+		>
 			<p class="mb-3 px-1 text-xs font-bold tracking-tight text-muted-foreground uppercase">
 				このページの内容
 			</p>
-			<nav class="flex flex-col gap-0.5">
+			<nav aria-label="このページの内容" class="flex flex-col gap-0.5">
 				{#each h2Headings as h (h.id)}
 					<a
 						href="#{h.id}"

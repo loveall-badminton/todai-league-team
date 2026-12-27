@@ -52,6 +52,7 @@
 			{#if sortableEnabled}
 				<div
 					{@attach sortable.attachHandle}
+					aria-label="ドラッグして並べ替え"
 					class="flex shrink-0 cursor-grab items-center border-r border-zinc-100 px-3 text-zinc-300 hover:text-zinc-500"
 				>
 					<GripVertical class="h-4 w-4" />

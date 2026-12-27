@@ -106,14 +106,14 @@
 {/if}
 
 {#if showTabs}
-	<nav class="mb-4 flex w-fit gap-0.5 rounded-control bg-zinc-100 p-0.5">
+	<nav aria-label="ライブの表示" class="mb-4 flex w-fit gap-0.5 rounded-control bg-zinc-100 p-0.5">
 		<a
 			href={livePath}
 			class={cn(
 				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(livePath)
 					? 'bg-surface text-zinc-900 shadow-sm'
-					: 'text-muted hover:bg-zinc-50 hover:text-default'
+					: 'text-muted-foreground hover:bg-zinc-50 hover:text-default'
 			)}>進行表</a
 		>
 		<a
@@ -122,7 +122,7 @@
 				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(standingsPath)
 					? 'bg-surface text-zinc-900 shadow-sm'
-					: 'text-muted hover:bg-zinc-50 hover:text-default'
+					: 'text-muted-foreground hover:bg-zinc-50 hover:text-default'
 			)}>順位表</a
 		>
 	</nav>

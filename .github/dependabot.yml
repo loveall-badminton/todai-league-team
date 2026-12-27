@@ -1,0 +1,73 @@
+# 依存パッケージの更新 PR を作る。自動ではマージしない。
+# 公開から 3 日たった版だけを提案する(悪意のある版は数日で取り下げられることが多いため)。
+# セキュリティの更新は待たずにすぐ来る(cooldown は通常の更新だけにかかる)。
+version: 2
+updates:
+  - package-ecosystem: npm
+    # pnpm のワークスペース(アプリ、realtime Worker、backup Worker)
+    directories:
+      - /
+      - /workers/realtime
+      - /workers/backup
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 3
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      svelte:
+        patterns:
+          - svelte
+          - svelte-check
+          - '@sveltejs/*'
+          - prettier-plugin-svelte
+          - eslint-plugin-svelte
+      storybook:
+        patterns:
+          - storybook
+          - '@storybook/*'
+      cloudflare:
+        patterns:
+          - cf
+          - wrangler
+          - '@cloudflare/*'
+          - partyserver
+          - partysocket
+      test-tools:
+        patterns:
+          - vitest
+          - '@vitest/*'
+          - vitest-browser-svelte
+          - '@playwright/test'
+          - '@axe-core/playwright'
+      drizzle:
+        patterns:
+          - drizzle-orm
+          - drizzle-kit
+      tailwind:
+        patterns:
+          - tailwindcss
+          - '@tailwindcss/*'
+          - prettier-plugin-tailwindcss
+      # 上のどれにも入らない、開発用の小さな更新
+      dev-minor-and-patch:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+      timezone: Asia/Tokyo
+    cooldown:
+      default-days: 3
+    groups:
+      actions:
+        patterns:
+          - '*'

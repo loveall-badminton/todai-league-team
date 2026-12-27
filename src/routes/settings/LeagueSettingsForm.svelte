@@ -23,21 +23,27 @@
 		scoringRuleItems: SelectItem[];
 		lineupRevealItems: SelectItem[];
 	} = $props();
+	const uid = $props.id();
 </script>
 
 <form {...updateSettings} class="space-y-4">
 	<FormToast result={updateSettings.result} />
 	<div class="grid gap-1">
-		<span class="text-sm font-normal text-zinc-700">大会名</span>
-		<AppInput {...updateSettings.fields.eventName.as('text', settings.eventName ?? '')} required />
+		<label for="{uid}-event-name" class="text-sm font-normal text-zinc-700">大会名</label>
+		<AppInput
+			id="{uid}-event-name"
+			{...updateSettings.fields.eventName.as('text', settings.eventName ?? '')}
+			required
+		/>
 		{#each updateSettings.fields.eventName.issues() ?? [] as issue, index (`${issue.message}-${index}`)}
 			<span class="text-xs text-danger">{issue.message}</span>
 		{/each}
 	</div>
 
 	<div class="grid gap-1">
-		<span class="text-sm font-normal text-zinc-700">大会実施日</span>
+		<label for="{uid}-tournament-date" class="text-sm font-normal text-zinc-700">大会実施日</label>
 		<AppInput
+			id="{uid}-tournament-date"
 			{...updateSettings.fields.tournamentDate.as('date', settings.tournamentDate ?? '')}
 			class="max-w-xs"
 		/>
