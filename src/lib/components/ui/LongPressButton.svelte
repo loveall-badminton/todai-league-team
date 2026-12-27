@@ -34,6 +34,9 @@
 	let timerId: ReturnType<typeof setTimeout> | null = null;
 	let rafId: number | null = null;
 	let startTime = 0;
+	// タッチやペンで最後に指を離した時刻。そのあとにブラウザが送る click を点にしない
+	let lastTouchEndAt = -Infinity;
+	const TOUCH_CLICK_WINDOW_MS = 1000;
 
 	function cancelPress() {
 		if (timerId != null) {
@@ -79,6 +82,7 @@
 	function onPointerUp(e: PointerEvent) {
 		if (e.pointerType === 'mouse') return;
 		e.preventDefault();
+		lastTouchEndAt = performance.now();
 		const wasPressing = pressing;
 		cancelPress();
 		if (wasPressing) onShortPress?.();
@@ -86,7 +90,25 @@
 
 	function onPointerCancel(e: PointerEvent) {
 		if (e.pointerType === 'mouse') return;
+		lastTouchEndAt = performance.now();
 		cancelPress();
+	}
+
+	// タッチのあとには、ブラウザが click も送ってくる(pointerdown / pointerup の preventDefault では止まらない)。
+	// それを通すと、短いタッチでも点が入り、長押しのあとは 2 点入る。タッチの点は長押しの onLongPress だけで入れ、
+	// click はマウスとキーボードのときだけ onclick に渡す
+	function onClick(e: MouseEvent) {
+		// 多くのブラウザは click がどの入力から来たかを pointerType で教えてくれる。
+		// 教えてくれない(空や undefined の)ときは、タッチを離した直後かどうかで決める
+		const pointerType = (e as PointerEvent).pointerType;
+		const fromTouch = pointerType
+			? pointerType !== 'mouse'
+			: performance.now() - lastTouchEndAt < TOUCH_CLICK_WINDOW_MS;
+		if (fromTouch) {
+			e.preventDefault();
+			return;
+		}
+		onclick?.(e);
 	}
 
 	const r = 18;
@@ -97,7 +119,7 @@
 	class={cn('relative touch-none select-none', className)}
 	{disabled}
 	{type}
-	{onclick}
+	onclick={onClick}
 	onpointerdown={onPointerDown}
 	onpointerup={onPointerUp}
 	onpointercancel={onPointerCancel}

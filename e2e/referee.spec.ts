@@ -1,4 +1,4 @@
-import { test, expect } from './support/fixtures';
+import { test, expect, waitForHydrationOnLoad } from './support/fixtures';
 import { makeTeam, setUpStartedTie } from './support/league';
 import {
 	confirmResult,
@@ -60,6 +60,36 @@ test.describe.serial('referee scoring', () => {
 				page.evaluate(() => (window as unknown as { wakeLockRequests: number }).wakeLockRequests)
 			)
 			.toBe(1);
+	});
+
+	test('on a phone, a short tap does not score', async ({ browser }) => {
+		const context = await browser.newContext({
+			storageState: 'e2e/.auth/user.json',
+			hasTouch: true,
+			isMobile: true,
+			viewport: { width: 375, height: 760 }
+		});
+		const page = waitForHydrationOnLoad(await context.newPage());
+		try {
+			await page.goto(matchUrl);
+			const undo = page.getByRole('button', { name: /取り消し/ });
+			const button = scoreButtons(page).first();
+			await expect(button).toBeEnabled();
+
+			// 短いタップ: 「長押ししてください」が出るだけで、点は入らない(タップのあとの click でも入らない)
+			await button.tap();
+			await expect(page.getByText('得点を記録するには長押ししてください')).toBeVisible();
+			// 続けてマウスで 1 点入れる。タップで点が入っていたら 2–0 になる
+			await button.click();
+			await expect(button).toBeEnabled();
+			await expect(undo).toContainText('得点 (1–0)');
+
+			// 次のテストのために、入れた 1 点を取り消す
+			await undo.click();
+			await expect(undo).toContainText('サービス設定');
+		} finally {
+			await context.close();
+		}
 	});
 
 	test('records a rally and undoes it', async ({ page }) => {
