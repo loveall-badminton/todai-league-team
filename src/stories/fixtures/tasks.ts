@@ -137,8 +137,10 @@ export const scheduleTies: ScheduleData = [
 	scheduleTie('a-6', 'group_a', hongo, komaba, 'scheduled', '11:10')
 ];
 
-/** A リーグが終わり、準決勝が始まったところ。終わったブロックは閉じて出る */
+/** A リーグが終わり、準決勝が始まったところ。決勝と 3 位決定戦は日程の順では先に来るが、表では後ろに並ぶ */
 export const scheduleTiesAfterLeague: ScheduleData = [
+	scheduleTie('f-1', 'final', akamon, hongo, 'scheduled', '15:00'),
+	scheduleTie('3p-1', 'third_place', yayoi, komaba, 'scheduled', '15:00'),
 	scheduleTie('a-1', 'group_a', akamon, hongo, 'confirmed', '08:30', [3, 2]),
 	scheduleTie('a-2', 'group_a', komaba, yayoi, 'finished', '08:30', [1, 3]),
 	scheduleTie('sf-1', 'semifinal', akamon, yayoi, 'playing', '13:00', [2, 1]),

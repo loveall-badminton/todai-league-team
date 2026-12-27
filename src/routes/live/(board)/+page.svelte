@@ -9,6 +9,7 @@
 	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { ArrowRight } from '@lucide/svelte';
 	import { LiveCollection } from '#lib/live/index.ts';
+	import { flashOnChange } from '#lib/attachments/changeFeedback.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import type { RefreshOptions } from '#lib/realtime/queryFlow.ts';
 
@@ -89,7 +90,10 @@
 									{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
 								</p>
 							</div>
-							<span class="shrink-0 text-base font-bold text-success tabular-nums">
+							<span
+								class="-mx-1 shrink-0 rounded-control px-1 text-base font-bold text-success tabular-nums"
+								{@attach flashOnChange(`${tie.teamScoreA}-${tie.teamScoreB}`)}
+							>
 								{tie.teamScoreA}–{tie.teamScoreB}
 							</span>
 							<ArrowRight class="size-4 shrink-0 text-zinc-300" />

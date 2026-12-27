@@ -11,6 +11,20 @@ export type TiePhase =
 	| 'fifth_place'
 	| 'ranking_tiebreaker';
 
+/**
+ * 対戦の段階を並べる順。リーグ戦、順位決定戦、準決勝、5位決定戦、3位決定戦、決勝の順
+ * (ライブの進行表など、日程の順ではなく大会の流れで並べるところで使う)
+ */
+export const PHASE_DISPLAY_ORDER: readonly TiePhase[] = [
+	'group_a',
+	'group_b',
+	'ranking_tiebreaker',
+	'semifinal',
+	'fifth_place',
+	'third_place',
+	'final'
+];
+
 export type RubberCode = 'WD1' | 'XD1' | 'MD3' | 'MD2' | 'MD1';
 
 export const RUBBER_DEFINITIONS = [

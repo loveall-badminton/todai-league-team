@@ -86,6 +86,20 @@ test.describe.serial('live page with real data', () => {
 		// 開き直しも再読み込みもせずに、行とグラフが進むこと(リアルタイム用 Worker の LiveBoard 経由)
 		await expect(playingRow(page)).not.toHaveText(rowBefore);
 		await expect(chartScore(page)).not.toHaveText(chartBefore);
+		// 変わった得点は一瞬光る(背景色のアニメーション)
+		await expect
+			.poll(() =>
+				page.evaluate(() =>
+					document
+						.getAnimations()
+						.some((a) =>
+							(a.effect as KeyframeEffect | null)
+								?.getKeyframes()
+								.some((k) => 'backgroundColor' in k)
+						)
+				)
+			)
+			.toBe(true);
 	});
 
 	test('the live WebSocket refuses visitors without a session', async ({ browser }) => {

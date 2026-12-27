@@ -1,6 +1,6 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
-	import { expect, userEvent, within } from 'storybook/test';
+	import { expect, within } from 'storybook/test';
 	import { myTeamId, scheduleTies, scheduleTiesAfterLeague } from '../../stories/fixtures/tasks';
 	import LiveSchedule from './LiveSchedule.svelte';
 
@@ -19,16 +19,14 @@
 <Story name="Team account" args={{ myTeamId }} />
 
 <!-- 観戦者には運営の手続きを見せない: オーダー待ちも「予定」、結果確認待ちも「終了」 -->
-<!-- すべて終わったブロックは見出しだけにして閉じる -->
+<!-- 段階は日程ではなく大会の流れの順(リーグ戦が先、決勝が最後)に並ぶ -->
 <Story
-	name="League finished"
+	name="Finals"
 	args={{ query: { current: scheduleTiesAfterLeague } }}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const league = canvas.getByRole('button', { name: 'Aリーグ' });
-		await expect(canvas.getByText('A-1')).not.toBeVisible();
-		await userEvent.click(league);
-		await expect(canvas.getByText('A-1')).toBeVisible();
+		const headings = canvas.getAllByRole('heading', { level: 3 }).map((h) => h.textContent?.trim());
+		await expect(headings).toEqual(['Aリーグ', '準決勝', '3位決定戦', '決勝']);
 		await expect(canvas.queryByText('オーダー承認待ち')).toBeNull();
 	}}
 />

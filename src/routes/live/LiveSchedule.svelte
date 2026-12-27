@@ -2,7 +2,6 @@
 	import { formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
-	import CollapsibleSection from '#lib/components/ui/CollapsibleSection.svelte';
 	import {
 		phaseLabel,
 		spectatorTieStatus,
@@ -17,6 +16,7 @@
 	import { Clock, ArrowRight, CircleCheck, CircleAlert } from '@lucide/svelte';
 	import { goto } from '$app/navigation';
 	import { cn } from '#lib/utils/cn.ts';
+	import { flashOnChange } from '#lib/attachments/changeFeedback.ts';
 
 	type ScheduleTie = ScheduleData[number];
 
@@ -36,12 +36,6 @@
 		return (
 			!!tie.lineupDueAt && (tie.status === 'lineup_pending' || tie.status === 'lineup_submitted')
 		);
-	}
-
-	// 観戦者には運営の手続き(オーダー提出・結果確認)を見せず、予定・進行中・終了・中止だけを出す
-	function isDone(tie: ScheduleTie): boolean {
-		const status = spectatorTieStatus(tie.status);
-		return status === 'confirmed' || status === 'cancelled';
 	}
 </script>
 
@@ -138,9 +132,10 @@
 					{#if shownStatus === 'playing' || shownStatus === 'confirmed'}
 						<span
 							class={cn(
-								'text-base leading-tight font-bold tabular-nums',
+								'-mx-1 rounded-control px-1 text-base leading-tight font-bold tabular-nums',
 								shownStatus === 'playing' ? 'text-success' : 'text-muted-emphasis'
 							)}
+							{@attach flashOnChange(`${tie.teamScoreA}-${tie.teamScoreB}`)}
 						>
 							{tie.teamScoreA}–{tie.teamScoreB}
 						</span>
@@ -172,27 +167,14 @@
 		<SectionLabel>進行予定表</SectionLabel>
 		<div class="space-y-4">
 			{#each grouped! as group (group.phase)}
-				{#if group.ties.every(isDone)}
-					<!-- すべて終わったブロックは見出しだけにして閉じておく -->
-					<Card class="overflow-hidden" flush>
-						<CollapsibleSection
-							title={phaseLabel(group.phase)}
-							class="text-xs font-bold tracking-wide text-muted-foreground"
-							flush
-						>
-							{@render tieRows(group.ties)}
-						</CollapsibleSection>
-					</Card>
-				{:else}
-					<Card class="overflow-hidden" flush>
-						{#snippet header()}
-							<h3 class="text-xs font-bold tracking-wide text-muted-foreground">
-								{phaseLabel(group.phase)}
-							</h3>
-						{/snippet}
-						{@render tieRows(group.ties)}
-					</Card>
-				{/if}
+				<Card class="overflow-hidden" flush>
+					{#snippet header()}
+						<h3 class="text-xs font-bold tracking-wide text-muted-foreground">
+							{phaseLabel(group.phase)}
+						</h3>
+					{/snippet}
+					{@render tieRows(group.ties)}
+				</Card>
 			{/each}
 		</div>
 	</section>

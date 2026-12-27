@@ -38,6 +38,30 @@ test.describe.serial('referee scoring', () => {
 		await expect(scoreButtons(page)).toHaveCount(2);
 	});
 
+	test('keeps the screen on while the match is open', async ({ page }) => {
+		// 画面を消さない要求(Screen Wake Lock)を数える。ヘッドレスのブラウザは本物の要求を断ることがあるので差し替える
+		await page.addInitScript(() => {
+			const w = window as unknown as { wakeLockRequests: number };
+			w.wakeLockRequests = 0;
+			Object.defineProperty(navigator, 'wakeLock', {
+				value: {
+					request: async () => {
+						w.wakeLockRequests++;
+						const sentinel = new EventTarget();
+						return Object.assign(sentinel, { release: async () => {} });
+					}
+				}
+			});
+		});
+		await page.goto(matchUrl);
+		await expect(scoreButtons(page).first()).toBeEnabled();
+		await expect
+			.poll(() =>
+				page.evaluate(() => (window as unknown as { wakeLockRequests: number }).wakeLockRequests)
+			)
+			.toBe(1);
+	});
+
 	test('records a rally and undoes it', async ({ page }) => {
 		await page.goto(matchUrl);
 		const undo = page.getByRole('button', { name: /取り消し/ });

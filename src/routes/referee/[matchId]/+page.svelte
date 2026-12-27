@@ -29,6 +29,7 @@
 	import { hasFormError, undoLabel as buildUndoLabel, playerOptions } from './refereeUtils';
 	import { Undo2 } from '@lucide/svelte';
 	import { findUndoTarget } from '#lib/domain/undo.ts';
+	import { keepScreenOn } from '#lib/attachments/wakeLock.ts';
 
 	let { data }: PageProps = $props();
 
@@ -176,7 +177,8 @@
 	<title>スコア入力 | 東大リーグ団体戦</title>
 </svelte:head>
 
-<div class="grid gap-4">
+<!-- 試合が確定するまでは画面を消さない(スマホを置いてラリーを見ている間に暗くならないように) -->
+<div class="grid gap-4" {@attach !isLocked && keepScreenOn}>
 	<!-- Header -->
 	<div class="flex items-center justify-between text-xs text-muted">
 		<span class="text-center">
