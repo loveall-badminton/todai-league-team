@@ -137,7 +137,7 @@
 {:else}
 	<!-- Mobile header -->
 	<header
-		class="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden"
+		class="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 py-3 [view-transition-name:app-header] lg:hidden"
 	>
 		<span class="text-base font-bold text-default">東大リーグ団体戦</span>
 		<button
@@ -210,7 +210,7 @@
 	<div class="flex min-h-screen min-w-0 bg-zinc-50 lg:min-h-screen">
 		<!-- Desktop sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 hidden w-52 flex-col border-r border-border bg-surface lg:flex"
+			class="fixed inset-y-0 left-0 hidden w-52 flex-col border-r border-border bg-surface [view-transition-name:app-sidebar] lg:flex"
 		>
 			<div class="border-b border-border px-4 py-5">
 				<span class="block text-sm leading-tight font-bold text-default">メニュー</span>
