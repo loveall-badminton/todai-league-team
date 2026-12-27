@@ -108,7 +108,7 @@
 		"prettier-plugin-svelte": "^4.1.1",
 		"prettier-plugin-tailwindcss": "^0.8.1",
 		"remark-gfm": "^4.0.1",
-		"storybook": "11.0.8",
+		"storybook": "11.1.0",
 		"svelte": "^5.63.0",
 		"svelte-check": "^4.7.6",
 		"tailwindcss": "^4.3.3",
