@@ -31,7 +31,7 @@
 					href="https://opensource.org/license/mit"
 					target="_blank"
 					rel="noreferrer"
-					class="text-foreground hover:text-primary underline-offset-4 transition-colors hover:underline"
+					class="text-default underline-offset-4 hover:underline"
 				>
 					MIT License
 				</a>
@@ -43,7 +43,7 @@
 			target="_blank"
 			rel="noreferrer"
 			aria-label="GitHub リポジトリ"
-			class="hover:text-foreground inline-flex items-center justify-center text-muted-foreground transition-colors"
+			class="inline-flex items-center justify-center text-muted-foreground transition-colors hover:text-default"
 		>
 			<GitHub class="size-4" aria-hidden="true" />
 		</a>
