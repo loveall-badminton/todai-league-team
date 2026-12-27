@@ -4,6 +4,7 @@
 見出しの行を作り込みたいときは header に渡す。その場合、title は見た目には出ず読み上げ用として残る。
 -->
 <script lang="ts">
+	import PhraseText from './PhraseText.svelte';
 	import type { Snippet } from 'svelte';
 	import { Dialog } from 'bits-ui';
 	import DialogCloseButton from './DialogCloseButton.svelte';
@@ -60,10 +61,12 @@
 						{@render header()}
 						<Dialog.Title class="sr-only">{title}</Dialog.Title>
 					{:else}
-						<Dialog.Title class={styles.title()}>{title}</Dialog.Title>
+						<Dialog.Title class={styles.title()}><PhraseText text={title} /></Dialog.Title>
 					{/if}
 					{#if description}
-						<Dialog.Description class={styles.description()}>{description}</Dialog.Description>
+						<Dialog.Description class={styles.description()}
+							><PhraseText text={description} /></Dialog.Description
+						>
 					{/if}
 				</div>
 				{#if closeButton}
