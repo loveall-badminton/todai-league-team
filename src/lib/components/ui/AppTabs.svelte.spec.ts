@@ -28,16 +28,16 @@ describe('AppTabs.svelte — rendering', () => {
 
 	it('active tab has dark background class', async () => {
 		render(AppTabs, { items, value: 'playing' });
-		// The active trigger gets bg-zinc-900 text-white
+		// The active trigger gets bg-zinc-900 text-zinc-50
 		const activeTab = page.getByRole('tab', { name: '進行中' });
 		await expect.element(activeTab).toHaveClass('bg-zinc-900');
 	});
 
 	it('inactive tabs have border style (not dark background)', async () => {
 		render(AppTabs, { items, value: 'all' });
-		// Inactive tabs get border border-zinc-200 bg-white
+		// Inactive tabs get border border-zinc-200 bg-surface
 		const inactiveTab = page.getByRole('tab', { name: '進行中' });
-		await expect.element(inactiveTab).toHaveClass('bg-white');
+		await expect.element(inactiveTab).toHaveClass('bg-surface');
 	});
 
 	it('renders count badge when item has count property', async () => {
@@ -66,7 +66,7 @@ describe('AppTabs.svelte — click interaction', () => {
 
 		const playingTab = page.getByRole('tab', { name: '進行中' });
 		// Initially inactive
-		await expect.element(playingTab).toHaveClass('bg-white');
+		await expect.element(playingTab).toHaveClass('bg-surface');
 
 		await playingTab.click();
 
@@ -84,7 +84,7 @@ describe('AppTabs.svelte — click interaction', () => {
 		await page.getByRole('tab', { name: '終了' }).click();
 
 		// Original active tab is now inactive
-		await expect.element(allTab).toHaveClass('bg-white');
+		await expect.element(allTab).toHaveClass('bg-surface');
 	});
 
 	it('calls onValueChange callback with the new value', async () => {

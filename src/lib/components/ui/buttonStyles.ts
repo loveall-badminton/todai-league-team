@@ -8,9 +8,9 @@ export const buttonStyles = tv({
 	base: 'inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer',
 	variants: {
 		variant: {
-			primary: 'rounded-element bg-zinc-950 font-normal text-white hover:bg-zinc-800',
+			primary: 'rounded-element bg-zinc-950 font-normal text-zinc-50 hover:bg-zinc-800',
 			secondary:
-				'rounded-element border border-border bg-white font-normal text-zinc-700 hover:bg-zinc-100',
+				'rounded-element border border-border bg-surface font-normal text-zinc-700 hover:bg-zinc-100',
 			ghost: 'font-normal text-zinc-700 hover:text-default',
 			danger: 'rounded-element bg-danger-solid font-bold text-white shadow-sm hover:brightness-95',
 			success: 'rounded-element bg-success-solid font-normal text-white hover:brightness-95',

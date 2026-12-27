@@ -31,9 +31,9 @@
 					class={cn(
 						'mt-1.5 flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-bold',
 						isComplete
-							? 'bg-zinc-900 text-white'
+							? 'bg-zinc-900 text-zinc-50'
 							: isCurrent
-								? 'bg-zinc-900 text-white ring-4 ring-zinc-200'
+								? 'bg-zinc-900 text-zinc-50 ring-4 ring-zinc-200'
 								: 'border-2 border-border text-muted'
 					)}
 				>

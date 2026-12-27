@@ -9,7 +9,7 @@
 
 <footer
 	class={cn(
-		'@container border-t border-border bg-white p-4 text-xs text-muted-foreground',
+		'@container border-t border-border bg-surface p-4 text-xs text-muted-foreground',
 		className
 	)}
 >

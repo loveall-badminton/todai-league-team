@@ -3,6 +3,7 @@
  * 色は役割のトークン(success / warning / danger / info / court-a / court-b)、
  * 文字は text-2xs 以上の段、太さは font-normal と font-bold、角の丸みは container / element / control / full だけを使う。
  * 動き続けるアニメーションには motion-safe: を付け、transition-all は使わない。
+ * 白や黒の面はダークモードで反転しないので、面には bg-surface か zinc の段を使う。
  * 部品と見本は Storybook(pnpm storybook)で見られる。
  */
 import { readFileSync } from 'node:fs';
@@ -18,6 +19,11 @@ const RULES = [
 	{
 		name: '色の名前のクラス(役割のトークンを使う: bg-success-soft など)',
 		pattern: new RegExp(`(?<![\\w-])(?:${PROPS})-(?:${CHROMATIC})-(?:50|[1-9]00|950)\\b`, 'g')
+	},
+	{
+		name: '白・黒の面や枠(ダークで反転しない。面は bg-surface、枠は border-border、文字は text-default を使う)',
+		pattern:
+			/(?<![\w-])(?:bg|fill|border|divide|ring|stroke|from|via|to)-(?:white|black)(?![\w/-])|(?<![\w-])text-black(?![\w-])/g
 	},
 	{
 		name: '任意の文字サイズ(text-2xs 以上の段を使う)',
@@ -71,7 +77,8 @@ describe('design rules', () => {
 			'<span class="rounded-lg sm:rounded-t-xl">',
 			'<i class="rounded border">',
 			'<b class="font-semibold sm:font-medium">',
-			'<svg class="animate-spin transition-all">'
+			'<svg class="animate-spin transition-all">',
+			'<div class="bg-white text-black fill-white">'
 		].join('\n');
 		expect(findViolations(sample).map((v) => v.match)).toEqual([
 			'bg-amber-100',
@@ -83,13 +90,16 @@ describe('design rules', () => {
 			'font-semibold',
 			'font-medium',
 			'animate-spin',
-			'transition-all'
+			'transition-all',
+			'bg-white',
+			'text-black',
+			'fill-white'
 		]);
 	});
 
 	test('allows the theme tokens and the neutral ramp', () => {
 		const sample =
-			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded-t-container font-normal font-bold font-mono motion-safe:animate-spin motion-safe:animate-ping transition-colors';
+			'bg-success-soft text-warning border-court-a-border bg-zinc-100 bg-surface text-white bg-black/40 text-2xs rounded-element rounded-full rounded-t-container font-normal font-bold font-mono motion-safe:animate-spin motion-safe:animate-ping transition-colors';
 		expect(findViolations(sample)).toEqual([]);
 	});
 

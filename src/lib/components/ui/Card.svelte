@@ -23,7 +23,7 @@
 	} = $props();
 </script>
 
-<div class={cn('rounded-container border border-border bg-white', className)}>
+<div class={cn('rounded-container border border-border bg-surface', className)}>
 	{#if header}
 		<div class="flex items-center justify-between border-b border-border-subtle px-5 py-4">
 			{@render header()}

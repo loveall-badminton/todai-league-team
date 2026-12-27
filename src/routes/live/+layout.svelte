@@ -112,7 +112,7 @@
 			class={cn(
 				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(livePath)
-					? 'bg-white text-zinc-900 shadow-sm'
+					? 'bg-surface text-zinc-900 shadow-sm'
 					: 'text-muted hover:bg-zinc-50 hover:text-default'
 			)}>進行表</a
 		>
@@ -121,7 +121,7 @@
 			class={cn(
 				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(standingsPath)
-					? 'bg-white text-zinc-900 shadow-sm'
+					? 'bg-surface text-zinc-900 shadow-sm'
 					: 'text-muted hover:bg-zinc-50 hover:text-default'
 			)}>順位表</a
 		>

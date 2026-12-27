@@ -5,9 +5,24 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="view-transition" content="same-origin" />
 		<meta name="text-scale" content="scale" />
-		<!-- スマホのブラウザの上の帯を、ページ上部のヘッダー(白)と同じ色にする -->
-		<meta name="theme-color" content="#ffffff" />
+		<!-- スマホのブラウザの上の帯を、ページ上部のヘッダーと同じ色にする -->
+		<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+		<meta name="theme-color" content="#18181b" media="(prefers-color-scheme: dark)" />
 		<script nonce="%sveltekit.nonce%">
+			// 選んだ画面の明るさを、描画の前に html に写す(読み込み中に白く光らないように)。
+			// 保存は src/lib/theme/theme.svelte.ts。端末に合わせるときは何もしない
+			(function () {
+				try {
+					var stored = JSON.parse(localStorage.getItem('theme') || 'null');
+					if (stored !== 'light' && stored !== 'dark') return;
+					document.documentElement.dataset.theme = stored;
+					var color = stored === 'dark' ? '#18181b' : '#ffffff';
+					document.querySelectorAll('meta[name="theme-color"]').forEach(function (meta) {
+						meta.content = color;
+					});
+				} catch (e) {}
+			})();
+
 			// hydration の前に入力された値を覚えておく。hydration は入力欄を初期値に戻すので、
 			// 終わったあとに src/lib/utils/preHydrationInput.ts が戻す
 			(function () {

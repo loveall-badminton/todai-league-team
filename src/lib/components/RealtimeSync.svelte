@@ -83,8 +83,8 @@
 	let statusLabel = $derived(statusLabels[statusTone]);
 
 	const statusToneClasses: Record<StatusTone, string> = {
-		off: 'border-border bg-white text-muted hover:bg-zinc-50',
-		connecting: 'border-border bg-white text-muted-emphasis',
+		off: 'border-border bg-surface text-muted hover:bg-zinc-50',
+		connecting: 'border-border bg-surface text-muted-emphasis',
 		live: 'border-success-border bg-success-bg text-success hover:bg-success-soft',
 		polling: 'border-warning-border bg-warning-bg text-warning hover:bg-warning-soft'
 	};

@@ -69,7 +69,7 @@
 		{@attach keepValueOnFormReset}
 		aria-invalid={ariaInvalid}
 		class={cn(
-			'flex w-full items-center justify-between rounded-element border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2 disabled:opacity-50',
+			'flex w-full items-center justify-between rounded-element border bg-surface px-3 py-2.5 text-sm outline-none focus:ring-2 disabled:opacity-50',
 			invalid ? 'border-danger-solid focus:ring-danger-solid' : 'border-border focus:ring-focus',
 			className
 		)}
@@ -80,7 +80,7 @@
 		<ChevronDown class="h-4 w-4 shrink-0 text-muted" />
 	</Select.Trigger>
 	<Select.Content
-		class="z-50 min-w-32 overflow-hidden rounded-element border border-border bg-white shadow-md"
+		class="z-50 min-w-32 overflow-hidden rounded-element border border-border bg-surface shadow-md"
 		sideOffset={4}
 	>
 		<!-- 項目が多いときは高さを抑えてスクロールさせる(上限なしだと画面外に切れて選べなくなる) -->

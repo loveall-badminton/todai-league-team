@@ -75,7 +75,7 @@
 		<Skeleton class="h-3 w-16" />
 		<div class="grid gap-4 xl:grid-cols-2">
 			{#each [0, 1] as i (i)}
-				<div class="overflow-hidden rounded-container border border-border-subtle bg-white">
+				<div class="overflow-hidden rounded-container border border-border-subtle bg-surface">
 					<div class="border-b border-border-subtle px-4 py-3">
 						<Skeleton class="h-4 w-16" />
 					</div>

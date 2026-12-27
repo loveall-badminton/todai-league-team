@@ -187,7 +187,7 @@
 								cx={xScale(p.x)}
 								cy={yScale(p.y)}
 								r="2.5"
-								class="fill-white stroke-court-a-solid"
+								class="fill-surface stroke-court-a-solid"
 								stroke-width="1.5"
 								pointer-events="none"
 							/>
@@ -198,7 +198,7 @@
 								cx={xScale(p.x)}
 								cy={yScale(p.y)}
 								r="2.5"
-								class="fill-white stroke-court-b-solid"
+								class="fill-surface stroke-court-b-solid"
 								stroke-width="1.5"
 								pointer-events="none"
 							/>
@@ -232,7 +232,7 @@
 							width={tooltipLabel.width}
 							height={tooltipLabel.height}
 							rx="6"
-							class="fill-white stroke-zinc-200"
+							class="fill-surface stroke-zinc-200"
 							stroke-width="1"
 						/>
 

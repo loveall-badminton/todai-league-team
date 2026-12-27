@@ -205,7 +205,7 @@
 							? ['font-bold text-white', pink ? 'bg-court-a-solid' : 'bg-court-b-solid']
 							: isReceiver
 								? [
-										'border-2 bg-white font-bold',
+										'border-2 bg-surface font-bold',
 										pink ? 'border-court-a-solid text-court-a' : 'border-court-b-solid text-court-b'
 									]
 								: 'text-muted-emphasis'

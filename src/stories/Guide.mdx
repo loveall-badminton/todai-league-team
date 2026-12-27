@@ -32,6 +32,7 @@ import { Meta } from '@storybook/addon-docs/blocks';
 
 ## 守ること
 
+- カード・ヘッダー・入力欄の面には `bg-surface` を使い、`bg-white` は使いません。ダークモードでは灰色(zinc)の段階が反転し、役割の色も暗い地に合う段に変わるので、画面ごとに `dark:` を書く必要はありません。白い文字(`text-white`)は `X-solid` の塗りの上だけに使います。上のツールバーでライトとダークを切り替えられます。
 - 文字は `text-2xs`(11px)より小さくしません。屋外のスマホで読めなくなるためです。
 - 角の丸みには `rounded-container`(カード・ダイアログ)、`rounded-element`(行・入力欄・ボタン)、`rounded-control`(小さいボタン・選択肢)、`rounded-full` のいずれかを使います。
 - キーボードで移動したときに表示される青い枠(`--color-focus`)は、`outline-none` で消しません。

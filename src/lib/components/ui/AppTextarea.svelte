@@ -18,7 +18,7 @@
 
 <textarea
 	class={cn(
-		'w-full rounded-element border bg-white px-3 py-2.5 text-sm outline-none focus:ring-2',
+		'w-full rounded-element border bg-surface px-3 py-2.5 text-sm outline-none focus:ring-2',
 		invalid ? 'border-danger-solid focus:ring-danger-solid' : 'border-border focus:ring-focus',
 		className
 	)}

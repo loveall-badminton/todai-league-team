@@ -225,7 +225,7 @@
 	{/if}
 
 	{#if data.players.length === 0}
-		<div class="rounded-container border border-border bg-white p-8 text-center">
+		<div class="rounded-container border border-border bg-surface p-8 text-center">
 			<p class="text-sm text-muted">選手が登録されていません</p>
 		</div>
 	{:else}

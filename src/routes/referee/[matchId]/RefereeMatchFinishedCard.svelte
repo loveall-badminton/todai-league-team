@@ -98,7 +98,7 @@
 							size="lg"
 							disabled={isScoringLocked || !hasRefereeName}
 						>
-							<span class="rounded-full bg-white px-2 py-0.5 text-xs font-bold text-success">
+							<span class="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-success">
 								勝者
 							</span>
 							試合結果を確認

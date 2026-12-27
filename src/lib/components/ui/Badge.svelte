@@ -14,7 +14,7 @@
 		variants: {
 			variant: {
 				subtle: '',
-				outline: 'border bg-white',
+				outline: 'border bg-surface',
 				solid: 'text-white'
 			},
 			tone: {
@@ -47,7 +47,7 @@
 			{ variant: 'outline', tone: 'danger', class: 'border-danger-border text-danger' },
 			{ variant: 'outline', tone: 'courtA', class: 'border-court-a-border text-court-a' },
 			{ variant: 'outline', tone: 'courtB', class: 'border-court-b-border text-court-b' },
-			{ variant: 'solid', tone: 'neutral', class: 'bg-zinc-800' },
+			{ variant: 'solid', tone: 'neutral', class: 'bg-zinc-800 text-zinc-50' },
 			{ variant: 'solid', tone: 'info', class: 'bg-info-solid' },
 			{ variant: 'solid', tone: 'success', class: 'bg-success-solid' },
 			{ variant: 'solid', tone: 'warning', class: 'bg-warning-solid' },

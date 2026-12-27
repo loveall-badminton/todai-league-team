@@ -40,8 +40,8 @@
 				class={cn(
 					'shrink-0 rounded-full px-3 py-2 text-xs font-normal transition-colors',
 					value === item.value
-						? 'bg-zinc-900 text-white'
-						: 'border border-border bg-white text-muted-emphasis hover:border-zinc-400',
+						? 'bg-zinc-900 text-zinc-50'
+						: 'border border-border bg-surface text-muted-emphasis hover:border-zinc-400',
 					triggerClass
 				)}
 			>

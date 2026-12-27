@@ -28,7 +28,7 @@
 	<!-- Content column (article + mobile nav) -->
 	<div class="min-w-0 flex-1">
 		<!-- Mobile docs nav (inline collapsible) -->
-		<div class="mb-6 rounded-element border border-border bg-white lg:hidden">
+		<div class="mb-6 rounded-element border border-border bg-surface lg:hidden">
 			<button
 				type="button"
 				class="flex w-full items-center justify-between px-4 py-3 text-sm font-normal text-default"

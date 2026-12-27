@@ -10,7 +10,7 @@
 </script>
 
 <div
-	class="rounded-element border border-dashed border-zinc-300 bg-white py-12 text-center text-sm text-muted-foreground"
+	class="rounded-element border border-dashed border-zinc-300 bg-surface py-12 text-center text-sm text-muted-foreground"
 >
 	{#if children}
 		{@render children()}
