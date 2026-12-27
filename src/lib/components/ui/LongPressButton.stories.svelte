@@ -57,10 +57,13 @@
 		await userEvent.pointer([{ keys: '[TouchA>]', target: button }, { keys: '[/TouchA]' }]);
 		await expect(args.onShortPress).toHaveBeenCalledOnce();
 		await expect(args.onLongPress).not.toHaveBeenCalled();
-		// threshold より長く押すと確定する
+		// タッチのあとにブラウザが送る click でも、点を入れない
+		await expect(args.onclick).not.toHaveBeenCalled();
+		// threshold より長く押すと確定する。指を離したあとの click で 2 点目は入らない
 		await userEvent.pointer({ keys: '[TouchA>]', target: button });
 		await waitFor(() => expect(args.onLongPress).toHaveBeenCalledOnce(), { timeout: 2000 });
 		await userEvent.pointer({ keys: '[/TouchA]', target: button });
+		await expect(args.onclick).not.toHaveBeenCalled();
 	}}
 >
 	{#snippet template(args)}
