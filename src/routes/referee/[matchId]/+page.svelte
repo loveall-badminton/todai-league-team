@@ -178,6 +178,7 @@
 </svelte:head>
 
 <!-- 試合が確定するまでは画面を消さない(スマホを置いてラリーを見ている間に暗くならないように) -->
+<h1 class="sr-only">スコア入力</h1>
 <div class="grid gap-4" {@attach !isLocked && keepScreenOn}>
 	<!-- Header -->
 	<div class="flex items-center justify-between text-xs text-muted">

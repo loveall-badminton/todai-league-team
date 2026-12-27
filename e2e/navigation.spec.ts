@@ -1,6 +1,16 @@
 import { test, expect } from './support/fixtures';
 
 test.describe('page navigation', () => {
+	test('the server already marks the current menu item', async ({ page }) => {
+		// サーバーで描く HTML で選択中になっていないと、読み込むたびに選択中の色が後から付く
+		const html = await (await page.request.get('/teams')).text();
+		const teamLinks = (html.match(/<a [^>]*href="[^"]*teams"[^>]*>/g) ?? []).filter(
+			(tag) => !tag.includes('/teams/')
+		);
+		expect(teamLinks.length).toBeGreaterThan(0);
+		for (const tag of teamLinks) expect(tag).toContain('bg-zinc-950');
+	});
+
 	const PAGES = ['/', '/ties', '/settings', '/docs'];
 
 	for (const path of PAGES) {

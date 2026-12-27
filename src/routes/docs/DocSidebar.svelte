@@ -19,7 +19,7 @@
 	}
 </script>
 
-<nav class="flex flex-col gap-0.5">
+<nav aria-label="使い方の目次" class="flex flex-col gap-0.5">
 	{#each sections as section (section.title)}
 		<div class="mt-5 first:mt-0">
 			<p class="px-3 text-xs font-bold tracking-tight text-muted-foreground uppercase">

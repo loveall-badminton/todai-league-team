@@ -29,6 +29,7 @@
 			<p class="font-mono text-xs text-muted-foreground">{rule.code}</p>
 			<AppInput
 				{...ruleForm.fields.name.as('text', rule.name)}
+				aria-label="ルール名"
 				required
 				class="w-auto rounded-element border border-border bg-surface px-3 py-1.5 font-bold focus:ring-2 focus:ring-zinc-950"
 			/>
