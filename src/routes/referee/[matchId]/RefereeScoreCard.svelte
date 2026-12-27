@@ -3,6 +3,7 @@
 	import LongPressButton from '#lib/components/ui/LongPressButton.svelte';
 	import { cn } from '#lib/utils/cn.ts';
 	import { toast } from 'svelte-sonner';
+	import { popOnChange } from '#lib/attachments/changeFeedback.ts';
 
 	// 片側の得点と、長押しで 1 点を記録するボタン。サーブ側は枠で示す。
 	let {
@@ -37,7 +38,10 @@
 	{#if teamName}
 		<p class="text-xs text-muted">{teamName}</p>
 	{/if}
-	<p class="mt-1 text-5xl leading-none font-bold tabular-nums sm:text-7xl">{score}</p>
+	<p class="mt-1 text-5xl leading-none font-bold tabular-nums sm:text-7xl">
+		<!-- 点が入ったら数字を一瞬弾ませる -->
+		<span class="inline-block origin-bottom-left" {@attach popOnChange(score)}>{score}</span>
+	</p>
 	<div class="mt-4">
 		<LongPressButton
 			type="button"

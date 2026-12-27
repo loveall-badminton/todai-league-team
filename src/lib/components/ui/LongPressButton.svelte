@@ -69,6 +69,8 @@
 		rafId = requestAnimationFrame(tickProgress);
 		timerId = setTimeout(() => {
 			cancelPress();
+			// 長押しが決まったことを指に伝える(振動できる端末だけ。iPhone の Safari は振動しない)
+			navigator.vibrate?.(15);
 			if (onLongPress) onLongPress();
 			else form?.requestSubmit();
 		}, threshold);

@@ -16,6 +16,7 @@
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import { ChevronDown, MapPin } from '@lucide/svelte';
 	import { cn } from '#lib/utils/cn.ts';
+	import { flashOnChange } from '#lib/attachments/changeFeedback.ts';
 	import {
 		filterScorePointsByGame,
 		getScoreProgressionGameNos
@@ -106,13 +107,15 @@
 				{rubber.gamesScore}
 			</p>
 			{#each rubber.gameDetails as g (g.gameNo)}
+				<!-- 点が入ったら、そのゲームの得点を一瞬光らせる -->
 				<p
 					class={cn(
-						'text-2xs tabular-nums',
+						'rounded-control px-1 text-2xs tabular-nums',
 						isPlaying && g.gameNo === rubber.gameDetails.length
 							? 'font-normal text-success/80'
 							: 'text-muted'
 					)}
+					{@attach flashOnChange(`${g.scoreA}-${g.scoreB}`)}
 				>
 					<span class={cn(g.winnerSide === 'A' && 'font-bold')}>{g.scoreA}</span>
 					–
@@ -158,7 +161,10 @@
 			<div class="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
 				<p class="min-w-0 truncate font-bold">{tie.teamAName ?? '未定'}</p>
 				<div class="text-center">
-					<p class="text-3xl leading-none font-bold text-success tabular-nums">
+					<p
+						class="rounded-control px-1 text-3xl leading-none font-bold text-success tabular-nums"
+						{@attach flashOnChange(`${tie.teamScoreA}-${tie.teamScoreB}`)}
+					>
 						{tie.teamScoreA}<span class="mx-1 text-success/40">–</span>{tie.teamScoreB}
 					</p>
 				</div>

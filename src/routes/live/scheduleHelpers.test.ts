@@ -36,16 +36,34 @@ describe('groupTiesByPhase', () => {
 		expect(result.map((g) => g.phase)).toEqual(['group_a', 'group_b', 'semifinal']);
 	});
 
-	test('preserves insertion order of phases', () => {
+	test('orders phases as the tournament runs, not by schedule', () => {
 		const ties = [
-			{ phase: 'final', id: '3' },
-			{ phase: 'group_a', id: '1' },
-			{ phase: 'final', id: '4' }
+			{ phase: 'final', id: '1' },
+			{ phase: 'third_place', id: '2' },
+			{ phase: 'semifinal', id: '3' },
+			{ phase: 'fifth_place', id: '4' },
+			{ phase: 'group_b', id: '5' },
+			{ phase: 'group_a', id: '6' },
+			{ phase: 'final', id: '7' }
 		];
 		const result = groupTiesByPhase(ties);
-		expect(result[0].phase).toBe('final');
-		expect(result[0].ties).toHaveLength(2);
-		expect(result[1].phase).toBe('group_a');
+		expect(result.map((g) => g.phase)).toEqual([
+			'group_a',
+			'group_b',
+			'semifinal',
+			'fifth_place',
+			'third_place',
+			'final'
+		]);
+		expect(result.at(-1)!.ties.map((t) => t.id)).toEqual(['1', '7']);
+	});
+
+	test('puts an unknown phase last', () => {
+		const result = groupTiesByPhase([
+			{ phase: 'exhibition', id: '1' },
+			{ phase: 'group_a', id: '2' }
+		]);
+		expect(result.map((g) => g.phase)).toEqual(['group_a', 'exhibition']);
 	});
 
 	test('preserves tie insertion order within a group', () => {
