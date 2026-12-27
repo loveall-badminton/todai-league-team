@@ -192,6 +192,20 @@ export function buildScoresheetByGame(
 	return result;
 }
 
+/**
+ * ゲームの最初のサーバーとレシーバー。紙のスコアシートでは、最初の 0 の左に S と R を書く。
+ * ServiceRun の並びは「レシーバーの 0(placeholder)→ サーバーの連続得点 …」になっている
+ */
+export function initialServerAndReceiver(sheet: GameSheet): {
+	server: string | null;
+	receiver: string | null;
+} {
+	return {
+		server: sheet.serviceRuns.find((run) => !run.isPlaceholder)?.serverPlayerId || null,
+		receiver: sheet.serviceRuns.find((run) => run.isPlaceholder)?.serverPlayerId || null
+	};
+}
+
 export interface SheetCell {
 	playerId: string;
 	side: 'A' | 'B';

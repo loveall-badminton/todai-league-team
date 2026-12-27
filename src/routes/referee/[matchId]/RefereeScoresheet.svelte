@@ -3,9 +3,11 @@
 	import Badge from '#lib/components/ui/Badge.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import { cn } from '#lib/utils/cn.ts';
+	import { scrollToEnd } from '#lib/attachments/scrollToEnd.ts';
 	import {
 		buildScoresheetByGame,
 		buildSheetColumns,
+		initialServerAndReceiver,
 		type EventRow,
 		type GameState,
 		type MatchPlayer,
@@ -22,14 +24,24 @@
 		players: MatchPlayer[];
 	} = $props();
 
+	// いま進んでいるゲームを上に出す
 	let scoresheetByGame = $derived(
-		buildScoresheetByGame(events, games, players).map((game) => ({
-			...game,
-			columns: buildSheetColumns(game)
-		}))
+		buildScoresheetByGame(events, games, players)
+			.map((game) => ({
+				...game,
+				columns: buildSheetColumns(game),
+				first: initialServerAndReceiver(game)
+			}))
+			.toReversed()
 	);
-	let aPlayers = $derived(players.filter((p) => p.side === 'A'));
-	let bPlayers = $derived(players.filter((p) => p.side === 'B'));
+
+	type Row = { player: MatchPlayer; side: 'A' | 'B' };
+
+	let rows = $derived.by((): Row[] =>
+		(['A', 'B'] as const).flatMap((side) =>
+			players.filter((p) => p.side === side).map((player) => ({ player, side }))
+		)
+	);
 
 	function cellScore(column: SheetColumn, playerId: string, side: 'A' | 'B'): number | null {
 		const cell = column.cells.find((c) => c.playerId === playerId);
@@ -39,9 +51,9 @@
 </script>
 
 <Card class="overflow-hidden">
-	{#each scoresheetByGame as game, gi (gi)}
-		<div class={cn('pb-4', gi > 0 && 'border-t border-border pt-4')}>
-			<div class="mb-3 flex items-center justify-between">
+	{#each scoresheetByGame as game, gi (game.gameNo)}
+		<div class={cn(gi > 0 && 'mt-4 border-t border-border pt-4')}>
+			<div class="mb-2 flex items-center justify-between">
 				<p class="text-xs font-normal tracking-wide text-muted">第{game.gameNo}ゲーム</p>
 				{#if game.winnerSide}
 					<Badge tone={game.winnerSide === 'A' ? 'courtA' : 'courtB'} class="font-bold">
@@ -50,98 +62,60 @@
 				{/if}
 			</div>
 
-			<ScrollRegion label={`第${game.gameNo}ゲームのスコアシート`}>
-				<table class="w-full border-collapse text-xs">
+			<!-- いちばん新しい得点が見えるよう、右端まで送っておく -->
+			<ScrollRegion
+				label={`第${game.gameNo}ゲームのスコアシート`}
+				{@attach scrollToEnd(game.columns.length)}
+			>
+				<table class="border-collapse text-xs">
 					<tbody>
-						{#each aPlayers as player (player.id)}
-							<tr class={cn('w-fit border-b border-border-subtle')}>
-								<td
-									class="sticky left-0 z-10 border-r border-border bg-court-a-bg px-2 py-1.5 font-normal whitespace-nowrap text-court-a"
-									style="min-width: 5rem; max-width: 7rem;"
+						{#each rows as row, ri (row.player.id)}
+							{const firstOfB = $derived(row.side === 'B' && rows[ri - 1]?.side === 'A')}
+							<!-- 行のあいだに薄い横線。チームの境目だけ少し濃い線 -->
+							<tr class="border-b border-border-subtle last:border-b-0">
+								<th
+									scope="row"
+									class={cn(
+										'sticky left-0 z-10 max-w-28 truncate px-2 py-1.5 text-left font-normal whitespace-nowrap',
+										firstOfB && 'shadow-[inset_0_2px_0_var(--color-zinc-300)]',
+										row.side === 'A' ? 'bg-court-a-bg text-court-a' : 'bg-court-b-bg text-court-b'
+									)}
+									title={row.player.name}
 								>
-									<div class="flex items-center gap-1 truncate">
-										<span class="truncate">{player.name}</span>
-									</div>
-								</td>
-								<td class="p-0">
-									<div class="flex items-stretch">
-										{#each game.columns as column, ci (ci)}
-											{const score = $derived(cellScore(column, player.id, 'A'))}
-											<div
-												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-normal text-court-a tabular-nums"
-											>
-												{score ?? ''}
-											</div>
-											{#if column.serviceOver && ci < game.columns.length - 1}
-												<div class="flex items-center border-r-2 border-zinc-300"></div>
-											{/if}
-										{:else}
-											<div class="px-2 py-1.5 text-muted">—</div>
-										{/each}
-									</div>
-								</td>
-							</tr>
-						{/each}
-					</tbody>
-
-					<tbody>
-						<tr>
-							<td
-								class="sticky left-0 z-10 border-y-2 border-zinc-400 bg-zinc-100 px-2 py-0.5 text-center text-2xs font-normal tracking-wider text-muted"
-							>
-								—
-							</td>
-							<td class="border-y-2 border-zinc-400 bg-zinc-100 p-0">
-								<div class="flex items-stretch">
-									{#each game.columns as column, ci (ci)}
-										<div class="min-w-7 border-r border-zinc-300 px-1 py-0.5"></div>
-										{#if column.serviceOver && ci < game.columns.length - 1}
-											<div class="border-r-2 border-zinc-300"></div>
-										{/if}
-									{/each}
-								</div>
-							</td>
-						</tr>
-					</tbody>
-
-					<tbody>
-						{#each bPlayers as player (player.id)}
-							<tr class={cn('w-fit border-b border-border-subtle')}>
+									{row.player.name}
+								</th>
+								<!-- 紙のスコアシートと同じく、最初の 0 の左に S(サーバー)と R(レシーバー)を書く -->
 								<td
-									class="sticky left-0 z-10 border-r border-border bg-court-b-bg px-2 py-1.5 font-normal whitespace-nowrap text-court-b"
-									style="min-width: 5rem; max-width: 7rem;"
+									class={cn(
+										'h-7 min-w-5 pr-0.5 pl-2 text-center text-2xs font-bold',
+										row.side === 'A' ? 'text-court-a' : 'text-court-b',
+										firstOfB && 'shadow-[inset_0_2px_0_var(--color-zinc-300)]'
+									)}
 								>
-									<div class="flex items-center gap-1 truncate">
-										<span class="truncate">{player.name}</span>
-									</div>
+									{row.player.id === game.first.server
+										? 'S'
+										: row.player.id === game.first.receiver
+											? 'R'
+											: ''}
 								</td>
-								<td class="p-0">
-									<div class="flex items-stretch">
-										{#each game.columns as column, ci (ci)}
-											{const score = $derived(cellScore(column, player.id, 'B'))}
-											<div
-												class="flex min-w-7 items-center justify-center border-r border-border-subtle px-1 py-1.5 font-normal text-court-b tabular-nums"
-											>
-												{score ?? ''}
-											</div>
-											{#if column.serviceOver && ci < game.columns.length - 1}
-												<div class="flex items-center border-r-2 border-zinc-300"></div>
-											{/if}
-										{:else}
-											<div class="px-2 py-1.5 text-muted">—</div>
-										{/each}
-									</div>
-								</td>
+								{#each game.columns as column, ci (ci)}
+									<td
+										class={cn(
+											'h-7 min-w-6 px-1 text-center tabular-nums',
+											firstOfB && 'shadow-[inset_0_2px_0_var(--color-zinc-300)]',
+											row.side === 'A' ? 'text-court-a' : 'text-court-b'
+										)}
+									>
+										{cellScore(column, row.player.id, row.side) ?? ''}
+									</td>
+								{:else}
+									<td class="px-2 text-muted">—</td>
+								{/each}
 							</tr>
 						{/each}
 					</tbody>
 				</table>
 			</ScrollRegion>
-
-			<div class="mt-2 flex items-center gap-4 text-2xs text-muted">
-				<span>太線 ＝ サービスオーバー</span>
-				<span>数字 ＝ サーバー側得点</span>
-			</div>
 		</div>
 	{:else}
 		<div class="px-5 py-8 text-center text-sm text-muted">得点データがありません</div>
