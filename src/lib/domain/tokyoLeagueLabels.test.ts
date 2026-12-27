@@ -2,6 +2,8 @@ import { describe, expect, test } from 'vitest';
 import {
 	phaseLabel,
 	tieStatusLabel,
+	spectatorTieStatus,
+	spectatorTieStatusLabel,
 	matchStatusLabel,
 	rubberStatusLabel,
 	submissionStatusLabel,
@@ -31,6 +33,27 @@ describe('phaseLabel', () => {
 
 	test('returns raw value for unknown phase', () => {
 		expect(phaseLabel('unknown_phase')).toBe('unknown_phase');
+	});
+});
+
+// ─── spectatorTieStatus ──────────────────────────────────────────────────────
+
+describe('spectatorTieStatus', () => {
+	test('folds the lineup steps into scheduled and the result check into finished', () => {
+		expect(spectatorTieStatus('scheduled')).toBe('scheduled');
+		expect(spectatorTieStatus('lineup_pending')).toBe('scheduled');
+		expect(spectatorTieStatus('lineup_submitted')).toBe('scheduled');
+		expect(spectatorTieStatus('playing')).toBe('playing');
+		expect(spectatorTieStatus('finished')).toBe('confirmed');
+		expect(spectatorTieStatus('confirmed')).toBe('confirmed');
+		expect(spectatorTieStatus('cancelled')).toBe('cancelled');
+	});
+
+	test('labels the four spectator states', () => {
+		expect(spectatorTieStatusLabel('lineup_pending')).toBe('予定');
+		expect(spectatorTieStatusLabel('playing')).toBe('進行中');
+		expect(spectatorTieStatusLabel('finished')).toBe('終了');
+		expect(spectatorTieStatusLabel('cancelled')).toBe('中止');
 	});
 });
 

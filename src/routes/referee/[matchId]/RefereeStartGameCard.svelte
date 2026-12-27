@@ -92,7 +92,7 @@
 				start.fields.initialReceiverPlayerId.as('select').name
 			)}
 			<div class="sm:col-span-2">
-				<AppButton type="submit">開始</AppButton>
+				<AppButton type="submit" size="lg" class="w-full font-bold">開始</AppButton>
 			</div>
 		</form>
 	{:else}
@@ -103,7 +103,7 @@
 				startGame.fields.initialReceiverPlayerId.as('select').name
 			)}
 			<div class="sm:col-span-2">
-				<AppButton type="submit">開始</AppButton>
+				<AppButton type="submit" size="lg" class="w-full font-bold">開始</AppButton>
 			</div>
 		</form>
 	{/if}

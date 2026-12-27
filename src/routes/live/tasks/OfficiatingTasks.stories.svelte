@@ -21,8 +21,15 @@
 	});
 </script>
 
-<!-- 進行中の対戦(1 種目は終了)と、開始まで 5 分のまだ種目のない対戦 -->
-<Story name="Active" />
+<!-- 進行中の対戦(1 種目は終了)と、まだ種目のない対戦(「このあとの担当」に 1 行ずつ) -->
+<Story
+	name="Active"
+	play={async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await expect(canvas.getByRole('heading', { name: 'このあとの担当' })).toBeVisible();
+		await expect(canvas.getByText('B-8')).toBeVisible();
+	}}
+/>
 
 <Story
 	name="Done tab"

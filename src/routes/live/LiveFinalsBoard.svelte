@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
-	import { phaseLabel, tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import { phaseLabel, spectatorTieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import Card from '#lib/components/ui/Card.svelte';
 	import type { ScheduleData } from '#lib/server/services/livePageService.ts';
 	import type { QueryValue } from '#lib/types/ui.ts';
@@ -63,7 +63,7 @@
 								</span>
 							{/if}
 						</div>
-						<p class="mt-0.5 text-xs text-muted">{tieStatusLabel(tie.status)}</p>
+						<p class="mt-0.5 text-xs text-muted">{spectatorTieStatusLabel(tie.status)}</p>
 					</div>
 				</Card>
 			{/each}

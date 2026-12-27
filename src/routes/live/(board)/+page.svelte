@@ -11,7 +11,6 @@
 	import { LiveCollection } from '#lib/live/index.ts';
 	import type { RealtimeUpdate } from '#lib/realtime/updates.ts';
 	import type { RefreshOptions } from '#lib/realtime/queryFlow.ts';
-	import { cn } from '#lib/utils/cn.ts';
 
 	const scheduleQuery = getSchedulePageData();
 	let myTeamId = $derived(page.data.authProfile?.teamId ?? null);
@@ -50,20 +49,8 @@
 
 {#snippet headerActions()}
 	<div class="flex items-center gap-3">
-		<span class="flex items-center gap-1.5 text-xs text-muted">
-			<span class="relative flex size-2">
-				{#if playingCount > 0}
-					<span
-						class="absolute inline-flex h-full w-full rounded-full bg-success-border opacity-75 motion-safe:animate-ping"
-					></span>
-				{/if}
-				<span
-					class={cn(
-						'relative inline-flex size-2 rounded-full',
-						playingCount > 0 ? 'bg-success-solid' : 'bg-zinc-300'
-					)}
-				></span>
-			</span>
+		<!-- 点は「ライブ更新」の方にだけ付ける(緑の点が 2 つ並ばないように) -->
+		<span class="text-xs text-muted">
 			{playingCount > 0 ? `${playingCount}試合進行中` : '進行中の試合なし'}
 		</span>
 		<RealtimeSync

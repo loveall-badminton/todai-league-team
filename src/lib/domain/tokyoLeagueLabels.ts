@@ -41,6 +41,38 @@ export const tieStatusLabel = (status: string) => {
 	return labels[status] ?? status;
 };
 
+/**
+ * 観戦者に見せる対戦の状態。オーダーの提出や結果の確認といった運営の手続きは見せず、
+ * 予定・進行中・終了・中止の 4 つにまとめる。返す値は対戦の状態なので、色は statusTone で決まる
+ */
+export function spectatorTieStatus(
+	status: string
+): 'scheduled' | 'playing' | 'confirmed' | 'cancelled' {
+	switch (status) {
+		case 'playing':
+			return 'playing';
+		case 'finished':
+		case 'confirmed':
+			return 'confirmed';
+		case 'cancelled':
+			return 'cancelled';
+		default:
+			return 'scheduled';
+	}
+}
+
+const SPECTATOR_TIE_STATUS_LABELS = {
+	scheduled: '予定',
+	playing: '進行中',
+	confirmed: '終了',
+	cancelled: '中止'
+} as const;
+
+/** 観戦者向けの対戦の状態名(予定・進行中・終了・中止) */
+export function spectatorTieStatusLabel(status: string): string {
+	return SPECTATOR_TIE_STATUS_LABELS[spectatorTieStatus(status)];
+}
+
 export const matchStatusLabel = (status: string) => {
 	const labels: Record<string, string> = {
 		scheduled: '開始前',
