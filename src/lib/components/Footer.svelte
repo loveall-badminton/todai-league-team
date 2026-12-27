@@ -31,7 +31,7 @@
 					href="https://opensource.org/license/mit"
 					target="_blank"
 					rel="noreferrer"
-					class="text-default underline-offset-4 hover:underline"
+					class="text-default underline underline-offset-4"
 				>
 					MIT License
 				</a>

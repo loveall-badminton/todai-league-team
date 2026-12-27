@@ -64,6 +64,7 @@
 			<!-- Drag handle -->
 			<div
 				{@attach sortable.attachHandle}
+				aria-label="ドラッグして並べ替え"
 				class="shrink-0 cursor-grab text-zinc-300 hover:text-muted-foreground"
 			>
 				<GripVertical class="h-4 w-4" />
