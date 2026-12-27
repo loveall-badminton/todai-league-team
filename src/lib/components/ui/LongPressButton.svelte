@@ -63,7 +63,12 @@
 	// single actions, so they go through `onclick` immediately, same as any
 	// other button.
 	function onPointerDown(e: PointerEvent) {
-		if (disabled || e.pointerType === 'mouse') return;
+		if (e.pointerType === 'mouse') {
+			// マウスでボタンを押した: このあとの click はマウスのもの
+			lastTouchEndAt = -Infinity;
+			return;
+		}
+		if (disabled) return;
 		e.preventDefault();
 		const form = (e.currentTarget as HTMLButtonElement).closest('form');
 		pressing = true;
@@ -98,12 +103,14 @@
 	// それを通すと、短いタッチでも点が入り、長押しのあとは 2 点入る。タッチの点は長押しの onLongPress だけで入れ、
 	// click はマウスとキーボードのときだけ onclick に渡す
 	function onClick(e: MouseEvent) {
-		// 多くのブラウザは click がどの入力から来たかを pointerType で教えてくれる。
-		// 教えてくれない(空や undefined の)ときは、タッチを離した直後かどうかで決める
+		// タッチを離した直後の click は、ブラウザが何と言ってもタッチのものとみなす。
+		// iPhone の Safari などは、タップのあとの click を pointerType が 'mouse' や空で送ってくることがある。
+		// マウスで押したときは、直前に pointerType が 'mouse' の pointerdown が来るので区別できる
 		const pointerType = (e as PointerEvent).pointerType;
-		const fromTouch = pointerType
-			? pointerType !== 'mouse'
-			: performance.now() - lastTouchEndAt < TOUCH_CLICK_WINDOW_MS;
+		const fromTouch =
+			pointerType === 'touch' ||
+			pointerType === 'pen' ||
+			performance.now() - lastTouchEndAt < TOUCH_CLICK_WINDOW_MS;
 		if (fromTouch) {
 			e.preventDefault();
 			return;

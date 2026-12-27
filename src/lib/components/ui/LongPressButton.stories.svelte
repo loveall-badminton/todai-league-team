@@ -71,6 +71,29 @@
 	{/snippet}
 </Story>
 
+<!-- iPhone の Safari などは、タップのあとの click を pointerType 'mouse' で送ってくることがある。それでも点は入らない -->
+<Story
+	name="Tap followed by a click reported as mouse"
+	play={async ({ args, canvas }) => {
+		const button = canvas.getByRole('button', { name: '+1' });
+		const touch = { bubbles: true, cancelable: true, pointerType: 'touch', pointerId: 2 };
+		button.dispatchEvent(new PointerEvent('pointerdown', touch));
+		button.dispatchEvent(new PointerEvent('pointerup', touch));
+		button.dispatchEvent(
+			new PointerEvent('click', { bubbles: true, cancelable: true, pointerType: 'mouse' })
+		);
+		await expect(args.onShortPress).toHaveBeenCalledOnce();
+		await expect(args.onclick).not.toHaveBeenCalled();
+		// 本当にマウスで押したとき(pointerdown が mouse)は、すぐ点が入る
+		await userEvent.click(button);
+		await expect(args.onclick).toHaveBeenCalledOnce();
+	}}
+>
+	{#snippet template(args)}
+		{@render scoreButton(args)}
+	{/snippet}
+</Story>
+
 <Story name="Disabled" args={{ disabled: true }}>
 	{#snippet template(args)}
 		{@render scoreButton(args)}
