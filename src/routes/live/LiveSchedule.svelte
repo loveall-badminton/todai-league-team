@@ -176,7 +176,7 @@
 					<!-- すべて終わったブロックは見出しだけにして閉じておく -->
 					<Card class="overflow-hidden" flush>
 						<CollapsibleSection
-							title="{phaseLabel(group.phase)}（すべて終了）"
+							title={phaseLabel(group.phase)}
 							class="text-xs font-bold tracking-wide text-muted-foreground"
 							flush
 						>

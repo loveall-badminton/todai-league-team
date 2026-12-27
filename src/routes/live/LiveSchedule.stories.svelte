@@ -25,7 +25,7 @@
 	args={{ query: { current: scheduleTiesAfterLeague } }}
 	play={async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
-		const league = canvas.getByRole('button', { name: 'Aリーグ（すべて終了）' });
+		const league = canvas.getByRole('button', { name: 'Aリーグ' });
 		await expect(canvas.getByText('A-1')).not.toBeVisible();
 		await userEvent.click(league);
 		await expect(canvas.getByText('A-1')).toBeVisible();
