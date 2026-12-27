@@ -64,6 +64,8 @@ function officiatingTie(
 export const officiatingTies = [
 	officiatingTie('b-2', '教育学部', '数理科学', 'playing', '09:30'),
 	officiatingTie('b-5', '工学部', '法学部', 'lineup_submitted', '10:05'),
+	officiatingTie('b-8', '文学部', '理学部', 'lineup_pending', '11:20'),
+	officiatingTie('b-9', '農学部', '薬学部', 'scheduled', '13:00'),
 	officiatingTie('b-1', '医学部', '経済学部', 'confirmed', '08:30')
 ] as unknown as OfficiatingProps['ties'];
 
@@ -84,6 +86,8 @@ export const officiatingRubbers = {
 		rubber('b-2', 'MD3', 'scheduled', null)
 	],
 	'b-5': [],
+	'b-8': [],
+	'b-9': [],
 	'b-1': [rubber('b-1', 'WD1', 'confirmed', '鈴木'), rubber('b-1', 'XD1', 'confirmed', '鈴木')]
 } as unknown as OfficiatingProps['rubbersByTieId'];
 
@@ -131,4 +135,12 @@ export const scheduleTies: ScheduleData = [
 		lineupDueAt: '10:15'
 	},
 	scheduleTie('a-6', 'group_a', hongo, komaba, 'scheduled', '11:10')
+];
+
+/** A リーグが終わり、準決勝が始まったところ。終わったブロックは閉じて出る */
+export const scheduleTiesAfterLeague: ScheduleData = [
+	scheduleTie('a-1', 'group_a', akamon, hongo, 'confirmed', '08:30', [3, 2]),
+	scheduleTie('a-2', 'group_a', komaba, yayoi, 'finished', '08:30', [1, 3]),
+	scheduleTie('sf-1', 'semifinal', akamon, yayoi, 'playing', '13:00', [2, 1]),
+	scheduleTie('sf-2', 'semifinal', hongo, komaba, 'lineup_submitted', '13:00')
 ];

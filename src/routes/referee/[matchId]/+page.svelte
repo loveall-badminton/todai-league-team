@@ -97,6 +97,8 @@
 	);
 
 	let isLocked = $derived(matchState.status === 'confirmed');
+	// 試合開始前は、開始の設定だけを出す(押せない得点ボタンや空の得点表を並べない)
+	let isBeforeStart = $derived(matchState.status === 'scheduled');
 	let isScoringLocked = $derived(isLocked || !!data.match.winnerConfirmedAt);
 	let scoreActionPending = $derived(sender.busy);
 
@@ -227,67 +229,80 @@
 
 	<RefereeSendStatus {sender} />
 
-	<!-- Score + tap buttons -->
-	<div class="grid grid-cols-2 gap-3">
-		{#each scoreCards as card (card.side)}
-			<RefereeScoreCard
-				name={card.name}
-				teamName={card.players[0]?.teamName}
-				score={currentGame?.score[card.side] ?? 0}
-				accent={card.accent}
-				serviceActive={matchState.service?.servingSide === card.side}
-				disabled={scoreDisabled}
-				onscore={() =>
-					sendScoreAction(`${card.name} 得点`, (meta) =>
-						rallyWonCommand({ side: card.side, ...meta })
-					)}
-			/>
-		{/each}
-	</div>
+	{#if !isBeforeStart}
+		<!-- Score + tap buttons -->
+		<div class="grid grid-cols-2 gap-3">
+			{#each scoreCards as card (card.side)}
+				<RefereeScoreCard
+					name={card.name}
+					teamName={card.players[0]?.teamName}
+					score={currentGame?.score[card.side] ?? 0}
+					accent={card.accent}
+					serviceActive={matchState.service?.servingSide === card.side}
+					disabled={scoreDisabled}
+					onscore={() =>
+						sendScoreAction(`${card.name} 得点`, (meta) =>
+							rallyWonCommand({ side: card.side, ...meta })
+						)}
+				/>
+			{/each}
+		</div>
 
-	<!-- Change-of-ends -->
-	<CourtSideToggle ontoggle={doChangeEnds} />
+		<!-- Change-of-ends -->
+		<CourtSideToggle ontoggle={doChangeEnds} />
+	{/if}
 	<!-- Undo button -->
-	<!-- 得点ボタンより目立たせない。押し間違えたときにだけ使う -->
-	<AppButton
-		variant="secondary"
-		class="w-full justify-start px-4 py-2.5 text-left"
-		type="button"
-		disabled={!lastUndoableEvent || isScoringLocked || scoreActionPending}
-		onclick={() =>
-			sendScoreAction(
-				lastUndoableEvent ? `取り消し（${undoLabel(lastUndoableEvent)}）` : '取り消し',
-				(meta) => undoCommand(meta)
-			)}
-	>
-		<Undo2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-		<span class="min-w-0">
-			<span class="block text-xs text-muted-foreground">直前の記録の取り消し</span>
-			<span class="block leading-tight wrap-break-word">
-				{lastUndoableEvent ? undoLabel(lastUndoableEvent) : '—'}
+	<!-- 得点ボタンより目立たせない。押し間違えたときにだけ使う。開始前は取り消すものがあるときだけ出す -->
+	{#if !isBeforeStart || lastUndoableEvent}
+		<AppButton
+			variant="secondary"
+			class="w-full justify-start px-4 py-2.5 text-left"
+			type="button"
+			disabled={!lastUndoableEvent || isScoringLocked || scoreActionPending}
+			onclick={() =>
+				sendScoreAction(
+					lastUndoableEvent ? `取り消し（${undoLabel(lastUndoableEvent)}）` : '取り消し',
+					(meta) => undoCommand(meta)
+				)}
+		>
+			<Undo2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+			<span class="min-w-0">
+				<span class="block text-xs text-muted-foreground">直前の記録の取り消し</span>
+				<span class="block leading-tight wrap-break-word">
+					{lastUndoableEvent ? undoLabel(lastUndoableEvent) : '—'}
+				</span>
 			</span>
-		</span>
-	</AppButton>
+		</AppButton>
+	{/if}
 
-	<!-- Court diagram -->
-	<RefereeCourtDiagram
-		service={matchState.service}
-		{sideAIsLeft}
-		{leftAccent}
-		{rightAccent}
-		{leftSidePlayers}
-		{rightSidePlayers}
-		players={data.players}
-	/>
+	{#if !isBeforeStart}
+		<!-- Court diagram -->
+		<RefereeCourtDiagram
+			service={matchState.service}
+			{sideAIsLeft}
+			{leftAccent}
+			{rightAccent}
+			{leftSidePlayers}
+			{rightSidePlayers}
+			players={data.players}
+		/>
 
-	<!-- Scoresheet -->
-	<RefereeScoresheet events={matchEvents} games={matchState.games} players={data.players} />
+		<!-- Scoresheet -->
+		<RefereeScoresheet events={matchEvents} games={matchState.games} players={data.players} />
+	{/if}
 
 	<!-- Advanced controls -->
 	{#if !isScoringLocked}
-		<RefereeAdvancedControls {sideAName} {sideBName} {sendScoreAction} />
+		<RefereeAdvancedControls
+			{sideAName}
+			{sideBName}
+			{sendScoreAction}
+			beforeStart={isBeforeStart}
+		/>
 	{/if}
 
 	<!-- Event log -->
-	<RefereeEventLog events={matchEvents} />
+	{#if matchEvents.length > 0}
+		<RefereeEventLog events={matchEvents} />
+	{/if}
 </div>

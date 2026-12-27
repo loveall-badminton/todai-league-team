@@ -10,10 +10,14 @@
 	let {
 		title,
 		class: className = '',
+		flush = false,
 		children
 	}: {
 		title: string;
+		/** 見出しに足すクラス */
 		class?: string;
+		/** 中身に余白を付けない(一覧をそのまま入れるとき) */
+		flush?: boolean;
 		children?: import('svelte').Snippet;
 	} = $props();
 </script>
@@ -35,7 +39,7 @@
 	<Collapsible.Content
 		class="grid transition-[grid-template-rows] duration-200 ease-out data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr] motion-reduce:transition-none"
 	>
-		<div class="overflow-hidden px-5 py-4">
+		<div class={cn('overflow-hidden', !flush && 'px-5 py-4')}>
 			{@render children?.()}
 		</div>
 	</Collapsible.Content>

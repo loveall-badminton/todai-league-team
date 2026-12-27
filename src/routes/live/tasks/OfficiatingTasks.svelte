@@ -7,7 +7,11 @@
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
 	import { isTerminalRubberStatus } from '#lib/domain/matchStatus.ts';
-	import { rubberLabel, rubberStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import {
+		rubberLabel,
+		rubberShortLabel,
+		rubberStatusLabel
+	} from '#lib/domain/tokyoLeagueLabels.ts';
 	import { formatDurationMin, formatTimeOfDay } from '#lib/utils/timeOfDay.ts';
 	import { cn } from '#lib/utils/cn.ts';
 	import type { PageData } from './$types';
@@ -26,6 +30,17 @@
 	let activeOfficiatingTies = $derived(lists.active);
 	let officiatingTab: 'pending' | 'done' = $state('pending');
 	let officiatingTies = $derived(officiatingTab === 'pending' ? lists.active : lists.done);
+
+	function playableRubbersOf(tieId: string) {
+		return (rubbersByTieId[tieId] ?? []).filter((r) => r.matchId);
+	}
+	// 審判画面を開ける対戦はカードで、まだ種目のない対戦は「このあとの担当」に 1 行ずつまとめる
+	let readyTies = $derived(officiatingTies.filter((t) => playableRubbersOf(t.id).length > 0));
+	let laterTies = $derived(officiatingTies.filter((t) => playableRubbersOf(t.id).length === 0));
+
+	function startsSoon(min: number | null): min is number {
+		return min !== null && min > 0 && min <= 120;
+	}
 </script>
 
 <section class="space-y-3">
@@ -42,6 +57,18 @@
 		]}
 	/>
 
+	{#snippet startCountdown(startMin: number)}
+		<span
+			class={cn(
+				'inline-flex shrink-0 items-center gap-1 text-xs font-bold',
+				startMin <= 10 ? 'text-danger' : 'text-warning'
+			)}
+		>
+			<AlarmClock class="size-3.5 shrink-0" />
+			あと {formatDurationMin(startMin)}
+		</span>
+	{/snippet}
+
 	{#if officiatingTies.length === 0}
 		<EmptyState
 			message={officiatingTab === 'pending'
@@ -50,9 +77,8 @@
 		/>
 	{:else}
 		<div class="space-y-3">
-			{#each officiatingTies as tie (tie.id)}
-				{const rubbers = $derived(rubbersByTieId[tie.id] ?? [])}
-				{const playableRubbers = $derived(rubbers.filter((r) => r.matchId))}
+			{#each readyTies as tie (tie.id)}
+				{const playableRubbers = $derived(playableRubbersOf(tie.id))}
 				{const hasPlayingRubber = $derived(playableRubbers.some((r) => r.status === 'playing'))}
 				{const notStarted = $derived(
 					['scheduled', 'lineup_pending', 'lineup_submitted'].includes(tie.status)
@@ -77,64 +103,82 @@
 									{formatTimeOfDay(tie.scheduledStartAt)}
 								</span>
 							{/if}
-							{#if startMin !== null && startMin > 0 && startMin <= 120}
-								<span
-									class={cn(
-										'inline-flex items-center gap-1 text-xs font-bold',
-										startMin <= 10 ? 'text-danger' : 'text-warning'
-									)}
-								>
-									<AlarmClock class="size-3.5 shrink-0" />
-									開始まであと {formatDurationMin(startMin)}
-								</span>
+							{#if startsSoon(startMin)}
+								{@render startCountdown(startMin)}
 							{/if}
 						</div>
 					</div>
 					<div class="divide-y divide-zinc-50">
-						{#if playableRubbers.length === 0}
-							<p class="px-4 py-3 text-sm text-muted-foreground">
-								試合の準備ができるまでお待ちください
-							</p>
-						{:else}
-							{#each playableRubbers as rubber (rubber.id)}
-								{const isDone = $derived(isTerminalRubberStatus(rubber.status))}
-								<a
-									href={resolve('/referee/[matchId]', { matchId: rubber.matchId! })}
-									data-sveltekit-preload-data="tap"
+						{#each playableRubbers as rubber (rubber.id)}
+							{const isDone = $derived(isTerminalRubberStatus(rubber.status))}
+							<a
+								href={resolve('/referee/[matchId]', { matchId: rubber.matchId! })}
+								data-sveltekit-preload-data="tap"
+								class={cn(
+									'flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-50',
+									isDone && 'bg-zinc-50'
+								)}
+							>
+								<span
 									class={cn(
-										'flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-zinc-50',
-										isDone && 'bg-zinc-50'
+										'shrink-0 text-sm font-bold',
+										isDone ? 'text-zinc-500' : 'text-zinc-700'
 									)}
 								>
-									<span
-										class={cn(
-											'shrink-0 text-sm font-bold',
-											isDone ? 'text-zinc-500' : 'text-zinc-700'
-										)}
-									>
-										{rubberLabel(rubber.code)}
-									</span>
-									{#if isDone && rubber.refereeName}
-										<IconMeta
-											Icon={UserRound}
-											label="審判"
-											value={rubber.refereeName}
-											class="min-w-0 flex-1 justify-end text-xs text-zinc-500"
-											iconClass="size-3 shrink-0"
-										/>
+									<!-- スマートフォンでは WD・MD3 のような短い表記にする -->
+									<span class="sm:hidden">{rubberShortLabel(rubber.code)}</span>
+									<span class="hidden sm:inline">{rubberLabel(rubber.code)}</span>
+								</span>
+								{#if isDone && rubber.refereeName}
+									<IconMeta
+										Icon={UserRound}
+										label="審判"
+										value={rubber.refereeName}
+										class="min-w-0 flex-1 justify-end text-xs text-zinc-500"
+										iconClass="size-3 shrink-0"
+									/>
+								{/if}
+								<span class="flex shrink-0 items-center gap-3">
+									<StatusBadge status={rubber.status} label={rubberStatusLabel(rubber.status)} />
+									{#if !isDone}
+										<ArrowRight class="size-3.5 shrink-0 text-muted" />
 									{/if}
-									<span class="flex shrink-0 items-center gap-3">
-										<StatusBadge status={rubber.status} label={rubberStatusLabel(rubber.status)} />
-										{#if !isDone}
-											<ArrowRight class="size-3.5 shrink-0 text-muted" />
-										{/if}
-									</span>
-								</a>
-							{/each}
-						{/if}
+								</span>
+							</a>
+						{/each}
 					</div>
 				</Card>
 			{/each}
+
+			{#if laterTies.length > 0}
+				<Card class="overflow-hidden" flush>
+					{#snippet header()}
+						<h3 class="text-xs font-bold tracking-wide text-muted-foreground">このあとの担当</h3>
+					{/snippet}
+					<ul class="divide-y divide-zinc-50">
+						{#each laterTies as tie (tie.id)}
+							{const startMin = $derived(remainingMin(tie.scheduledStartAt))}
+							<li class="flex items-center gap-3 px-4 py-3">
+								<span class="w-11 shrink-0 text-sm font-bold text-default tabular-nums">
+									{tie.scheduledStartAt ? formatTimeOfDay(tie.scheduledStartAt) : '未定'}
+								</span>
+								<div class="min-w-0 flex-1">
+									<p class="text-2xs font-bold text-zinc-500">{tie.tieCode}</p>
+									<p class="truncate text-sm text-zinc-700">
+										{tie.teamAName ?? '未定'} vs {tie.teamBName ?? '未定'}
+									</p>
+								</div>
+								{#if startsSoon(startMin)}
+									{@render startCountdown(startMin)}
+								{/if}
+							</li>
+						{/each}
+					</ul>
+					<p class="border-t border-border-subtle px-4 py-2.5 text-xs text-muted-foreground">
+						対戦が始まると、種目ごとに審判画面を開けます
+					</p>
+				</Card>
+			{/if}
 		</div>
 	{/if}
 </section>

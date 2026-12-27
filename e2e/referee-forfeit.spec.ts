@@ -40,6 +40,19 @@ test.describe.serial('referee forfeit', () => {
 		await expect(page.getByText('棄権により試合が終了しました')).toBeVisible();
 	});
 
+	test('before the start, shows only the start card and lets a side forfeit', async ({ page }) => {
+		await page.goto(matchUrls[3]);
+		await expect(page.getByRole('heading', { name: '試合開始' })).toBeVisible();
+		// 開始前は得点ボタンも、試合中にしか使えないレット・リタイアも出さない
+		await expect(scoreButtons(page)).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'レット', exact: true })).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'リタイア', exact: true })).toHaveCount(0);
+
+		// 4 番目の種目(男子ダブルス2)には players[6] と players[7] が出る
+		await endMatchFor(page, '棄権', TEAM_A.players[6].name);
+		await expect(page.getByText('棄権により試合が終了しました')).toBeVisible();
+	});
+
 	test('retires a match', async ({ page }) => {
 		await page.goto(matchUrls[1]);
 		await startGame(page);

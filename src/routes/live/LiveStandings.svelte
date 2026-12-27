@@ -6,7 +6,7 @@
 	import type { QueryValue } from '#lib/types/ui.ts';
 	import SectionLabel from '#lib/components/ui/SectionLabel.svelte';
 	import { resolve } from '$app/paths';
-	import { tieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
+	import { spectatorTieStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import { cn } from '#lib/utils/cn.ts';
 
 	let { query }: { query: QueryValue<StandingsData> } = $props();
@@ -127,7 +127,7 @@
 								{:else}
 									{const tie = $derived(finalsTies.find((t) => t.id === entry.tieId))}
 									<span class="shrink-0 text-2xs text-muted">
-										{tie ? tieStatusLabel(tie.status) : ''}
+										{tie ? spectatorTieStatusLabel(tie.status) : ''}
 									</span>
 								{/if}
 							</a>

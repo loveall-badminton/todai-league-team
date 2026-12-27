@@ -16,10 +16,13 @@
 	let {
 		sideAName,
 		sideBName,
-		sendScoreAction
+		sendScoreAction,
+		beforeStart = false
 	}: {
 		sideAName: string;
 		sideBName: string;
+		/** 試合開始前。レットとリタイアは試合中にしか記録できないので出さない(棄権と打ち切りは出す) */
+		beforeStart?: boolean;
 		sendScoreAction: (
 			label: string,
 			request: (meta: ActionMeta) => Promise<ScoreActionResult>
@@ -45,25 +48,27 @@
 		<h2 class="text-xs font-normal tracking-tight text-muted">高度な操作</h2>
 	{/snippet}
 	<div class="divide-y divide-zinc-100">
-		<CollapsibleSection title="レット">
-			<div class="grid gap-3">
-				<AppSelect bind:value={letReason} items={letReasonItems} />
-				<AppInput bind:value={letNote} placeholder="メモ" aria-label="レットのメモ" />
-				<ConfirmDialog
-					onConfirm={() =>
-						sendScoreAction('レット', (meta) =>
-							letCalledCommand({ reason: letReason, note: letNote || undefined, ...meta })
-						)}
-					triggerLabel="記録する"
-					triggerVariant="primary"
-					triggerFullWidth
-					triggerClass="font-bold shadow-sm"
-					title="レットを記録しますか？"
-					description="スコアは変えずにレットのイベントだけを記録します。"
-					confirmLabel="レットを記録する"
-				/>
-			</div>
-		</CollapsibleSection>
+		{#if !beforeStart}
+			<CollapsibleSection title="レット">
+				<div class="grid gap-3">
+					<AppSelect bind:value={letReason} items={letReasonItems} />
+					<AppInput bind:value={letNote} placeholder="メモ" aria-label="レットのメモ" />
+					<ConfirmDialog
+						onConfirm={() =>
+							sendScoreAction('レット', (meta) =>
+								letCalledCommand({ reason: letReason, note: letNote || undefined, ...meta })
+							)}
+						triggerLabel="記録する"
+						triggerVariant="primary"
+						triggerFullWidth
+						triggerClass="font-bold shadow-sm"
+						title="レットを記録しますか？"
+						description="スコアは変えずにレットのイベントだけを記録します。"
+						confirmLabel="レットを記録する"
+					/>
+				</div>
+			</CollapsibleSection>
+		{/if}
 
 		<CollapsibleSection title="棄権">
 			<div class="grid grid-cols-2 gap-2">
@@ -90,34 +95,36 @@
 			</div>
 		</CollapsibleSection>
 
-		<CollapsibleSection title="リタイア">
-			<div class="grid grid-cols-2 gap-2">
-				<ConfirmDialog
-					onConfirm={() =>
-						sendScoreAction(`${sideAName} リタイア`, (meta) =>
-							retireCommand({ side: 'A', ...meta })
-						)}
-					triggerLabel="{sideAName} リタイア"
-					triggerVariant="danger"
-					title="{sideAName}をリタイアにしますか？"
-					description="{sideBName}を勝者として試合をリタイア終了にします。"
-					confirmLabel="リタイアを確定する"
-					confirmVariant="danger"
-				/>
-				<ConfirmDialog
-					onConfirm={() =>
-						sendScoreAction(`${sideBName} リタイア`, (meta) =>
-							retireCommand({ side: 'B', ...meta })
-						)}
-					triggerLabel="{sideBName} リタイア"
-					triggerVariant="danger"
-					title="{sideBName}をリタイアにしますか？"
-					description="{sideAName}を勝者として試合をリタイア終了にします。"
-					confirmLabel="リタイアを確定する"
-					confirmVariant="danger"
-				/>
-			</div>
-		</CollapsibleSection>
+		{#if !beforeStart}
+			<CollapsibleSection title="リタイア">
+				<div class="grid grid-cols-2 gap-2">
+					<ConfirmDialog
+						onConfirm={() =>
+							sendScoreAction(`${sideAName} リタイア`, (meta) =>
+								retireCommand({ side: 'A', ...meta })
+							)}
+						triggerLabel="{sideAName} リタイア"
+						triggerVariant="danger"
+						title="{sideAName}をリタイアにしますか？"
+						description="{sideBName}を勝者として試合をリタイア終了にします。"
+						confirmLabel="リタイアを確定する"
+						confirmVariant="danger"
+					/>
+					<ConfirmDialog
+						onConfirm={() =>
+							sendScoreAction(`${sideBName} リタイア`, (meta) =>
+								retireCommand({ side: 'B', ...meta })
+							)}
+						triggerLabel="{sideBName} リタイア"
+						triggerVariant="danger"
+						title="{sideBName}をリタイアにしますか？"
+						description="{sideAName}を勝者として試合をリタイア終了にします。"
+						confirmLabel="リタイアを確定する"
+						confirmVariant="danger"
+					/>
+				</div>
+			</CollapsibleSection>
+		{/if}
 
 		<CollapsibleSection title="打ち切り">
 			<ConfirmDialog
