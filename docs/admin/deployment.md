@@ -249,6 +249,10 @@ BETTER_AUTH_SECRET="<generated-secret>"
 
 `BETTER_AUTH_SECRET` が Cloudflare ダッシュボードの secret として設定されていません。ダッシュボード → Workers & Pages → 対象 Worker → **Secrets** から `BETTER_AUTH_SECRET` を作成してください。値は `pnpm dlx auth@latest secret` などで生成できます。
 
+### スマホの画面でエラーが出たと言われた
+
+画面で起きたエラーは、利用者のスマホからサーバーへ送られ、ログに残ります。ダッシュボード → Workers & Pages → アプリの Worker → **Logs** を開き、`event` が `client_error` の行を絞り込んでください。エラーの内容、起きたページ、アカウント、端末のブラウザが分かります。同じエラーは 1 回の読み込みで 1 回だけ、多くても 5 件まで送られます。
+
 ## 開発者への引き継ぎ
 
 以下は、運営者から開発者へ確認が必要な項目です。
