@@ -5,8 +5,10 @@ export type RealtimeApplyResult = 'applied' | 'refresh' | 'ignore';
 
 export interface RefreshOptions {
 	/**
-	 * 取りこぼしを取り返す取り直し。サーバー側のエッジキャッシュ(最長 ttlSeconds 古い)を
-	 * 通さずに読む。ふつうの取り直しはエッジで十分なので false
+	 * サーバー側のエッジキャッシュ(最長 ttlSeconds 古い)を通さずに読む。エッジは失効の
+	 * 通知を受けないので、変わったと分かっているときは true。リアルタイムの更新を受けた
+	 * 取り直しと、取りこぼしを取り返す取り直し(つながった直後など)がそう。
+	 * 定期の取り直し(切れている間のポーリング)だけが false
 	 */
 	fresh: boolean;
 }
@@ -75,20 +77,21 @@ export function createRealtimeQueryFlow<TTopic extends LiveTopic = LiveTopic>(
 		}
 		const result = options.applyUpdate?.(update);
 		if (result === 'applied' || result === 'ignore') return;
+		// 更新が届いた = エッジの値はもう古いかもしれない
 		if (result === 'refresh') {
 			cancelDebounce();
-			await refreshOnce();
+			await refreshOnce(true);
 			return;
 		}
 		if (!(options.shouldRefresh?.(update) ?? true)) return;
 		if (debounceMs <= 0) {
-			await refreshOnce();
+			await refreshOnce(true);
 			return;
 		}
 		cancelDebounce();
 		debounceTimer = setTimeout(() => {
 			debounceTimer = null;
-			void refreshOnce();
+			void refreshOnce(true);
 		}, debounceMs);
 	};
 }
