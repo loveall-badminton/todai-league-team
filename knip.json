@@ -1,0 +1,22 @@
+{
+	"$schema": "https://unpkg.com/knip@6/schema.json",
+	"ignoreExportsUsedInFile": true,
+	"workspaces": {
+		".": {
+			"entry": [
+				"src/env.ts",
+				"content-collections.ts",
+				"src/lib/vitest-cf-main.ts",
+				"scripts/*.{ts,mjs}",
+				"load-tests/*.js"
+			],
+			"ignoreDependencies": ["k6"]
+		},
+		"workers/realtime": {
+			"ignoreDependencies": ["wrangler"]
+		},
+		"workers/backup": {
+			"ignoreDependencies": ["wrangler"]
+		}
+	}
+}

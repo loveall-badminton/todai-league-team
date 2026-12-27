@@ -30,16 +30,6 @@ const TIE_STATUS_LABEL: Record<string, string> = {
 	cancelled: '中止'
 };
 
-const PHASE_LABEL: Record<string, string> = {
-	group_a: 'Aグループ',
-	group_b: 'Bグループ',
-	semifinal: '準決勝',
-	final: '決勝',
-	third_place: '3位決定戦',
-	fifth_place: '5位決定戦',
-	ranking_tiebreaker: '順位決定戦'
-};
-
 export function matchStatusLabel(status: string): string {
 	return MATCH_STATUS_LABEL[status] ?? status;
 }
@@ -57,10 +47,6 @@ export function tieStatusLabel(status: string): string {
 
 export function lineupStatusLabel(status: string): string {
 	return LINEUP_STATUS_LABEL[status] ?? status;
-}
-
-export function phaseLabel(phase: string): string {
-	return PHASE_LABEL[phase] ?? phase;
 }
 
 export function formatJst(iso: string): string {

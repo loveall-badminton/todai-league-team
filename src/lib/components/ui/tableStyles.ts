@@ -1,4 +1,4 @@
-import { tv, type VariantProps } from '#lib/utils/tv.ts';
+import { tv } from '#lib/utils/tv.ts';
 
 /**
  * 表(順位表、種目の表、アカウント一覧)の共通の見た目。
@@ -41,5 +41,3 @@ export const tableCell = tv({
 	variants: cellVariants,
 	defaultVariants: { align: 'left', compact: false }
 });
-
-export type TableCellVariants = VariantProps<typeof tableCell>;

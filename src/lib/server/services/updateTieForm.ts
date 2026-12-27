@@ -1,19 +1,9 @@
-import { updateTieFormFields } from '#lib/domain/tieFormSchema.ts';
 import {
 	assignOfficiatingTeams,
 	updateTieSchedule
 } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { emptyToNull, uniqueNonEmpty, venueOrNull } from '#lib/utils/validation.ts';
-import * as v from 'valibot';
-
-export { updateTieFormFields };
-
-export const updateTieFormSchema = v.object(updateTieFormFields);
-
-export type UpdateTieFormValues = {
-	[K in keyof typeof updateTieFormFields]: v.InferOutput<(typeof updateTieFormFields)[K]>;
-};
 
 export async function persistUpdateTie(params: {
 	id: string;

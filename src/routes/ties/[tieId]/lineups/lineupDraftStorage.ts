@@ -24,7 +24,6 @@ const localLineupDraftSchema = v.tuple([
 ]);
 
 export type LocalLineupDraft = v.InferOutput<typeof localLineupDraftSchema>;
-export type LocalLineupDraftItem = LocalLineupDraft[number];
 
 const storagePrefix = 'todai-league:lineup-draft';
 

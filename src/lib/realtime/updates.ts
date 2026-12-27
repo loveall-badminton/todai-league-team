@@ -110,8 +110,6 @@ export function shouldRefreshOnScheduleOrTerminalScore(update: RealtimeUpdate): 
 	return isTerminalMatchStatus(update.data.score.state.status);
 }
 
-export const shouldRefreshTiesPage = shouldRefreshOnScheduleOrTerminalScore;
-
 export function shouldRefreshTieHeaderData(update: RealtimeUpdate, tieId: string): boolean {
 	if (update.source === 'poll') return true;
 

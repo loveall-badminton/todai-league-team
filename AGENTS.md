@@ -15,6 +15,7 @@ pnpm run deploy:button                # Deploy command for the Deploy to Cloudfl
 
 pnpm check            # svelte-check (runs gen first)
 pnpm lint             # prettier --check + eslint (run format first to fix)
+pnpm knip             # unused files, exports and dependencies (knip.json lists the entry points)
 pnpm format           # prettier --write
 pnpm test             # vitest run (unit + component)
 pnpm test:unit        # vitest watch
@@ -40,7 +41,7 @@ pnpm backup:deploy    # deploy backup worker
 
 The cf CLI does not read `.env`. With several Cloudflare accounts, run cf through `node scripts/cf.mjs …`, which takes `CLOUDFLARE_ACCOUNT_ID` from `.env` (the deploy and seed scripts do this themselves).
 
-**Pre-commit** (lefthook) runs prettier/eslint on staged files, svelte-check, and the unit tests related to the staged files (`vitest related`), in parallel; the full suite runs in CI. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, build, check, unit tests, and the backup worker typecheck. A second job runs the chromium e2e suite, with a throwaway `BETTER_AUTH_SECRET` in `.dev.vars`; on failure it uploads `test-results/` (traces).
+**Pre-commit** (lefthook) runs prettier/eslint on staged files, svelte-check, and the unit tests related to the staged files (`vitest related`), in parallel; the full suite runs in CI. **Pre-push** runs the chromium e2e suite. **CI** (`.github/workflows/ci.yml`) runs lint, knip, build, check, unit tests, and the backup worker typecheck. A second job runs the chromium e2e suite, with a throwaway `BETTER_AUTH_SECRET` in `.dev.vars`; on failure it uploads `test-results/` (traces).
 
 ## Architecture
 
@@ -124,7 +125,7 @@ The Durable Objects live in a separate Worker, `workers/realtime/` (`todai-leagu
 - `workers/realtime/src/index.ts` exports them as `RealtimeLiveBoard` / `RealtimeMatchActionCoordinator`. The app binds them as `LIVE_BOARD` / `MATCH_ACTION_COORDINATOR`. Do not name a binding `LiveBoard` or `MatchActionCoordinator`: the app once deleted its own Durable Object classes with those names, and Cloudflare rejects a binding with the same name as a deleted class.
 - partyserver reads the room name from `ctx.id.name`, which does not cross processes locally (dev registry). Every request to `LiveBoard` therefore also carries the `x-partykit-room` header (`partyRoomHeader` in `src/lib/server/realtime/partyRoom.ts`); keep it on new callers.
 - `src/lib/server/realtime/liveChanges.ts` — after a mutation, call the function for the kind of change (`scoreChanged`, `tieResultChanged`, `tieDetailsChanged`, `finalsGenerated`, …). It alone decides which topics, channels and scopes to send. Add a function there for a new kind of change; do not call `broadcast.ts` from routes or services.
-- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard` / `notifyTie` / `notifyMatch` / `notifyScoreChange` send a message to channels; reaches the DO via `env.LIVE_BOARD.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
+- `src/lib/server/realtime/broadcast.ts` — `notifyLiveBoard` / `notifyTie` / `notifyScoreChange` send a message to channels; reaches the DO via `env.LIVE_BOARD.getByName(channel).fetch(...)` (`env` from `cloudflare:workers`).
 - `src/lib/realtime/channels.ts` — shared message schemas (Valibot), topic types, channel name helpers. Imported on both client and server.
 - `src/lib/realtime/liveChannel.svelte.ts` — client-side WebSocket wrapper (PartySocket). Reconnects on visibility change; validates incoming messages.
 - `src/lib/components/RealtimeSync.svelte` — UI toggle component; falls back to polling when WebSocket is unavailable.

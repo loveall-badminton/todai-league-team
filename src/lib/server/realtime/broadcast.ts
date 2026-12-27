@@ -49,14 +49,6 @@ export function notifyTie<TTopics extends readonly LiveTopic[]>(
 	emit('notifyTie', [LIVE_BOARD_CHANNEL, tieChannel(tieId)], topics, data);
 }
 
-export function notifyMatch<TTopics extends readonly LiveTopic[]>(
-	matchId: string,
-	topics: TTopics,
-	data?: LiveUpdateData<TTopics[number]>
-): void {
-	emit('notifyMatch', [matchChannel(matchId)], topics, data);
-}
-
 export function notifyScoreChange<TTopics extends readonly LiveTopic[]>(
 	matchId: string,
 	topics: TTopics,

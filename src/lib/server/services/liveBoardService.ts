@@ -21,7 +21,7 @@ import {
 	type PublicRubberSummary
 } from './publicRubberSummary';
 
-export type { LiveGameScore, PublicRubberSummary } from './publicRubberSummary';
+export type { PublicRubberSummary } from './publicRubberSummary';
 
 export async function getPublicRubbersForTie(
 	tieId: string,
