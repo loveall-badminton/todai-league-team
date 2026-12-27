@@ -216,7 +216,7 @@
 	)}
 >
 	{#if statusTone === 'connecting'}
-		<LoaderCircle class="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+		<LoaderCircle class="size-3.5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
 	{:else if statusTone === 'polling'}
 		<RefreshCw class="size-3.5 shrink-0" aria-hidden="true" />
 	{:else}

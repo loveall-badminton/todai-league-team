@@ -17,7 +17,7 @@
 </svelte:head>
 
 <div class="flex min-h-[60vh] flex-col items-center justify-center px-4 py-16 text-center">
-	<p class="animate-pulse text-6xl font-bold text-zinc-300">
+	<p class="text-6xl font-bold text-zinc-300 motion-safe:animate-pulse">
 		{page.status}
 	</p>
 	<p class="mt-4 text-lg font-bold text-default">

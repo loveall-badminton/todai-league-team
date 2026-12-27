@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Skeleton from '#lib/components/ui/Skeleton.svelte';
 	import { slide } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
 	import type { TiePageData } from '#lib/server/services/liveBoardService.ts';
 	import type { ProgressionRealtimeState } from '../../progressionRealtime';
 	import {
@@ -199,7 +200,7 @@
 			</div>
 			<ChevronDown
 				class={cn(
-					'ml-1 size-3.5 shrink-0 text-zinc-300 transition-transform',
+					'ml-1 size-3.5 shrink-0 text-zinc-300 transition-transform motion-reduce:transition-none',
 					isExpanded && 'rotate-180'
 				)}
 			/>
@@ -212,7 +213,7 @@
 			{const currentScore = $derived(scoreForGame(rubber, gameNo))}
 			{const hasProgression = $derived(progressionQuery.current !== null)}
 			<div
-				transition:slide={{ duration: 200 }}
+				transition:slide={{ duration: prefersReducedMotion.current ? 0 : 200 }}
 				class="border-b border-border-subtle bg-zinc-50 px-5 py-3"
 			>
 				<div class="mb-2 flex items-end justify-between gap-3">

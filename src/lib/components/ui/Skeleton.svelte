@@ -22,7 +22,7 @@
 <div
 	aria-hidden="true"
 	class={cn(
-		'animate-pulse',
+		'motion-safe:animate-pulse',
 		shape === 'line' ? 'rounded-full bg-zinc-200' : 'rounded-control bg-zinc-100',
 		className
 	)}

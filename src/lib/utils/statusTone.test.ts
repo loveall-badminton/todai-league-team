@@ -68,7 +68,7 @@ describe('statusTextClass / statusDotClass', () => {
 		expect(statusTextClass('lineup_pending')).toBe('text-info');
 		expect(statusTextClass('cancelled')).toBe('text-danger');
 		expect(statusTextClass('scheduled')).toBe('text-muted');
-		expect(statusDotClass('playing')).toBe('animate-pulse bg-success-solid');
+		expect(statusDotClass('playing')).toBe('motion-safe:animate-pulse bg-success-solid');
 		expect(statusDotClass('finished')).toBe('bg-warning-solid');
 		expect(statusDotClass('confirmed')).toBe('bg-zinc-300');
 		expect(statusDotClass('lineup_pending')).toBe('bg-info-solid');

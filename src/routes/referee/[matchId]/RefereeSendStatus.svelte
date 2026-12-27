@@ -20,7 +20,7 @@
 			: 'flex items-center gap-2 rounded-element bg-zinc-100 px-3 py-2.5 text-sm text-zinc-700'}
 	>
 		{#if pending.status === 'sending'}
-			<LoaderCircle class="size-4 shrink-0 animate-spin" />
+			<LoaderCircle class="size-4 shrink-0 motion-safe:animate-spin" />
 			<span>送信中…（{pending.label}）</span>
 		{:else}
 			<p class="flex items-center gap-2 font-normal">

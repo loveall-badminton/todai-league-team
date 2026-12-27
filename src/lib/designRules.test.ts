@@ -2,6 +2,7 @@
  * デザインの決まり(src/routes/layout.css の @theme)を守っているかを調べる。
  * 色は役割のトークン(success / warning / danger / info / court-a / court-b)、
  * 文字は text-2xs 以上の段、太さは font-normal と font-bold、角の丸みは container / element / control / full だけを使う。
+ * 動き続けるアニメーションには motion-safe: を付け、transition-all は使わない。
  * 部品と見本は Storybook(pnpm storybook)で見られる。
  */
 import { readFileSync } from 'node:fs';
@@ -26,6 +27,14 @@ const RULES = [
 		name: '決まりにない太さ(font-normal と font-bold だけ。フォントも 400 と 700 しか読み込まない)',
 		pattern:
 			/(?<![\w-])font-(?:thin|extralight|light|medium|semibold|extrabold|black|\[\d+\])(?![\w-])/g
+	},
+	{
+		name: '動き続けるアニメーションは motion-safe: を付ける(視差効果を減らす設定の端末では止める)',
+		pattern: /(?<![\w:-])animate-(?:spin|ping|pulse|bounce)(?![\w-])/g
+	},
+	{
+		name: 'transition-all(動かすプロパティだけを指定する: transition-colors など)',
+		pattern: /(?<![\w-])transition-all(?![\w-])/g
 	},
 	{
 		name: '決まりにない角の丸み(rounded-container / element / control / full を使う)',
@@ -61,7 +70,8 @@ describe('design rules', () => {
 			'<p class="text-[10px]">',
 			'<span class="rounded-lg sm:rounded-t-xl">',
 			'<i class="rounded border">',
-			'<b class="font-semibold sm:font-medium">'
+			'<b class="font-semibold sm:font-medium">',
+			'<svg class="animate-spin transition-all">'
 		].join('\n');
 		expect(findViolations(sample).map((v) => v.match)).toEqual([
 			'bg-amber-100',
@@ -71,13 +81,15 @@ describe('design rules', () => {
 			'rounded-t-xl',
 			'rounded',
 			'font-semibold',
-			'font-medium'
+			'font-medium',
+			'animate-spin',
+			'transition-all'
 		]);
 	});
 
 	test('allows the theme tokens and the neutral ramp', () => {
 		const sample =
-			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded-t-container font-normal font-bold font-mono';
+			'bg-success-soft text-warning border-court-a-border bg-zinc-100 text-2xs rounded-element rounded-full rounded-t-container font-normal font-bold font-mono motion-safe:animate-spin motion-safe:animate-ping transition-colors';
 		expect(findViolations(sample)).toEqual([]);
 	});
 

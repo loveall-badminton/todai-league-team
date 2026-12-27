@@ -43,7 +43,9 @@
 				class="mt-4 flex items-center gap-1 text-sm font-normal text-muted-foreground group-hover:text-zinc-700"
 			>
 				詳細を開く
-				<ChevronRight class="size-4 transition-transform group-hover:translate-x-0.5" />
+				<ChevronRight
+					class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none"
+				/>
 			</p>
 		</a>
 	{/each}
