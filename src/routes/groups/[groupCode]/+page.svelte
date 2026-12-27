@@ -165,7 +165,7 @@
 					{const tie = $derived(allTies.find((t) => t.id === String(draggable.id)))}
 					{#if tie}
 						<div
-							class="overflow-hidden rounded-element border border-border bg-white opacity-95 shadow-xl"
+							class="overflow-hidden rounded-element border border-border bg-surface opacity-95 shadow-xl"
 						>
 							<div class="flex items-stretch">
 								<div

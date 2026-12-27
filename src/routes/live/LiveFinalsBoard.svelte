@@ -25,7 +25,7 @@
 		<Skeleton class="h-3 w-28" />
 		<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each [0, 1, 2] as i (i)}
-				<div class="space-y-2 rounded-container border border-border-subtle bg-white p-4">
+				<div class="space-y-2 rounded-container border border-border-subtle bg-surface p-4">
 					<Skeleton class="h-2.5 w-16" />
 					<div class="flex items-baseline justify-between gap-2">
 						<Skeleton class="h-4 w-32" />

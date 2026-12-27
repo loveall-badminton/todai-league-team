@@ -211,7 +211,7 @@
 {#if finalsData.current === null}
 	<div class="space-y-1.5" role="status" aria-label="読み込み中">
 		{#each [0, 1, 2, 3, 4] as i (i)}
-			<div class="space-y-2 rounded-element border border-border-subtle bg-white p-4">
+			<div class="space-y-2 rounded-element border border-border-subtle bg-surface p-4">
 				<Skeleton class="h-2.5 w-24" />
 				<div class="flex items-center justify-between gap-2">
 					<Skeleton class="h-4 w-36" />

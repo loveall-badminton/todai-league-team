@@ -30,7 +30,7 @@
 			<AppInput
 				{...ruleForm.fields.name.as('text', rule.name)}
 				required
-				class="w-auto rounded-element border border-border bg-white px-3 py-1.5 font-bold focus:ring-2 focus:ring-zinc-950"
+				class="w-auto rounded-element border border-border bg-surface px-3 py-1.5 font-bold focus:ring-2 focus:ring-zinc-950"
 			/>
 		</div>
 		<AppButton type="submit">保存</AppButton>

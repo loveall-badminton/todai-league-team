@@ -5,7 +5,7 @@ export const noticeStyles = tv({
 	base: 'flex items-start gap-2.5 rounded-element border px-4 py-3 text-sm leading-relaxed',
 	variants: {
 		tone: {
-			neutral: 'border-border bg-white text-muted-emphasis',
+			neutral: 'border-border bg-surface text-muted-emphasis',
 			info: 'border-info-border bg-info-bg text-info',
 			success: 'border-success-border bg-success-bg text-success',
 			warning: 'border-warning-border bg-warning-bg text-warning',

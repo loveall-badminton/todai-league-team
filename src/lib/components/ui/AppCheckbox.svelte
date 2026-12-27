@@ -32,12 +32,12 @@
 
 	const variantStyles = {
 		default: {
-			uncheckedBox: 'border-zinc-300 bg-white',
+			uncheckedBox: 'border-zinc-300 bg-surface',
 			checkedBox: 'border-zinc-950 bg-zinc-950',
 			label: 'text-zinc-700'
 		},
 		danger: {
-			uncheckedBox: 'border-danger-border bg-white',
+			uncheckedBox: 'border-danger-border bg-surface',
 			checkedBox: 'border-danger-solid bg-danger-solid',
 			label: 'text-danger'
 		}
@@ -60,7 +60,7 @@
 		)}
 	>
 		{#if checked}
-			<Check class="size-3 text-white" />
+			<Check class="size-3 text-zinc-50" />
 		{/if}
 	</div>
 	{#if label}

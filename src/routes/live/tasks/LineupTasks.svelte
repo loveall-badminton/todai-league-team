@@ -64,7 +64,7 @@
 				<!-- Urgent: pending -->
 				{#each pendingLineups as tie (tie.id)}
 					<!-- 色を使うのは締め切りの表示だけ。未提出であることは「提出する」ボタンで伝わる -->
-					<div class="overflow-hidden rounded-element border border-border bg-white">
+					<div class="overflow-hidden rounded-element border border-border bg-surface">
 						<div class="flex items-start justify-between gap-3 px-4 py-3.5">
 							<div class="min-w-0 flex-1">
 								<span class="text-base font-bold text-zinc-900">{tie.tieCode}</span>

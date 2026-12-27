@@ -149,7 +149,7 @@
 		{#each actionItems as item (item.id)}
 			<button
 				type="button"
-				class="inline-flex items-center gap-1 rounded-full border border-warning-border bg-white px-2.5 py-0.5 text-xs font-normal text-warning transition-colors hover:bg-warning-soft"
+				class="inline-flex items-center gap-1 rounded-full border border-warning-border bg-surface px-2.5 py-0.5 text-xs font-normal text-warning transition-colors hover:bg-warning-soft"
 				onclick={() => setFilter(item.id)}
 			>
 				{item.label}
@@ -180,7 +180,7 @@
 				{const tie = $derived(allTies.find((t) => t.id === String(draggable.id)))}
 				{#if tie}
 					<div
-						class="overflow-hidden rounded-element border border-border bg-white opacity-95 shadow-xl"
+						class="overflow-hidden rounded-element border border-border bg-surface opacity-95 shadow-xl"
 					>
 						<div class="flex items-stretch">
 							<div

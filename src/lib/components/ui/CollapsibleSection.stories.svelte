@@ -13,7 +13,7 @@
 <Story name="Default">
 	{#snippet template(args)}
 		<div
-			class="max-w-sm divide-y divide-border-subtle rounded-container border border-border bg-white"
+			class="max-w-sm divide-y divide-border-subtle rounded-container border border-border bg-surface"
 		>
 			<CollapsibleSection title={args.title}>
 				<p class="text-sm text-muted-foreground">ラリーをやり直します。得点は入りません。</p>

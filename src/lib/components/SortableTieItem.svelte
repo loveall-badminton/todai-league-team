@@ -43,7 +43,7 @@
 <div
 	{@attach sortable.attach}
 	class={cn(
-		'overflow-hidden rounded-element border border-zinc-200 bg-white',
+		'overflow-hidden rounded-element border border-zinc-200 bg-surface',
 		sortable.isDragging && 'opacity-40'
 	)}
 >

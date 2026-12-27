@@ -5,9 +5,9 @@ export const linkCardStyles = tv({
 	base: 'flex items-center justify-between gap-3 rounded-element border px-4 py-3 transition-colors',
 	variants: {
 		tone: {
-			neutral: 'border-border bg-white hover:border-zinc-400 hover:bg-zinc-50',
+			neutral: 'border-border bg-surface hover:border-zinc-400 hover:bg-zinc-50',
 			/** 運営やチームの対応を待っているもの */
-			warning: 'border-warning-border bg-white hover:border-warning-solid hover:bg-warning-bg',
+			warning: 'border-warning-border bg-surface hover:border-warning-solid hover:bg-warning-bg',
 			/** 済んだもの・順調なもの */
 			success: 'border-success-border bg-success-bg/60 hover:bg-success-bg'
 		}

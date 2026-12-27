@@ -23,6 +23,8 @@
 	import AccountTypeBadge from '#lib/components/AccountTypeBadge.svelte';
 	import Footer from '#lib/components/Footer.svelte';
 	import Logout from './logout.svelte';
+	import ThemeSwitcher from '#lib/components/ThemeSwitcher.svelte';
+	import { theme } from '#lib/theme/theme.svelte.ts';
 	import { Toaster } from 'svelte-sonner';
 	import { onDestroy, onMount, tick } from 'svelte';
 	import { createPersistentLiveConnectionManager } from '#lib/realtime/persistentLiveConnectionManager.svelte.ts';
@@ -40,6 +42,7 @@
 	// 入力欄の値がもう一度入れ直されるので、保留中の更新を反映し終えて(tick)から、
 	// hydration 前に入力された値を戻し、hydration が終わった目印を付ける(e2e/hydration.ts が待つ)
 	onMount(async () => {
+		theme.load();
 		await tick();
 		restorePreHydrationInput();
 		document.documentElement.dataset.hydrated = '';
@@ -127,14 +130,14 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<Toaster richColors position="bottom-right" />
+<Toaster richColors position="bottom-right" theme={theme.preference} />
 
 {#if authPage}
 	{@render children()}
 {:else}
 	<!-- Mobile header -->
 	<header
-		class="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-white px-4 py-3 lg:hidden"
+		class="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 py-3 lg:hidden"
 	>
 		<span class="text-base font-bold text-default">東大リーグ団体戦</span>
 		<button
@@ -157,7 +160,7 @@
 	<!-- Mobile slide-out drawer -->
 	<div
 		class={cn(
-			'fixed inset-y-0 left-0 z-50 w-64 transform overflow-y-auto bg-white shadow-xl transition-transform duration-200 ease-in-out motion-reduce:transition-none lg:hidden',
+			'fixed inset-y-0 left-0 z-50 w-64 transform overflow-y-auto bg-surface shadow-xl transition-transform duration-200 ease-in-out motion-reduce:transition-none lg:hidden',
 			drawerOpen ? 'translate-x-0' : '-translate-x-full'
 		)}
 	>
@@ -191,7 +194,7 @@
 					onclick={closeDrawer}
 					class={cn(
 						'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-normal transition-colors',
-						isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
+						isActive(item.href) ? 'bg-zinc-950 text-zinc-50' : 'text-zinc-700 hover:bg-zinc-100'
 					)}
 				>
 					<Icon class="h-4 w-4 shrink-0" />
@@ -199,6 +202,7 @@
 				</a>
 			{/each}
 		</nav>
+		<ThemeSwitcher class="mx-3 mb-3" />
 		<Logout />
 	</div>
 
@@ -206,7 +210,7 @@
 	<div class="flex min-h-screen min-w-0 bg-zinc-50 lg:min-h-screen">
 		<!-- Desktop sidebar -->
 		<aside
-			class="fixed inset-y-0 left-0 hidden w-52 flex-col border-r border-border bg-white lg:flex"
+			class="fixed inset-y-0 left-0 hidden w-52 flex-col border-r border-border bg-surface lg:flex"
 		>
 			<div class="border-b border-border px-4 py-5">
 				<span class="block text-sm leading-tight font-bold text-default">メニュー</span>
@@ -229,7 +233,7 @@
 						href={item.href}
 						class={cn(
 							'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-normal transition-colors',
-							isActive(item.href) ? 'bg-zinc-950 text-white' : 'text-zinc-700 hover:bg-zinc-100'
+							isActive(item.href) ? 'bg-zinc-950 text-zinc-50' : 'text-zinc-700 hover:bg-zinc-100'
 						)}
 					>
 						<Icon class="h-4 w-4 shrink-0" />
@@ -237,6 +241,7 @@
 					</a>
 				{/each}
 			</nav>
+			<ThemeSwitcher class="mx-3 mb-3" />
 			<Logout />
 		</aside>
 
