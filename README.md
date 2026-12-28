@@ -2,31 +2,31 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button.svg)](https://deploy.workers.cloudflare.com/?url=https://github.com/loveall-badminton/todai-league-team)
 
-東大リーグ団体戦の運営とスコア管理を行うWebアプリです。大会の準備から試合の進行、結果の確定までをまとめてデジタルで扱えます。参加者、運営者、観戦者は、それぞれの立場に必要な情報を確認できます。
+東大リーグ団体戦の運営とスコア管理を行うWebアプリです。大会の準備から試合の進行、結果の確定までをシステム上でまとめて管理できます。参加者、運営者、観戦者はそれぞれの立場に必要な情報を確認できます。
 
 このシステムは東大リーグ団体戦に合わせて設計しています。ほかの大会で使うこともできますが、個別の大会への対応や機能追加はお約束できません。
 
 ## 主な機能
 
-- ライブスコア配信では各コートのスコアをリアルタイムに反映し、会場の外からも確認できます。
-- オーダー管理ではチームごとの種目エントリーを提出、承認、公開の順に進めます。
-- 対戦カード管理ではグループステージと決勝トーナメントの日程、会場、進行状況を管理します。
-- 順位の自動計算では勝敗と得失点差からリーグ順位を自動で集計します。
+- ライブスコア配信: 各コートのスコアをリアルタイムに反映し、会場の外からも確認できます。
+- オーダー管理: チームごとの種目エントリーを提出、承認、公開の順に進めます。
+- 対戦カード管理: グループステージと決勝トーナメントの日程、会場、進行状況を管理します。
+- 順位の自動計算: 勝敗と得失点差からリーグ順位を集計します。
 
-Git、Node.js、pnpmのインストールやリポジトリのクローンから始める場合は、[ゼロからの環境構築](./docs/admin/getting-started.md)を参照してください。何も入っていないパソコンへの環境構築から、ローカルでの起動、Cloudflareへのデプロイまでを順に説明しています。
+Git、Node.js、pnpmのインストールやリポジトリのクローンから始める場合は、[ゼロからの環境構築](./docs/admin/getting-started.md)をご覧ください。何も入っていないパソコンへのセットアップから、ローカルでの起動、Cloudflareへのデプロイまでを順に説明しています。
 
 ## ブラウザから初回デプロイする（運営者向け）
 
-冒頭のDeploy to Cloudflareバッジを使うと、ターミナルやGitを操作せずに初回デプロイできます。
+冒頭のDeploy to Cloudflareバッジを使うと、ターミナルやGitを操作せずに初回のデプロイができます。
 
-1. バッジをクリックし、Cloudflareアカウントでログインします。あとは画面の指示に従ってください。
+1. バッジをクリックしてCloudflareアカウントでログインし、画面の指示に従ってください。
 2. プロジェクト名などを確認して設定します。
-3. **ビルドとデプロイのコマンドを書き換えます。** 設定画面に最初から入っているコマンドのままでは、リアルタイム用のWorkerやD1のmigrationが用意されません。次のように書き換えてください。
+3. **ビルドとデプロイのコマンドを書き換えます。** 設定画面に最初から入力されているコマンドのままでは、リアルタイム用のWorkerがデプロイされず、D1のmigrationも適用されません。次のように書き換えてください。
    - Build command: `pnpm build`
    - Deploy command: `pnpm run deploy:button`
-4. デプロイを始めると、`deploy:button`がD1データベース（`todai-league`）を作成してmigrationを適用します。続いて、Durable Objectsを配置するリアルタイム用のWorker（`todai-league-realtime`）と、アプリのWorkerをデプロイします。
+4. デプロイを始めると、`deploy:button`がD1データベース（`todai-league`）を作成してmigrationを適用します。続いて、Durable Objectsを配置したリアルタイム用のWorker（`todai-league-realtime`）と、アプリのWorkerをデプロイします。
 
-この手順で作られるのは、Deploy Button専用の独立した環境です。既存の`pnpm run deploy`環境や手元のD1データベースには接続しません。
+この手順で作られるのは、Deploy Button専用の独立した環境です。`pnpm run deploy`で作成した既存の環境や、手元のD1データベースには接続しません。
 
 `deploy:button`は、アプリのWorkerを初めてデプロイするときに`BETTER_AUTH_SECRET`を作成して登録します。作成に失敗した場合は、Cloudflareダッシュボードの「Workers & Pages」で対象のWorkerを開き、Secretsに`BETTER_AUTH_SECRET`を手動で登録してください。値には安全な方法で生成した強い乱数を使います。登録したら、ダッシュボードの「Retry deploy」で再デプロイしてください。
 
@@ -58,7 +58,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
    pnpm run deploy
    ```
 
-   preflightも自動で実行されるため、事前に`pnpm preflight`を実行する必要はありません。`pnpm preflight`は、トラブルが起きたときに単独で環境を診断するためのコマンドです。`pnpm run deploy`を実行すると、次の順に処理が進みます。
+   preflightも自動で実行されるため、事前に`pnpm preflight`を実行する必要はありません。`pnpm preflight`は、トラブルが起きたときに単独で環境を診断するためのコマンドです。`pnpm run deploy`では、次の順に処理が進みます。
    1. `pnpm preflight`で環境をチェックする
    2. Viteでビルドする
    3. D1データベース（`todai-league`）を名前で探し、なければ作成する
@@ -66,7 +66,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
    5. リアルタイム用のWorkerをデプロイする
    6. アプリのWorkerをデプロイする。`BETTER_AUTH_SECRET`が未設定なら、ここで生成して登録する
 
-   `BETTER_AUTH_SECRET`は自動で生成されます。Gitで管理したり、手動でコミットしたりする必要はありません。設定ファイルにD1のIDを書き込む必要もありません。デプロイ済みのWorkerではそれまでと同じD1データベースが引き続き使われます。
+   `BETTER_AUTH_SECRET`は自動で生成されます。Gitで管理したり手動でコミットしたりする必要はありません。設定ファイルにD1のIDを書き込む必要もありません。デプロイ済みのWorkerではそれまでと同じD1データベースが引き続き使われます。
 
 4. デプロイ後に表示されたWorkerのURLを開き、`/auth/bootstrap`で管理者アカウントを作成します。`/auth/bootstrap`を使えるのは初回だけです。2回目以降は`/auth/login`からログインしてください。
 
@@ -78,14 +78,14 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 
 ## コードの更新をデプロイする（運営者向け、ターミナル不要）
 
-初回セットアップが終わっていれば、以降のコード更新はブラウザだけでデプロイできます。ただし、本番のD1データベースが作成済みで、かつ`BETTER_AUTH_SECRET`がCloudflareダッシュボードのsecretとして登録されている必要があります。
+初回セットアップが終わっていれば、以降のコード更新はブラウザだけでデプロイできます。ただし、本番のD1データベースが作成済みで、`BETTER_AUTH_SECRET`がCloudflareダッシュボードのsecretとして登録されている必要があります。
 
 1. GitHubまたはGitLabのWeb画面で、変更をmainブランチにマージまたはプッシュします。
 2. Cloudflare側でWorkers Buildsがビルドとデプロイを自動で実行します。使うコマンドは次の2つです。
    - Build command: `pnpm build`
    - Deploy command: `pnpm run deploy:workers-builds`
 
-ダッシュボードの「Retry deploy」や手動でのデプロイを使った場合も、実行されるコマンドは同じです。
+ダッシュボードの「Retry deploy」や手動でデプロイした場合も、実行されるコマンドは同じです。
 
 ### Workers Buildsの初期設定チェックリスト
 
@@ -105,7 +105,7 @@ Git、Node.js、pnpmのインストールやリポジトリのクローンから
 - [Worker Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)
 
 > [!IMPORTANT]
-> `deploy:workers-builds`は、作成済みのリソースだけを対象に動きます。D1の作成やsecretの生成は行わないので、これらは初回デプロイ時に`pnpm run deploy`かダッシュボードで済ませておいてください。
+> `deploy:workers-builds`は、作成済みのリソースだけを使います。D1の作成やsecretの生成は行わないので、これらは初回デプロイ時に`pnpm run deploy`かダッシュボードで済ませておいてください。
 
 ### ロールバック
 
@@ -155,7 +155,7 @@ WebSocketまで含めて本番と同じように確認するなら`pnpm preview`
 pnpm preview
 ```
 
-起動したら、`/auth/bootstrap`（`pnpm dev`では`http://localhost:5173`、`pnpm preview`では`http://localhost:4173`）を開いて管理者アカウントを作成します。テスト用のデータを入れる場合は、`pnpm preview`を起動したまま別のターミナルで`pnpm db:seed`を実行してください。`pnpm dev`で動かしている場合は、`pnpm db:seed --base-url=http://localhost:5173`を実行します。
+起動したら、`/auth/bootstrap`を開いて管理者アカウントを作成します。URLは`pnpm dev`が`http://localhost:5173`、`pnpm preview`が`http://localhost:4173`です。テスト用のデータを入れる場合は、`pnpm preview`を起動したまま別のターミナルで`pnpm db:seed`を実行してください。`pnpm dev`で動かしている場合は、`pnpm db:seed --base-url=http://localhost:5173`を実行します。
 
 ## よく使うコマンド
 
@@ -179,7 +179,7 @@ pnpm db:migrate:staging         # staging D1にmigrationを適用
 ## 注意事項
 
 - `BETTER_AUTH_URL`の設定は任意です。未設定のときはリクエストのoriginを使うため、`workers.dev`のURLでも動きます。カスタムドメインに固定したい場合だけ、ダッシュボードのSecretsで設定してください。
-- バックアップ用のWorkerは必須ではありません。使う場合は`pnpm backup:deploy`で別にデプロイし、ダッシュボードからアプリのWorkerのSecretsに`BACKUP_WORKER_URL`と`BACKUP_DOWNLOAD_TOKEN`を設定してください。
+- バックアップ用のWorkerは必須ではありません。使う場合は`pnpm backup:deploy`で別にデプロイし、ダッシュボードでアプリのWorkerを開き、Secretsに`BACKUP_WORKER_URL`、`BACKUP_SECRET`、`BACKUP_DOWNLOAD_TOKEN`を設定してください。
 - 大会当日に安定して運用するため、Cloudflare Workersの有料プランをおすすめします。利用料金は、各主管団体が契約内容を確認したうえで、それぞれの責任で負担してください。
 
 ## 開発とクレジット
