@@ -1,7 +1,5 @@
 <script lang="ts">
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
-	import { page } from '$app/state';
-	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
 	import { DragDropProvider, DragOverlay } from '@dnd-kit/svelte';
@@ -13,7 +11,7 @@
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
 	import SortableTieItem from '#lib/components/SortableTieItem.svelte';
 	import { shouldRefreshOnScheduleOrTerminalScore } from '#lib/realtime/updates.ts';
-	import { parseSearchParams, updateUrlSearchParams } from '#lib/utils/searchParams.ts';
+	import { SearchParamsState } from '#lib/utils/searchParamsState.svelte.ts';
 	import { getTiesData, getTiesPageData, reorder } from './ties.remote';
 	import { tieMatchesFilter, VALID_TIE_FILTERS, type TieFilter } from './tieFilter';
 	import * as v from 'valibot';
@@ -39,22 +37,14 @@
 	let allTies: TieSummary[] = $derived(tiesData.ties);
 	let hasActive = $derived(tiesData.ties.some((t) => t.status === 'playing'));
 
-	let filter = $derived.by<TieFilter>(() => {
-		return parseSearchParams(page.url.searchParams, tiesSearchParamsSchema, { filter: 'all' })
-			.filter;
+	// 既定値の all は URL に載せない
+	const searchParams = new SearchParamsState(tiesSearchParamsSchema, {
+		href: (search) => resolve('ties') + search
 	});
+	let filter = $derived<TieFilter>(searchParams.current.filter);
 
 	function setFilter(value: string) {
-		const url = updateUrlSearchParams(
-			page.url,
-			tiesSearchParamsSchema,
-			{ filter: value },
-			{ omit: (key, searchValue) => key === 'filter' && searchValue === 'all' }
-		);
-		if (!url) return;
-
-		// eslint-disable-next-line svelte/no-navigation-without-resolve
-		goto(resolve('ties') + url.search, { replace: true, reset: false });
+		searchParams.set({ filter: value });
 	}
 
 	const filters: { id: TieFilter; label: string }[] = [

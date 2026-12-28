@@ -1,4 +1,5 @@
 import { browser } from '$app/env';
+import { onDocumentVisibilityChange } from '#lib/utils/documentVisibility.svelte.ts';
 import PartySocket from 'partysocket';
 import {
 	createLivePingMessage,
@@ -175,15 +176,10 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 		}
 	}
 
-	function onVisibilityChange() {
-		if (document.visibilityState !== 'visible') return;
-		reconnect();
-	}
-
-	if (browser) {
-		document.addEventListener('visibilitychange', onVisibilityChange);
-		connect();
-	}
+	const stopWatchingVisibility = onDocumentVisibilityChange((visible) => {
+		if (visible) reconnect();
+	});
+	if (browser) connect();
 
 	return {
 		get status() {
@@ -192,7 +188,7 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 		reconnect,
 		close() {
 			closedByUser = true;
-			if (browser) document.removeEventListener('visibilitychange', onVisibilityChange);
+			stopWatchingVisibility();
 			if (connectTimer) {
 				clearTimeout(connectTimer);
 				connectTimer = null;

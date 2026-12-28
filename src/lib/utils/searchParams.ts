@@ -26,36 +26,3 @@ export function parseSearchParams<const TSchema extends v.GenericSchema>(
 	const result = v.safeParse(schema, searchParamsToObject(searchParams));
 	return result.success ? result.output : fallback;
 }
-
-export function updateUrlSearchParams<const TSchema extends v.GenericSchema>(
-	url: Pick<URL, 'href'>,
-	schema: TSchema,
-	values: unknown,
-	options: {
-		omit?: (key: string, value: unknown) => boolean;
-	} = {}
-): URL | null {
-	const result = v.safeParse(schema, values);
-	if (!result.success || !isSearchParamObject(result.output)) return null;
-
-	const next = new URL(url.href);
-	for (const [key, value] of Object.entries(result.output)) {
-		next.searchParams.delete(key);
-		if (value == null || options.omit?.(key, value)) continue;
-
-		if (Array.isArray(value)) {
-			for (const item of value) {
-				next.searchParams.append(key, String(item));
-			}
-			continue;
-		}
-
-		next.searchParams.set(key, String(value));
-	}
-
-	return next;
-}
-
-function isSearchParamObject(value: unknown): value is Record<string, unknown> {
-	return Boolean(value && typeof value === 'object' && !Array.isArray(value));
-}

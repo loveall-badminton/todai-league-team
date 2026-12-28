@@ -1,4 +1,5 @@
 <script lang="ts" generics="TTopic extends LiveTopic">
+	import { onDocumentVisibilityChange } from '#lib/utils/documentVisibility.svelte.ts';
 	import { dev } from '$app/env';
 	import { onMount } from 'svelte';
 	import { LoaderCircle, RefreshCw } from '@lucide/svelte';
@@ -147,8 +148,8 @@
 	const CATCH_UP_AFTER_HIDDEN_MS = 30_000;
 	let hiddenAt: number | null = null;
 
-	function onVisibilityChange() {
-		if (document.visibilityState === 'hidden') {
+	function onVisibilityChange(visible: boolean) {
+		if (!visible) {
 			hiddenAt = Date.now();
 			return;
 		}
@@ -160,9 +161,9 @@
 
 	onMount(() => {
 		startChannel();
-		document.addEventListener('visibilitychange', onVisibilityChange);
+		const stopWatchingVisibility = onDocumentVisibilityChange(onVisibilityChange);
 		return () => {
-			document.removeEventListener('visibilitychange', onVisibilityChange);
+			stopWatchingVisibility();
 			liveChannel?.close();
 			liveChannel = null;
 		};
