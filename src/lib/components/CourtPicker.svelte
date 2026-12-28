@@ -52,6 +52,7 @@
 		value={venue}
 		items={venueItems}
 		placeholder="体育館を選択"
+		aria-label="体育館"
 		onValueChange={handleVenueChange}
 	/>
 

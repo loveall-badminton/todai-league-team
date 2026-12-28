@@ -15,15 +15,7 @@ async function renderCourtPicker(props: CourtPickerProps = {}) {
 		...props
 	});
 
-	const getVenueTrigger = () => {
-		const trigger = result.container.querySelector<HTMLButtonElement>('[data-select-trigger]');
-
-		if (!trigger) {
-			throw new Error('[data-select-trigger] が見つかりません');
-		}
-
-		return page.elementLocator(trigger);
-	};
+	const getVenueTrigger = () => page.getByRole('combobox', { name: '体育館' });
 
 	const getHiddenInput = () => {
 		const input = result.container.querySelector<HTMLInputElement>('input[name="courtBlockCode"]');
@@ -103,8 +95,8 @@ describe('CourtPicker.svelte — pre-filled courts', () => {
 		const cb1 = page.getByRole('checkbox', { name: '1面' });
 		const cb3 = page.getByRole('checkbox', { name: '3面' });
 
-		await expect.element(cb1).toHaveAttribute('aria-checked', 'true');
-		await expect.element(cb3).toHaveAttribute('aria-checked', 'true');
+		await expect.element(cb1).toBeChecked();
+		await expect.element(cb3).toBeChecked();
 	});
 
 	it('leaves other courts unchecked', async () => {
@@ -115,7 +107,7 @@ describe('CourtPicker.svelte — pre-filled courts', () => {
 
 		const cb2 = page.getByRole('checkbox', { name: '2面' });
 
-		await expect.element(cb2).toHaveAttribute('aria-checked', 'false');
+		await expect.element(cb2).not.toBeChecked();
 	});
 
 	it('hidden input reflects pre-filled selection as JSON', async () => {
@@ -136,7 +128,7 @@ describe('CourtPicker.svelte — pre-filled courts', () => {
 		const checkboxes = await page.getByRole('checkbox').all();
 
 		for (const checkbox of checkboxes) {
-			await expect.element(checkbox).toHaveAttribute('aria-checked', 'false');
+			await expect.element(checkbox).not.toBeChecked();
 		}
 	});
 
@@ -146,18 +138,10 @@ describe('CourtPicker.svelte — pre-filled courts', () => {
 			initialCourts: 'first_1_3'
 		});
 
-		await expect
-			.element(page.getByRole('checkbox', { name: '1面' }))
-			.toHaveAttribute('aria-checked', 'true');
-		await expect
-			.element(page.getByRole('checkbox', { name: '2面' }))
-			.toHaveAttribute('aria-checked', 'true');
-		await expect
-			.element(page.getByRole('checkbox', { name: '3面' }))
-			.toHaveAttribute('aria-checked', 'true');
-		await expect
-			.element(page.getByRole('checkbox', { name: '4面' }))
-			.toHaveAttribute('aria-checked', 'false');
+		await expect.element(page.getByRole('checkbox', { name: '1面' })).toBeChecked();
+		await expect.element(page.getByRole('checkbox', { name: '2面' })).toBeChecked();
+		await expect.element(page.getByRole('checkbox', { name: '3面' })).toBeChecked();
+		await expect.element(page.getByRole('checkbox', { name: '4面' })).not.toBeChecked();
 	});
 
 	it('invalid initialCourts leaves all courts unchecked and hidden input empty', async () => {
@@ -166,9 +150,7 @@ describe('CourtPicker.svelte — pre-filled courts', () => {
 			initialCourts: 'not-json-or-block'
 		});
 
-		await expect
-			.element(page.getByRole('checkbox', { name: '1面' }))
-			.toHaveAttribute('aria-checked', 'false');
+		await expect.element(page.getByRole('checkbox', { name: '1面' })).not.toBeChecked();
 		await expect.element(getHiddenInput()).toHaveValue('');
 	});
 
@@ -178,9 +160,7 @@ describe('CourtPicker.svelte — pre-filled courts', () => {
 			initialCourts: '[0,-1,"2","bad"]'
 		});
 
-		await expect
-			.element(page.getByRole('checkbox', { name: '2面' }))
-			.toHaveAttribute('aria-checked', 'true');
+		await expect.element(page.getByRole('checkbox', { name: '2面' })).toBeChecked();
 		await expect.element(getHiddenInput()).toHaveValue('[2]');
 	});
 });
@@ -196,11 +176,11 @@ describe('CourtPicker.svelte — checkbox interaction', () => {
 
 		const cb1 = page.getByRole('checkbox', { name: '1面' });
 
-		await expect.element(cb1).toHaveAttribute('aria-checked', 'false');
+		await expect.element(cb1).not.toBeChecked();
 
 		await cb1.click();
 
-		await expect.element(cb1).toHaveAttribute('aria-checked', 'true');
+		await expect.element(cb1).toBeChecked();
 	});
 
 	it('clicking a checked court checkbox unchecks it', async () => {
@@ -211,11 +191,11 @@ describe('CourtPicker.svelte — checkbox interaction', () => {
 
 		const cb2 = page.getByRole('checkbox', { name: '2面' });
 
-		await expect.element(cb2).toHaveAttribute('aria-checked', 'true');
+		await expect.element(cb2).toBeChecked();
 
 		await cb2.click();
 
-		await expect.element(cb2).toHaveAttribute('aria-checked', 'false');
+		await expect.element(cb2).not.toBeChecked();
 	});
 
 	it('hidden input updates to reflect new selection after click', async () => {
@@ -260,8 +240,7 @@ describe('CourtPicker.svelte — checkbox interaction', () => {
 
 		await expect.element(getHiddenInput()).toHaveValue('[1,3]');
 
-		await getVenueTrigger().click();
-		await page.getByRole('option', { name: '第二体育館' }).click();
+		await getVenueTrigger().selectOptions('第二体育館');
 
 		await expect.element(getHiddenInput()).toHaveValue('');
 		const checkboxes = await page.getByRole('checkbox').all();

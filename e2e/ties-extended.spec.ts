@@ -26,7 +26,7 @@ test.describe.serial('tie extended operations', () => {
 	test('edits the venue', async ({ page }) => {
 		await page.goto(tieUrl);
 		await page.getByRole('button', { name: '編集' }).click();
-		await choose(page.getByRole('combobox', { name: /^体育館・コート/ }), '第一体育館');
+		await choose(page.getByRole('combobox', { name: '体育館' }), '第一体育館');
 		await page.getByRole('button', { name: '保存' }).click();
 		await expect(page.getByRole('button', { name: '編集' })).toBeVisible();
 		await expect(page.locator('dd', { hasText: '第一体育館' })).toBeVisible();
@@ -39,9 +39,9 @@ test.describe.serial('tie extended operations', () => {
 		await page.goto(tieUrl);
 		await page.getByRole('button', { name: '対戦を削除' }).click();
 		const force = page.getByRole('checkbox', { name: '強制削除する' });
-		await expect(force).toHaveAttribute('aria-checked', 'false');
+		await expect(force).not.toBeChecked();
 		await force.click();
-		await expect(force).toHaveAttribute('aria-checked', 'true');
+		await expect(force).toBeChecked();
 		await page.getByRole('button', { name: '削除する' }).click();
 
 		await expect(page).toHaveURL(/\/ties$/);

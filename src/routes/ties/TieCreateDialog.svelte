@@ -102,13 +102,13 @@
 			</label>
 		</div>
 
-		<label class="space-y-1">
-			<span class="text-xs font-normal text-muted-emphasis">体育館・コート</span>
+		<fieldset class="m-0 min-w-0 space-y-1 border-0 p-0">
+			<legend class="mb-1 p-0 text-xs font-normal text-muted-emphasis">体育館・コート</legend>
 			<CourtPicker
 				venueName={create.fields.venue.as('text').name}
 				courtBlockCodeName={create.fields.courtBlockCode.as('text').name}
 			/>
-		</label>
+		</fieldset>
 
 		<div class="flex justify-end gap-2 pt-1">
 			<AppButton type="button" variant="secondary" onclick={() => (open = false)}>

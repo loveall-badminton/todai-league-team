@@ -11,7 +11,7 @@
 		{ value: 'med', label: '医学部' }
 	];
 
-	// bits-ui の Select。remote form では name に field.as('select').name を渡す
+	// ブラウザの <select>。remote form では name に field.as('select').name を渡す
 	const { Story } = defineMeta({
 		title: 'UI/AppSelect',
 		component: AppSelect,

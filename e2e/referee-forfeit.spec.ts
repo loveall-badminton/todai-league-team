@@ -7,9 +7,14 @@ const TEAM_A = makeTeam(`Forf-A-${TS}`, `Forf-A-${TS}`);
 const TEAM_B = makeTeam(`Forf-B-${TS}`, `Forf-B-${TS}`);
 const TIE_CODE = `F-${TS}`;
 
+/** 審判画面の折りたたみ欄(<details>)の見出し。<summary> には button の役割がない */
+function collapsibleTitle(page: Page, title: string) {
+	return page.locator('summary').filter({ hasText: new RegExp(`^\\s*${title}\\s*$`) });
+}
+
 /** 「棄権」「リタイア」の欄を開き、選手名を含む側のボタンを押して確定する */
 async function endMatchFor(page: Page, kind: '棄権' | 'リタイア', playerName: string) {
-	await page.getByRole('button', { name: kind, exact: true }).click();
+	await collapsibleTitle(page, kind).click();
 	await page.getByRole('button', { name: new RegExp(`${playerName}.* ${kind}$`) }).click();
 	await page
 		.getByRole('dialog')
@@ -45,8 +50,8 @@ test.describe.serial('referee forfeit', () => {
 		await expect(page.getByRole('heading', { name: '試合開始' })).toBeVisible();
 		// 開始前は得点ボタンも、試合中にしか使えないレット・リタイアも出さない
 		await expect(scoreButtons(page)).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'レット', exact: true })).toHaveCount(0);
-		await expect(page.getByRole('button', { name: 'リタイア', exact: true })).toHaveCount(0);
+		await expect(collapsibleTitle(page, 'レット')).toHaveCount(0);
+		await expect(collapsibleTitle(page, 'リタイア')).toHaveCount(0);
 
 		// 4 番目の種目(男子ダブルス2)には players[6] と players[7] が出る
 		await endMatchFor(page, '棄権', TEAM_A.players[6].name);

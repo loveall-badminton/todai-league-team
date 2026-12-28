@@ -84,15 +84,15 @@
 		{/if}
 	</div>
 
-	<label class="grid gap-1">
-		<span class="text-xs font-normal text-zinc-500">体育館・コート</span>
+	<fieldset class="m-0 grid min-w-0 gap-1 border-0 p-0">
+		<legend class="mb-1 p-0 text-xs font-normal text-zinc-500">体育館・コート</legend>
 		<CourtPicker
 			venueName={updateTieInstance.fields.venue.as('text').name}
 			courtBlockCodeName={updateTieInstance.fields.courtBlockCode.as('text').name}
 			initialVenue={tie.venue}
 			initialCourts={tie.courtBlockCode}
 		/>
-	</label>
+	</fieldset>
 
 	<div class="grid gap-3 sm:grid-cols-2">
 		<label class="grid gap-1">

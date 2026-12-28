@@ -1,22 +1,20 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 /**
- * AppSelect(bits-ui の Select)で項目を選ぶ。trigger は選択欄のボタン。
- * ラベルの中にある選択欄は page.getByRole('button', { name: 'ラベル' }) で取れる。
+ * AppSelect(ブラウザの <select>)で項目を選ぶ。
+ * ラベルの中にある選択欄は page.getByRole('combobox', { name: 'ラベル' }) で取れる。
  */
-export async function choose(trigger: Locator, option: string) {
-	await trigger.click();
-	await trigger.page().getByRole('option', { name: option, exact: true }).click();
-	await expect(trigger).toContainText(option);
+export async function choose(select: Locator, option: string) {
+	await select.selectOption({ label: option });
+	await expect(select.locator('option:checked')).toHaveText(option);
 }
 
-/** AppSelect で先頭の項目を選び、選んだ項目の名前を返す */
-export async function chooseFirst(trigger: Locator): Promise<string> {
-	await trigger.click();
-	const option = trigger.page().getByRole('option').first();
+/** AppSelect で先頭の項目(未選択の表示を除く)を選び、選んだ項目の名前を返す */
+export async function chooseFirst(select: Locator): Promise<string> {
+	const option = select.locator('option:not([disabled]):not([value=""])').first();
 	const label = (await option.textContent())?.trim() ?? '';
-	await option.click();
-	await expect(trigger).toContainText(label);
+	await select.selectOption({ label });
+	await expect(select.locator('option:checked')).toHaveText(label);
 	return label;
 }
 
