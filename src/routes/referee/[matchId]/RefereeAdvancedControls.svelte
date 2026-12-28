@@ -1,32 +1,30 @@
 <script lang="ts">
 	import type { LetCalledInput } from '#lib/domain/types.ts';
-	import type { LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
 	import AppInput from '#lib/components/ui/AppInput.svelte';
 	import AppSelect from '#lib/components/ui/AppSelect.svelte';
 	import Card from '#lib/components/ui/Card.svelte';
 	import CollapsibleSection from '#lib/components/ui/CollapsibleSection.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
-	import { cutoffCommand, letCalledCommand, forfeitCommand, retireCommand } from './referee.remote';
-	import type { ActionMeta } from './scoreSender.svelte';
-
-	type ScoreActionResult =
-		| { error: string; conflict?: boolean; retryable?: boolean }
-		| { scorePayload: LiveTopicPayloadMap['score'] };
+	import type { PendingAction } from './pendingScores';
 
 	let {
 		sideAName,
 		sideBName,
-		sendScoreAction,
+		record,
+		cutoff,
+		waiting = false,
 		beforeStart = false
 	}: {
 		sideAName: string;
 		sideBName: string;
 		/** 試合開始前。レットとリタイアは試合中にしか記録できないので出さない(棄権と打ち切りは出す) */
 		beforeStart?: boolean;
-		sendScoreAction: (
-			label: string,
-			request: (meta: ActionMeta) => Promise<ScoreActionResult>
-		) => Promise<void>;
+		/** 得点と同じく端末に貯めて送る操作(レット・棄権・リタイア) */
+		record: (action: PendingAction, label: string) => void;
+		/** 打ち切り。得点の記録ではないので、すぐ送る */
+		cutoff: () => Promise<void>;
+		/** 送信待ちの記録がある。打ち切りはサーバーの状態が追いついてから */
+		waiting?: boolean;
 	} = $props();
 
 	let letReason: LetCalledInput['reason'] = $state('receiver_not_ready');
@@ -55,8 +53,9 @@
 					<AppInput bind:value={letNote} placeholder="メモ" aria-label="レットのメモ" />
 					<ConfirmDialog
 						onConfirm={() =>
-							sendScoreAction('レット', (meta) =>
-								letCalledCommand({ reason: letReason, note: letNote || undefined, ...meta })
+							record(
+								{ type: 'let_called', reason: letReason, note: letNote || undefined },
+								'レット'
 							)}
 						triggerLabel="記録する"
 						triggerVariant="primary"
@@ -73,8 +72,7 @@
 		<CollapsibleSection title="棄権">
 			<div class="grid grid-cols-2 gap-2">
 				<ConfirmDialog
-					onConfirm={() =>
-						sendScoreAction(`${sideAName} 棄権`, (meta) => forfeitCommand({ side: 'A', ...meta }))}
+					onConfirm={() => record({ type: 'side_forfeited', side: 'A' }, `${sideAName} 棄権`)}
 					triggerLabel="{sideAName} 棄権"
 					triggerVariant="danger"
 					title="{sideAName}を棄権にしますか？"
@@ -83,8 +81,7 @@
 					confirmVariant="danger"
 				/>
 				<ConfirmDialog
-					onConfirm={() =>
-						sendScoreAction(`${sideBName} 棄権`, (meta) => forfeitCommand({ side: 'B', ...meta }))}
+					onConfirm={() => record({ type: 'side_forfeited', side: 'B' }, `${sideBName} 棄権`)}
 					triggerLabel="{sideBName} 棄権"
 					triggerVariant="danger"
 					title="{sideBName}を棄権にしますか？"
@@ -99,10 +96,7 @@
 			<CollapsibleSection title="リタイア">
 				<div class="grid grid-cols-2 gap-2">
 					<ConfirmDialog
-						onConfirm={() =>
-							sendScoreAction(`${sideAName} リタイア`, (meta) =>
-								retireCommand({ side: 'A', ...meta })
-							)}
+						onConfirm={() => record({ type: 'side_retired', side: 'A' }, `${sideAName} リタイア`)}
 						triggerLabel="{sideAName} リタイア"
 						triggerVariant="danger"
 						title="{sideAName}をリタイアにしますか？"
@@ -111,10 +105,7 @@
 						confirmVariant="danger"
 					/>
 					<ConfirmDialog
-						onConfirm={() =>
-							sendScoreAction(`${sideBName} リタイア`, (meta) =>
-								retireCommand({ side: 'B', ...meta })
-							)}
+						onConfirm={() => record({ type: 'side_retired', side: 'B' }, `${sideBName} リタイア`)}
 						triggerLabel="{sideBName} リタイア"
 						triggerVariant="danger"
 						title="{sideBName}をリタイアにしますか？"
@@ -128,7 +119,8 @@
 
 		<CollapsibleSection title="打ち切り">
 			<ConfirmDialog
-				onConfirm={() => sendScoreAction('打ち切り', () => cutoffCommand())}
+				onConfirm={cutoff}
+				disabled={waiting}
 				triggerLabel="打ち切りにする"
 				triggerVariant="danger"
 				triggerFullWidth
