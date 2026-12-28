@@ -28,7 +28,9 @@ export default defineConfig({
 	// ファイルごとに並べて流す(同じファイルの中は順に)。テストはそれぞれ別のチームと対戦を作る
 	fullyParallel: false,
 	forbidOnly: !!process.env.CI,
-	retries: process.env.CI ? 2 : 0,
+	// 手元でも 1 回だけ流し直す。マシンが重いと、正しいテストがときどき時間切れで落ちるため。
+	// 流し直して通ったテストは flaky として一覧に出るので、本当に不安定なものは見分けられる
+	retries: process.env.CI ? 2 : 1,
 	workers: process.env.CI ? 2 : 4,
 	// Mac のスリープなどで止まったとき、いつまでも待たずに打ち切る(ふだんは 2 分ほどで終わる)
 	globalTimeout: 15 * 60_000,

@@ -61,7 +61,12 @@ const env = {
 	WRANGLER_REGISTRY_PATH: registryDir,
 	CLOUDFLARE_DEV_REGISTRY_PATH: registryDir,
 	// vite.config.ts が adapter の persistState に渡す
-	CLOUDFLARE_PERSIST_TO: stateDir
+	CLOUDFLARE_PERSIST_TO: stateDir,
+	// 手元のトレースの保存(Local Explorer の Observability タブ)を止める。アプリとリアルタイム用
+	// Worker の 2 つのプロセスが同じ保存先の SQLite に書いて SQLITE_BUSY になり、ログに
+	// "error exporting spans to the OTLP collector" が出続けるため。使うときは
+	// X_LOCAL_OBSERVABILITY=true を付けて起動する
+	X_LOCAL_OBSERVABILITY: process.env.X_LOCAL_OBSERVABILITY ?? 'false'
 };
 
 if (command === 'dev') {
