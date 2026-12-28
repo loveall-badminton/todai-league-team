@@ -54,7 +54,14 @@ export function cloudflareEnvironment(mode: string | undefined): CloudflareEnvir
 export const COMPATIBILITY_DATE = '2026-06-03';
 export const COMPATIBILITY_FLAGS = ['nodejs_als', 'nodejs_compat'];
 
-export const OBSERVABILITY = {
-	logs: { enabled: true, invocationLogs: true },
-	traces: { enabled: true }
-};
+/**
+ * Workers Logs とトレース。トレースは出した Worker(本番と staging)でだけ取る。手元の workerd は
+ * トレースを送る先が無く、送れなかったという行を大量にログに出すため
+ */
+export function observability(mode: string | undefined) {
+	const deployed = mode === undefined || mode === 'production' || mode === 'staging';
+	return {
+		logs: { enabled: true, invocationLogs: true },
+		traces: { enabled: deployed }
+	};
+}

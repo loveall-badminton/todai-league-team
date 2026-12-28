@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { cloudflareEnvironment } from '../cloudflare.environments.ts';
+import { cloudflareEnvironment, observability } from '../cloudflare.environments.ts';
 import {
 	AUTH_SECRET,
 	CI_WORKER_OVERRIDES,
@@ -87,6 +87,17 @@ describe('TARGETS', () => {
 			realtimeWorker: environment.realtimeWorker,
 			databaseName: environment.d1.name
 		});
+	});
+});
+
+describe('observability', () => {
+	test('takes traces only on the deployed Workers', () => {
+		expect(observability(undefined).traces.enabled).toBe(true);
+		expect(observability('production').traces.enabled).toBe(true);
+		expect(observability('staging').traces.enabled).toBe(true);
+		expect(observability('development').traces.enabled).toBe(false);
+		expect(observability('test').traces.enabled).toBe(false);
+		expect(observability('development').logs.enabled).toBe(true);
 	});
 });
 
