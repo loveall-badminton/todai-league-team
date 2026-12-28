@@ -23,10 +23,7 @@ function emit(
 	if (dev) {
 		console.log(`[broadcast] ${label}`, { channels, topics, data, at: nowIso() });
 	}
-	const message = createLiveUpdatedMessage(topics, data);
-	for (const channel of channels) {
-		dispatch(channel, message);
-	}
+	dispatch(channels, createLiveUpdatedMessage(topics, data));
 }
 
 export function notifyLiveBoard(): void;
@@ -93,25 +90,34 @@ async function dispatchWithRetry(
 	});
 }
 
-function dispatch(channel: string, message: LiveMessage): void {
+/**
+ * 全体のチャンネル(LIVE_BOARD_CHANNEL)に先に送り、届いてからほかのチャンネルに送る。
+ * 全体のチャンネルの DO はキャッシュを持ち、受け取ったときに失効させる。対戦や試合の
+ * チャンネルの購読者が先に通知を受けて読み直すと、失効前の古い値を受け取ってしまう。
+ */
+function dispatch(channels: string[], message: LiveMessage): void {
 	try {
 		const namespace = env.LIVE_BOARD;
 		if (!namespace) {
 			if (dev) {
 				console.warn('[broadcast] LiveBoard binding not available', {
-					channel,
+					channels,
 					at: nowIso()
 				});
 			}
 			return;
 		}
 
-		const stub = namespace.getByName(channel);
-		const task = dispatchWithRetry(stub, channel, message);
-		waitUntil(task);
+		const send = (channel: string) =>
+			dispatchWithRetry(namespace.getByName(channel), channel, message);
+		const others = channels.filter((channel) => channel !== LIVE_BOARD_CHANNEL);
+		const first = channels.includes(LIVE_BOARD_CHANNEL)
+			? send(LIVE_BOARD_CHANNEL)
+			: Promise.resolve();
+		waitUntil(first.then(() => Promise.all(others.map(send))).then(() => undefined));
 	} catch (err) {
 		console.error('[broadcast] dispatch exception', {
-			channel,
+			channels,
 			error: errorMessage(err, String(err)),
 			at: nowIso()
 		});

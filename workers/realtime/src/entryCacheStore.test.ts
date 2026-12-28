@@ -12,6 +12,7 @@ import {
 	invalidationsForMessage,
 	isEntryStale,
 	type EntryCacheStorage,
+	type EntryCacheStoreOptions,
 	type EntryPutInput,
 	type StoredEntry,
 	type TopicInvalidation
@@ -30,7 +31,10 @@ class MemoryStorage implements EntryCacheStorage {
 	}
 }
 
-function setup(start = 1_000_000) {
+// 待つ動きは専用の describe で確かめる。ほかのテストは読み込みごとに計算させる
+const NO_WAIT: EntryCacheStoreOptions = { coalesceWaitMs: 0 };
+
+function setup(start = 1_000_000, options: EntryCacheStoreOptions = NO_WAIT) {
 	const storage = new MemoryStorage();
 	let now = start;
 	const clock = {
@@ -40,7 +44,7 @@ function setup(start = 1_000_000) {
 		}
 	};
 	const onError = vi.fn();
-	const store = new EntryCacheStore(storage, clock.now, onError);
+	const store = new EntryCacheStore(storage, clock.now, onError, options);
 	return { storage, clock, store, onError };
 }
 
@@ -183,6 +187,61 @@ describe('EntryCacheStore: 計算中に失効が走った結果は保存しな�
 	});
 });
 
+describe('EntryCacheStore: 失効直後に同時に来た読み込みは、最初の 1 件だけが計算する', () => {
+	const coalescing = () => setup(1_000_000, { coalesceWaitMs: 2_000 });
+
+	it('makes later readers wait for the first reader to store its result', async () => {
+		const { store } = coalescing();
+		const first = await store.get('schedule-page');
+		expect(first.hit).toBe(false);
+
+		const second = store.get('schedule-page');
+		const third = store.get('schedule-page');
+		await store.put(schedulePage(first.version));
+
+		await expect(second).resolves.toMatchObject({ hit: true, data: ['tie-1'] });
+		await expect(third).resolves.toMatchObject({ hit: true, data: ['tie-1'] });
+	});
+
+	it('lets a waiting reader compute when the stored result was already stale', async () => {
+		const { store } = coalescing();
+		const first = await store.get('schedule-page');
+		const second = store.get('schedule-page');
+		await store.invalidate(SCHEDULE_ALL);
+		await expect(store.put(schedulePage(first.version))).resolves.toBe('stale');
+
+		const retried = await second;
+		expect(retried.hit).toBe(false);
+		await expect(store.put(schedulePage(retried.version))).resolves.toBe('stored');
+	});
+
+	it('stops waiting when the first reader never stores a result', async () => {
+		vi.useFakeTimers();
+		try {
+			const { store } = coalescing();
+			await store.get('schedule-page');
+			const second = store.get('schedule-page');
+			await vi.advanceTimersByTimeAsync(2_000);
+			await expect(second).resolves.toMatchObject({ hit: false });
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('does not wait on a computation that started too long ago', async () => {
+		const { store, clock } = coalescing();
+		await store.get('schedule-page');
+		clock.advance(2_000);
+		await expect(store.get('schedule-page')).resolves.toMatchObject({ hit: false });
+	});
+
+	it('does not make readers of other keys wait', async () => {
+		const { store } = coalescing();
+		await store.get('schedule-page');
+		await expect(store.get('standings-page')).resolves.toMatchObject({ hit: false });
+	});
+});
+
 describe('EntryCacheStore: hibernation(メモリ消失)からの復帰', () => {
 	it('restores entries and the invalidation log from storage', async () => {
 		const { storage, clock, store } = setup();
@@ -190,7 +249,7 @@ describe('EntryCacheStore: hibernation(メモリ消失)からの復帰', () => {
 		await putFresh(store, (v) => tieDetail('tie-2', ['m2'], v));
 		await store.invalidate(SCORE_M1);
 
-		const revived = new EntryCacheStore(storage, clock.now);
+		const revived = new EntryCacheStore(storage, clock.now, undefined, NO_WAIT);
 		expect((await revived.get('tie-1')).hit).toBe(false);
 		expect((await revived.get('tie-2')).hit).toBe(true);
 
@@ -203,7 +262,7 @@ describe('EntryCacheStore: hibernation(メモリ消失)からの復帰', () => {
 		const { storage, clock, store } = setup();
 		const { version } = await store.get('tie-1');
 		await store.put(tieDetail('tie-1', ['m1'], version));
-		const revived = new EntryCacheStore(storage, clock.now);
+		const revived = new EntryCacheStore(storage, clock.now, undefined, NO_WAIT);
 		await revived.invalidate(SCORE_M1);
 		expect((await revived.get('tie-1')).hit).toBe(false);
 	});
@@ -222,15 +281,15 @@ describe('EntryCacheStore: hibernation(メモリ消失)からの復帰', () => {
 	it('ignores a malformed invalidation log in storage', async () => {
 		const { storage, clock } = setup();
 		storage.map.set(LOG_KEY, { epoch: 7 });
-		const store = new EntryCacheStore(storage, clock.now);
+		const store = new EntryCacheStore(storage, clock.now, undefined, NO_WAIT);
 		await expect(store.get('k')).resolves.toEqual({ hit: false, version: 0 });
 	});
 
 	it('does not lose an invalidation that runs while the log is still loading', async () => {
 		const { storage, clock } = setup();
-		const store = new EntryCacheStore(storage, clock.now);
+		const store = new EntryCacheStore(storage, clock.now, undefined, NO_WAIT);
 		await store.put(tieDetail('tie-1', ['m1'], 0));
-		const revived = new EntryCacheStore(storage, clock.now);
+		const revived = new EntryCacheStore(storage, clock.now, undefined, NO_WAIT);
 		await Promise.all([revived.get('tie-1'), revived.invalidate(SCORE_M1)]);
 		expect((await revived.get('tie-1')).hit).toBe(false);
 	});

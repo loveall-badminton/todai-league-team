@@ -154,17 +154,38 @@ export type EntryPutInput = {
 	version: number;
 };
 
+/**
+ * 同じキーの計算を待つ上限。失効の直後は、通知を受けた画面がいっせいに読みに来る。
+ * 最初の 1 件に計算を任せ、続く読み込みはその保存(PUT)をこの時間まで待つ。
+ * 計算した側が失敗して保存が来なければ、待った側は自分で計算する。
+ */
+export const DEFAULT_COALESCE_WAIT_MS = 2_000;
+
+type PendingCompute = { startedAt: number; done: Promise<void>; resolve: () => void };
+
+export type EntryCacheStoreOptions = {
+	/** 0 なら待たない(読み込みごとに計算させる) */
+	coalesceWaitMs?: number;
+};
+
 export class EntryCacheStore {
 	private entries = new Map<string, StoredEntry>();
 	private log: InvalidationLog | null = null;
 	private loading: Promise<InvalidationLog> | null = null;
+	/** 計算を任せたキー。保存(PUT)が来るか、coalesceWaitMs たつまで */
+	private pending = new Map<string, PendingCompute>();
 
 	constructor(
 		private readonly storage: EntryCacheStorage,
 		private readonly now: () => number = Date.now,
 		private readonly onError: (message: string, err: unknown) => void = (message, err) =>
-			console.error(message, err)
+			console.error(message, err),
+		private readonly options: EntryCacheStoreOptions = {}
 	) {}
+
+	private get coalesceWaitMs(): number {
+		return this.options.coalesceWaitMs ?? DEFAULT_COALESCE_WAIT_MS;
+	}
 
 	private async getLog(): Promise<InvalidationLog> {
 		if (this.log) return this.log;
@@ -176,11 +197,37 @@ export class EntryCacheStore {
 		return this.loading;
 	}
 
-	async get(key: string): Promise<EntryGetResult> {
+	/**
+	 * ミスしたとき、同じキーをほかの読み込みが計算中なら、その保存を一度だけ待って読み直す。
+	 * 誰も計算していなければ、この読み込みに計算を任せる(ミスを返す)。
+	 */
+	async get(key: string, mayWait = true): Promise<EntryGetResult> {
+		const result = await this.lookup(key);
+		if (result.hit || this.coalesceWaitMs <= 0) return result;
+		const pending = this.pending.get(key);
+		if (pending && this.now() - pending.startedAt < this.coalesceWaitMs) {
+			if (!mayWait) return result;
+			await waitAtMost(pending.done, this.coalesceWaitMs);
+			return this.get(key, false);
+		}
+		let resolve!: () => void;
+		const done = new Promise<void>((r) => (resolve = r));
+		this.pending.set(key, { startedAt: this.now(), done, resolve });
+		return result;
+	}
+
+	private settle(key: string) {
+		this.pending.get(key)?.resolve();
+		this.pending.delete(key);
+	}
+
+	private async lookup(key: string): Promise<EntryGetResult> {
 		const log = await this.getLog();
 		let entry = this.entries.get(key) ?? null;
 		if (!entry) {
-			entry = (await this.storage.get<StoredEntry>(ENTRY_KEY_PREFIX + key)) ?? null;
+			const stored = await this.storage.get<StoredEntry>(ENTRY_KEY_PREFIX + key);
+			// 読んでいる間に PUT が来たら、そちらが新しい
+			entry = this.entries.get(key) ?? stored ?? null;
 			if (entry) this.entries.set(key, entry);
 		}
 		const current = this.log ?? log;
@@ -199,6 +246,8 @@ export class EntryCacheStore {
 			input.version > current.version ||
 			isInvalidatedSince(current, input.topics, input.scopes, input.version)
 		) {
+			// 待っている読み込みは起こす。読み直してミスなら、そのうち 1 件が計算し直す
+			this.settle(input.key);
 			return 'stale';
 		}
 		const entry: StoredEntry = {
@@ -209,6 +258,7 @@ export class EntryCacheStore {
 			version: input.version
 		};
 		this.entries.set(input.key, entry);
+		this.settle(input.key);
 		this.storage
 			.put(ENTRY_KEY_PREFIX + input.key, entry)
 			.catch((err) => this.onError('LiveBoard: failed to persist cache entry ' + input.key, err));
@@ -295,4 +345,11 @@ function isValidLog(value: unknown): value is InvalidationLog {
 		!!log.marks &&
 		typeof log.marks === 'object'
 	);
+}
+
+/** promise が片づくか ms たつまで待つ。どちらで終わったかは問わない */
+function waitAtMost(promise: Promise<void>, ms: number): Promise<void> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const timeout = new Promise<void>((resolve) => (timer = setTimeout(resolve, ms)));
+	return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }

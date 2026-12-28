@@ -79,7 +79,7 @@ describe('createRealtimeQueryFlow', () => {
 		expect(shouldRefresh).not.toHaveBeenCalled();
 	});
 
-	test('a catch-up poll asks for a fresh read; other refreshes do not', async () => {
+	test('live updates and catch-up polls ask for a fresh read; a plain poll does not', async () => {
 		const refresh = vi.fn(async () => undefined);
 		const handle = createRealtimeQueryFlow({
 			refresh,
@@ -91,7 +91,7 @@ describe('createRealtimeQueryFlow', () => {
 		await handle(update({ source: 'poll' }));
 		await handle(update());
 
-		expect(refresh.mock.calls).toEqual([[{ fresh: true }], [{ fresh: false }], [{ fresh: false }]]);
+		expect(refresh.mock.calls).toEqual([[{ fresh: true }], [{ fresh: false }], [{ fresh: true }]]);
 	});
 
 	test('a catch-up that arrives during a refresh makes the follow-up refresh fresh', async () => {
@@ -107,8 +107,11 @@ describe('createRealtimeQueryFlow', () => {
 			debounceMs: 0
 		});
 
-		// ふつうの取り直しの最中に取りこぼしの合図が来たら、そのあとの1回はエッジを通さない
-		await Promise.all([handle(update()), handle(update({ source: 'poll', fresh: true }))]);
+		// 定期の取り直しの最中に取りこぼしの合図が来たら、そのあとの1回はエッジを通さない
+		await Promise.all([
+			handle(update({ source: 'poll' })),
+			handle(update({ source: 'poll', fresh: true }))
+		]);
 
 		expect(refresh.mock.calls).toEqual([[{ fresh: false }], [{ fresh: true }]]);
 	});
