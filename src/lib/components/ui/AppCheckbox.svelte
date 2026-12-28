@@ -1,9 +1,8 @@
 <!--
 @component
-チェックボックス(bits-ui の Checkbox)。label を渡すと横に文字を出す。
+チェックボックス。ブラウザの `<input type="checkbox">` に見た目だけを付けたもの。label を渡すと横に文字を出す。
 -->
 <script lang="ts">
-	import { Checkbox } from 'bits-ui';
 	import { Check } from '@lucide/svelte';
 	import { cn } from '#lib/utils/cn.ts';
 
@@ -27,45 +26,47 @@
 		variant?: 'default' | 'danger';
 		labelClass?: string;
 		class?: string;
-		onCheckedChange?: () => void;
+		onCheckedChange?: (checked: boolean) => void;
 	} = $props();
 
 	const variantStyles = {
 		default: {
-			uncheckedBox: 'border-zinc-300 bg-surface',
-			checkedBox: 'border-zinc-950 bg-zinc-950',
+			box: 'border-zinc-300 checked:border-zinc-950 checked:bg-zinc-950',
 			label: 'text-zinc-700'
 		},
 		danger: {
-			uncheckedBox: 'border-danger-border bg-surface',
-			checkedBox: 'border-danger-solid bg-danger-solid',
+			box: 'border-danger-border checked:border-danger-solid checked:bg-danger-solid',
 			label: 'text-danger'
 		}
 	} as const;
 </script>
 
-<Checkbox.Root
-	{name}
-	{value}
-	bind:checked
-	{disabled}
-	onCheckedChange={() => onCheckedChange?.()}
-	class={cn('flex items-center gap-2', className)}
+<label
+	class={cn(
+		'inline-flex items-center gap-2',
+		disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
+		className
+	)}
 >
-	<div
-		class={cn(
-			'flex size-4 shrink-0 items-center justify-center rounded-control border',
-			checked ? variantStyles[variant].checkedBox : variantStyles[variant].uncheckedBox,
-			disabled && 'opacity-50'
-		)}
-	>
-		{#if checked}
-			<Check class="size-3 text-zinc-50" />
-		{/if}
-	</div>
+	<span class="relative flex size-4 shrink-0">
+		<input
+			type="checkbox"
+			{name}
+			{value}
+			bind:checked
+			{disabled}
+			onchange={() => onCheckedChange?.(checked)}
+			class={cn(
+				'peer size-4 shrink-0 cursor-[inherit] appearance-none rounded-control border bg-surface',
+				variantStyles[variant].box
+			)}
+		/>
+		<Check
+			class="pointer-events-none absolute inset-0 m-auto hidden size-3 text-zinc-50 peer-checked:block"
+			aria-hidden="true"
+		/>
+	</span>
 	{#if label}
-		<span class={cn('text-sm', variantStyles[variant].label, disabled && 'opacity-50', labelClass)}>
-			{label}
-		</span>
+		<span class={cn('text-sm', variantStyles[variant].label, labelClass)}>{label}</span>
 	{/if}
-</Checkbox.Root>
+</label>

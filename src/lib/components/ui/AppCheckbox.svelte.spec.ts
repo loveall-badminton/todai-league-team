@@ -10,15 +10,15 @@ describe('AppCheckbox.svelte', () => {
 		await expect.element(page.getByText('出場可')).toBeInTheDocument();
 	});
 
-	it('reflects the checked state through aria-checked and active styling', async () => {
+	it('reflects the checked state and the active styling', async () => {
 		const result = await render(AppCheckbox, { label: '選択済み', checked: true });
 
 		const checkbox = page.getByRole('checkbox', { name: '選択済み' });
-		const box = result.container.querySelector<HTMLDivElement>('[role="checkbox"] > div');
+		const box = result.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
 		if (!box) throw new Error('checkbox box が見つかりません');
 
-		await expect.element(checkbox).toHaveAttribute('aria-checked', 'true');
-		await expect.element(page.elementLocator(box)).toHaveClass('bg-zinc-950');
+		await expect.element(checkbox).toBeChecked();
+		await expect.element(page.elementLocator(box)).toHaveClass('checked:bg-zinc-950');
 	});
 
 	it('toggles when clicked and calls onCheckedChange', async () => {
@@ -28,19 +28,19 @@ describe('AppCheckbox.svelte', () => {
 		const checkbox = page.getByRole('checkbox', { name: '1面' });
 		await checkbox.click();
 
-		await expect.element(checkbox).toHaveAttribute('aria-checked', 'true');
+		await expect.element(checkbox).toBeChecked();
 		expect(onCheckedChange).toHaveBeenCalledTimes(1);
 	});
 
 	it('applies danger variant styles', async () => {
 		const result = await render(AppCheckbox, { label: '危険', checked: true, variant: 'danger' });
 
-		const box = result.container.querySelector<HTMLDivElement>('[role="checkbox"] > div');
-		const label = result.container.querySelector<HTMLSpanElement>('span');
+		const box = result.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
+		const label = result.container.querySelector<HTMLSpanElement>('label > span:last-child');
 		if (!box) throw new Error('checkbox box が見つかりません');
 		if (!label) throw new Error('checkbox label が見つかりません');
 
-		await expect.element(page.elementLocator(box)).toHaveClass('bg-danger-solid');
+		await expect.element(page.elementLocator(box)).toHaveClass('checked:bg-danger-solid');
 		await expect.element(page.elementLocator(label)).toHaveClass('text-danger');
 	});
 
@@ -51,11 +51,11 @@ describe('AppCheckbox.svelte', () => {
 		const checkbox = page.getByRole('checkbox', { name: '停止中' });
 		await checkbox.click({ force: true });
 
-		await expect.element(checkbox).toHaveAttribute('aria-checked', 'false');
+		await expect.element(checkbox).not.toBeChecked();
 		expect(onCheckedChange).not.toHaveBeenCalled();
 	});
 
-	it('passes name and value to the checkbox root', async () => {
+	it('passes name and value to the input', async () => {
 		const result = await render(AppCheckbox, {
 			label: '提出',
 			name: 'submitted',

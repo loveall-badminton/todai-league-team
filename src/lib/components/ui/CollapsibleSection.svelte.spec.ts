@@ -3,59 +3,37 @@ import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import CollapsibleSection from './CollapsibleSection.svelte';
 
+function details(container: HTMLElement) {
+	const element = container.querySelector('details');
+	if (!element) throw new Error('details が見つかりません');
+	return element;
+}
+
 describe('CollapsibleSection.svelte', () => {
 	it('renders the title', async () => {
-		render(CollapsibleSection, {
-			props: { title: 'スコア訂正' }
-		});
+		render(CollapsibleSection, { props: { title: 'スコア訂正' } });
 		await expect.element(page.getByText('スコア訂正')).toBeInTheDocument();
 	});
 
-	it('starts closed by default', async () => {
-		render(CollapsibleSection, {
-			props: { title: '詳細' }
-		});
-		const trigger = page.getByRole('button', { name: '詳細' });
-		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
+	it('starts closed and hides the content', async () => {
+		const result = await render(CollapsibleSection, { props: { title: '詳細' } });
+		expect(details(result.container).open).toBe(false);
 	});
 
-	it('toggles open when trigger is clicked', async () => {
-		render(CollapsibleSection, {
-			props: { title: '詳細' }
-		});
-		const trigger = page.getByRole('button', { name: '詳細' });
-		await trigger.click();
-		await expect.element(trigger).toHaveAttribute('aria-expanded', 'true');
+	it('opens when the title is clicked, and closes on the second click', async () => {
+		const result = await render(CollapsibleSection, { props: { title: '詳細' } });
+		const summary = page.getByText('詳細');
+
+		await summary.click();
+		expect(details(result.container).open).toBe(true);
+		await summary.click();
+		expect(details(result.container).open).toBe(false);
 	});
 
-	it('toggles closed when trigger is clicked twice', async () => {
-		render(CollapsibleSection, {
-			props: { title: '詳細' }
-		});
-		const trigger = page.getByRole('button', { name: '詳細' });
-		await trigger.click();
-		await trigger.click();
-		await expect.element(trigger).toHaveAttribute('aria-expanded', 'false');
-	});
-
-	it('toggles data-state on content element', async () => {
+	it('puts the class on the title row', async () => {
 		const result = await render(CollapsibleSection, {
-			props: { title: '詳細' }
-		});
-		const contentEl = result.container.querySelector('[data-collapsible-content]');
-
-		expect(contentEl).not.toBeNull();
-		expect(contentEl).toHaveAttribute('data-state', 'closed');
-
-		await page.getByRole('button', { name: '詳細' }).click();
-		expect(contentEl).toHaveAttribute('data-state', 'open');
-	});
-
-	it('renders app class on trigger', async () => {
-		render(CollapsibleSection, {
 			props: { title: '詳細', class: 'rounded-element bg-zinc-100 p-4' }
 		});
-		const trigger = page.getByRole('button', { name: '詳細' });
-		await expect.element(trigger).toHaveClass('rounded-element');
+		expect(result.container.querySelector('summary')).toHaveClass('rounded-element');
 	});
 });

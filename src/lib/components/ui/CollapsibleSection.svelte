@@ -1,9 +1,8 @@
 <!--
 @component
-ふだんは閉じておく中身。見出しを押すと開く。
+ふだんは閉じておく中身。見出しを押すと開く。ブラウザの `<details>` / `<summary>`。
 -->
 <script lang="ts">
-	import { Collapsible } from 'bits-ui';
 	import { cn } from '#lib/utils/cn.ts';
 	import { ChevronDown } from '@lucide/svelte';
 
@@ -18,25 +17,20 @@
 	} = $props();
 </script>
 
-<Collapsible.Root>
-	<Collapsible.Trigger
+<details class="group">
+	<summary
 		class={cn(
-			'group flex w-full cursor-pointer items-center justify-between px-5 py-3 text-sm font-normal text-zinc-700 hover:bg-zinc-100',
+			'flex w-full cursor-pointer list-none items-center justify-between px-5 py-3 text-sm font-normal text-zinc-700 hover:bg-zinc-100 [&::-webkit-details-marker]:hidden',
 			className
 		)}
 	>
 		{title}
 		<ChevronDown
-			class={cn(
-				'size-4 shrink-0 text-muted transition-transform duration-200 group-data-[state=open]:rotate-180 motion-reduce:transition-none'
-			)}
+			class="size-4 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180 motion-reduce:transition-none"
+			aria-hidden="true"
 		/>
-	</Collapsible.Trigger>
-	<Collapsible.Content
-		class="grid transition-[grid-template-rows] duration-200 ease-out data-[state=closed]:grid-rows-[0fr] data-[state=open]:grid-rows-[1fr] motion-reduce:transition-none"
-	>
-		<div class="overflow-hidden px-5 py-4">
-			{@render children?.()}
-		</div>
-	</Collapsible.Content>
-</Collapsible.Root>
+	</summary>
+	<div class="px-5 py-4">
+		{@render children?.()}
+	</div>
+</details>

@@ -9,34 +9,59 @@ const items = [
 	{ value: 'second_gym', label: '第二体育館' }
 ];
 
-function getTrigger(result: Awaited<ReturnType<typeof render>>) {
-	const trigger = result.container.querySelector<HTMLButtonElement>('[data-select-trigger]');
-	if (!trigger) throw new Error('[data-select-trigger] が見つかりません');
-	return page.elementLocator(trigger);
+function getSelect(result: Awaited<ReturnType<typeof render>>) {
+	const select = result.container.querySelector('select');
+	if (!select) throw new Error('select が見つかりません');
+	return select;
 }
 
 describe('AppSelect.svelte', () => {
 	it('shows the placeholder when value is empty', async () => {
-		render(AppSelect, { name: 'venue', value: '', placeholder: '体育館を選択', items });
+		const result = await render(AppSelect, {
+			name: 'venue',
+			value: '',
+			placeholder: '体育館を選択',
+			items
+		});
 
-		await expect.element(page.getByText('体育館を選択')).toBeInTheDocument();
+		const select = getSelect(result);
+		expect(select.selectedOptions[0]?.textContent).toBe('体育館を選択');
+		expect(select.value).toBe('');
 	});
 
 	it('shows the selected item label', async () => {
-		render(AppSelect, { name: 'venue', value: 'second_gym', items });
+		const result = await render(AppSelect, { name: 'venue', value: 'second_gym', items });
 
-		await expect.element(page.getByText('第二体育館')).toBeInTheDocument();
+		expect(getSelect(result).selectedOptions[0]?.textContent).toBe('第二体育館');
 	});
 
-	it('falls back to placeholder when value is not in items', async () => {
-		render(AppSelect, { name: 'venue', value: 'unknown', placeholder: '未設定', items });
-
-		await expect.element(page.getByText('未設定')).toBeInTheDocument();
-	});
-
-	it('opens options and calls onValueChange when an item is selected', async () => {
-		const onValueChange = vi.fn();
+	it('shows the placeholder but keeps the value when it is not in items', async () => {
 		const result = await render(AppSelect, {
+			name: 'venue',
+			value: 'unknown',
+			placeholder: '未設定',
+			items
+		});
+
+		const select = getSelect(result);
+		expect(select.selectedOptions[0]?.textContent).toBe('未設定');
+		expect(select.value).toBe('unknown');
+	});
+
+	it('does not add a placeholder when an item already has the empty value', async () => {
+		const result = await render(AppSelect, {
+			name: 'player',
+			value: '',
+			placeholder: '未入力',
+			items: [{ value: '', label: '未入力' }, ...items]
+		});
+
+		expect(getSelect(result).options).toHaveLength(3);
+	});
+
+	it('calls onValueChange when an item is chosen', async () => {
+		const onValueChange = vi.fn();
+		render(AppSelect, {
 			name: 'venue',
 			value: '',
 			placeholder: '体育館を選択',
@@ -44,13 +69,9 @@ describe('AppSelect.svelte', () => {
 			onValueChange
 		});
 
-		await getTrigger(result).click();
-		await expect.element(page.getByRole('option', { name: '第一体育館' })).toBeInTheDocument();
-
-		await page.getByRole('option', { name: '第二体育館' }).click();
+		await page.getByRole('combobox').selectOptions('第二体育館');
 
 		expect(onValueChange).toHaveBeenCalledWith('second_gym');
-		await expect.element(page.getByText('第二体育館')).toBeInTheDocument();
 	});
 
 	it('keeps the selected value after the parent form is reset', async () => {
@@ -62,20 +83,32 @@ describe('AppSelect.svelte', () => {
 
 		form.reset();
 		await tick();
+		await new Promise((resolve) => setTimeout(resolve, 0));
 
-		await expect.element(page.getByText('第二体育館')).toBeInTheDocument();
 		expect(new FormData(form).get('venue')).toBe('second_gym');
 	});
 
-	it('marks the trigger as disabled when disabled=true', async () => {
-		const result = await render(AppSelect, { name: 'venue', value: '', items, disabled: true });
+	it('requires a choice when required and empty', async () => {
+		const result = await render(AppSelect, { name: 'venue', value: '', items, required: true });
 
-		await expect.element(getTrigger(result)).toBeDisabled();
+		expect(getSelect(result).checkValidity()).toBe(false);
 	});
 
-	it('applies custom classes to the trigger', async () => {
+	it('disables the select when disabled=true', async () => {
+		render(AppSelect, { name: 'venue', value: '', items, disabled: true });
+
+		await expect.element(page.getByRole('combobox')).toBeDisabled();
+	});
+
+	it('puts custom classes on the outer box', async () => {
 		const result = await render(AppSelect, { name: 'venue', value: '', items, class: 'max-w-xs' });
 
-		await expect.element(getTrigger(result)).toHaveClass('max-w-xs');
+		expect(getSelect(result).parentElement).toHaveClass('max-w-xs');
+	});
+
+	it('names the select with aria-label', async () => {
+		render(AppSelect, { value: '', items, 'aria-label': '体育館' });
+
+		await expect.element(page.getByRole('combobox', { name: '体育館' })).toBeInTheDocument();
 	});
 });
