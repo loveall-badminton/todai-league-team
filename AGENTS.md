@@ -71,6 +71,7 @@ src/lib/components/     # Domain-specific shared components (TieEditForm, Realti
 src/lib/components/ui/  # Generic UI primitives (AppButton, Card, Badge, PageHeader, etc.)
 src/lib/types/          # Shared TypeScript types (entities, forms, ui)
 src/lib/attachments/    # Svelte attachments: keepScreenOn (Screen Wake Lock), popOnChange / flashOnChange (a changed value pops or flashes), scrollToEnd
+src/lib/utils/          # Helpers. For browser state use PersistedState (localStorage with a schema, follows other tabs), SearchParamsState (URL search params with a schema) and documentVisibility (onDocumentVisibilityChange, or .current reactively) instead of raw localStorage, goto or visibilitychange
 src/lib/live/           # Client-side live state: LiveCollection (server rows + versioned realtime patches), LiveValue (one value + versioned patch), LiveEventLog (snapshot + seqNo events)
 workers/realtime/       # Realtime Worker (todai-league-realtime): the Durable Objects LiveBoard and MatchActionCoordinator
 workers/backup/         # Independent BCP backup worker (Hono)

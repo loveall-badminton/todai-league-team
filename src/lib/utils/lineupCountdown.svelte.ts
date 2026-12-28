@@ -1,4 +1,5 @@
 import { createSubscriber } from 'svelte/reactivity';
+import { documentVisibility } from './documentVisibility.svelte';
 import { toTimestamp, tournamentDateBaseMs } from './timeOfDay';
 
 const TICK_MS = 10_000;
@@ -20,6 +21,8 @@ export function useLineupClock(getTournamentDate?: () => string | null | undefin
 	// 解釈できない値は null(表示しない)。
 	function remainingMin(target: string | null | undefined): number | null {
 		subscribe();
+		// 隠れている間はタイマーが間引かれる。戻った瞬間に計算し直す
+		void documentVisibility.current;
 		if (!target) return null;
 		const timestamp = toTimestamp(target, tournamentDateBaseMs(getTournamentDate?.()));
 		if (timestamp === null) return null;

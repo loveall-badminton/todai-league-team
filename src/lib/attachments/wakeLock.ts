@@ -1,4 +1,8 @@
 import type { Attachment } from 'svelte/attachments';
+import {
+	isDocumentVisible,
+	onDocumentVisibilityChange
+} from '#lib/utils/documentVisibility.svelte.ts';
 
 /**
  * 画面が消えないようにする(Screen Wake Lock)。返す関数で元に戻す。
@@ -14,7 +18,7 @@ export function holdScreenWakeLock(): () => void {
 	let stopped = false;
 
 	async function acquire() {
-		if (stopped || requesting || sentinel || document.visibilityState !== 'visible') return;
+		if (stopped || requesting || sentinel || !isDocumentVisible()) return;
 		requesting = true;
 		try {
 			const lock = await navigator.wakeLock.request('screen');
@@ -33,13 +37,12 @@ export function holdScreenWakeLock(): () => void {
 		}
 	}
 
-	const onVisibilityChange = () => void acquire();
-	document.addEventListener('visibilitychange', onVisibilityChange);
+	const stopWatchingVisibility = onDocumentVisibilityChange(() => void acquire());
 	void acquire();
 
 	return () => {
 		stopped = true;
-		document.removeEventListener('visibilitychange', onVisibilityChange);
+		stopWatchingVisibility();
 		void sentinel?.release();
 		sentinel = null;
 	};

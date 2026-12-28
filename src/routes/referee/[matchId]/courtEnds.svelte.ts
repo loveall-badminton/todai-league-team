@@ -1,4 +1,4 @@
-import { loadJsonFromLocalStorage, saveJsonToLocalStorage } from '#lib/utils/localStorage.ts';
+import { PersistedState } from '#lib/utils/persistedState.svelte.ts';
 import * as v from 'valibot';
 
 const courtSideSchema = v.picklist(['left', 'right']);
@@ -9,48 +9,35 @@ const manualChangeCountSchema = v.pipe(v.number(), v.integer(), v.minValue(0));
  * 端末の localStorage に試合ごとに保存する。
  */
 export class CourtEnds {
-	#sideAStartsLeft = $state(true);
-	#manualChangeCount = $state(0);
-	#matchId: () => string;
+	#sideAStart: PersistedState<typeof courtSideSchema>;
+	#manualChangeCount: PersistedState<typeof manualChangeCountSchema>;
 
 	constructor(matchId: () => string) {
-		this.#matchId = matchId;
-	}
-
-	get #courtSideKey() {
-		return `referee_side_${this.#matchId()}`;
-	}
-
-	get #manualChangeCountKey() {
-		return `referee_changecount_${this.#matchId()}`;
+		this.#sideAStart = new PersistedState(
+			() => `referee_side_${matchId()}`,
+			courtSideSchema,
+			'left'
+		);
+		this.#manualChangeCount = new PersistedState(
+			() => `referee_changecount_${matchId()}`,
+			manualChangeCountSchema,
+			0
+		);
 	}
 
 	/** A 側が今、左にいるか */
 	get sideAIsLeft() {
-		return this.#manualChangeCount % 2 === 0 ? this.#sideAStartsLeft : !this.#sideAStartsLeft;
+		const startsLeft = this.#sideAStart.current === 'left';
+		return this.#manualChangeCount.current % 2 === 0 ? startsLeft : !startsLeft;
 	}
 
 	/** 保存してある左右を読み込む。localStorage を使うので onMount から呼ぶ */
 	load() {
-		const stored = loadJsonFromLocalStorage(this.#courtSideKey, courtSideSchema);
-		if (stored === 'right') this.#setSideAStartsLeft(false);
-		else if (stored === 'left') this.#setSideAStartsLeft(true);
-
-		this.#manualChangeCount =
-			loadJsonFromLocalStorage(this.#manualChangeCountKey, manualChangeCountSchema) ?? 0;
+		this.#sideAStart.load();
+		this.#manualChangeCount.load();
 	}
 
 	changeEnds() {
-		this.#manualChangeCount += 1;
-		saveJsonToLocalStorage(
-			this.#manualChangeCountKey,
-			manualChangeCountSchema,
-			this.#manualChangeCount
-		);
-	}
-
-	#setSideAStartsLeft(value: boolean) {
-		this.#sideAStartsLeft = value;
-		saveJsonToLocalStorage(this.#courtSideKey, courtSideSchema, value ? 'left' : 'right');
+		this.#manualChangeCount.current += 1;
 	}
 }

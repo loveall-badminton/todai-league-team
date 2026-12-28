@@ -1,9 +1,5 @@
 import * as v from 'valibot';
-import {
-	loadJsonFromLocalStorage,
-	removeLocalStorageItem,
-	saveJsonToLocalStorage
-} from '#lib/utils/localStorage.ts';
+import { PersistedState } from '#lib/utils/persistedState.svelte.ts';
 
 /** 画面の明るさ。system は端末の設定(prefers-color-scheme)に従う */
 export type ThemePreference = 'light' | 'dark' | 'system';
@@ -11,29 +7,31 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 /** localStorage の名前。app.html の script も同じ名前で読む */
 export const THEME_STORAGE_KEY = 'theme';
 
-const explicitThemeSchema = v.picklist(['light', 'dark']);
+const themePreferenceSchema = v.picklist(['light', 'dark', 'system']);
 
 /**
  * 利用者が選んだ明るさ。選んだ値は端末の localStorage に保存し、html の data-theme に写す。
  * 端末に合わせるときは data-theme を外し、CSS(layout.css の dark の variant)が端末の設定に従う。
  * 描画前の反映は app.html の script が受け持つので、ここは選び直したときだけ書き換える。
+ * 端末に合わせる(system)ときは保存を消す。ほかのタブで選び直したら、このタブにも写す。
  */
 class ThemeState {
-	#preference = $state<ThemePreference>('system');
+	#stored = new PersistedState(THEME_STORAGE_KEY, themePreferenceSchema, 'system', {
+		onExternalChange: (preference) => applyThemePreference(document.documentElement, preference)
+	});
 
-	get preference() {
-		return this.#preference;
+	get preference(): ThemePreference {
+		return this.#stored.current;
 	}
 
 	/** 保存してある値を読み込む。localStorage を使うので onMount から呼ぶ */
 	load() {
-		this.#preference = loadJsonFromLocalStorage(THEME_STORAGE_KEY, explicitThemeSchema) ?? 'system';
+		this.#stored.load();
 	}
 
 	set(preference: ThemePreference) {
-		this.#preference = preference;
-		if (preference === 'system') removeLocalStorageItem(THEME_STORAGE_KEY);
-		else saveJsonToLocalStorage(THEME_STORAGE_KEY, explicitThemeSchema, preference);
+		if (preference === 'system') this.#stored.reset();
+		else this.#stored.current = preference;
 		applyThemePreference(document.documentElement, preference);
 	}
 }
