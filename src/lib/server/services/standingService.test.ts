@@ -60,6 +60,56 @@ describe('calculateGroupStandingsFromRecords', () => {
 		expect(standings[0]).toMatchObject({ teamId: 'c', rank: 1, manualRank: 1 });
 	});
 
+	test('keeps the other teams in their places when only some ranks are set by hand', () => {
+		const four = ['T1', 'T2', 'T3', 'T4'].map((id) => ({ id, name: id }));
+		const results: [string, string, string][] = [
+			['T1', 'T2', 'T1'],
+			['T1', 'T3', 'T1'],
+			['T1', 'T4', 'T1'],
+			['T2', 'T3', 'T2'],
+			['T2', 'T4', 'T2'],
+			['T3', 'T4', 'T3']
+		];
+		const standings = calculateGroupStandingsFromRecords({
+			teams: four,
+			ties: results.map(([a, b, w]) => ({ id: a + b, teamAId: a, teamBId: b, winnerTeamId: w })),
+			rubbers: [],
+			matches: [],
+			// 3・4 位だけを手で入れ替える
+			overrides: [
+				{ teamId: 'T4', manualRank: 3 },
+				{ teamId: 'T3', manualRank: 4 }
+			]
+		});
+
+		expect(standings.map((row) => [row.teamId, row.rank])).toEqual([
+			['T1', 1],
+			['T2', 2],
+			['T4', 3],
+			['T3', 4]
+		]);
+	});
+
+	test('fills the ranks a manual rank leaves free, in calculated order', () => {
+		const standings = calculateGroupStandingsFromRecords({
+			teams,
+			ties: [
+				{ id: 'ab', teamAId: 'a', teamBId: 'b', winnerTeamId: 'a' },
+				{ id: 'ac', teamAId: 'a', teamBId: 'c', winnerTeamId: 'a' },
+				{ id: 'bc', teamAId: 'b', teamBId: 'c', winnerTeamId: 'b' }
+			],
+			rubbers: [],
+			matches: [],
+			overrides: [{ teamId: 'c', manualRank: 2 }]
+		});
+
+		expect(standings.map((row) => [row.teamId, row.rank])).toEqual([
+			['a', 1],
+			['c', 2],
+			['b', 3]
+		]);
+	});
+
 	test('does not require a tiebreaker before all round-robin ties are complete', () => {
 		const standings = calculateGroupStandingsFromRecords({
 			teams: teams.slice(0, 2),
