@@ -21,8 +21,8 @@ export function matchEndedHeading(page: Page) {
 /** 1st サーバーとレシーバーに先頭の選手を選んで、ゲームを始める */
 export async function startGame(page: Page) {
 	await expect(startGameHeading(page)).toBeVisible();
-	await chooseFirst(page.getByRole('button', { name: '1st サーバー' }));
-	await chooseFirst(page.getByRole('button', { name: '1st レシーバー' }));
+	await chooseFirst(page.getByRole('combobox', { name: '1st サーバー' }));
+	await chooseFirst(page.getByRole('combobox', { name: '1st レシーバー' }));
 	await page.getByRole('button', { name: '開始', exact: true }).click();
 	await expect(startGameHeading(page)).toBeHidden();
 	await expect(scoreButtons(page).first()).toBeEnabled();

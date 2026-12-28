@@ -41,7 +41,7 @@ test.describe.serial('extended team management', () => {
 		await page.goto(teamUrl);
 		await expect(playerRow(page, UPDATED_PLAYER)).toContainText('出場可');
 		await playerRow(page, UPDATED_PLAYER).click();
-		await choose(playerEditForm(page).getByRole('button', { name: '状態' }), '不可');
+		await choose(playerEditForm(page).getByRole('combobox', { name: '状態' }), '不可');
 		await playerEditForm(page).getByRole('button', { name: '保存' }).click();
 		await expect(playerEditForm(page)).toHaveCount(0);
 
@@ -71,13 +71,13 @@ test.describe.serial('team status and group changes', () => {
 	async function saveTeamSelect(page: Page, label: string, option: string) {
 		await page.goto(teamUrl);
 		const form = page.locator('form').filter({ hasText: 'チーム名' });
-		await choose(form.getByRole('button', { name: label }), option);
+		await choose(form.getByRole('combobox', { name: label }), option);
 		await form.getByRole('button', { name: '保存' }).click();
 		await expectToast(page, 'チームを更新しました');
 
 		await page.reload();
 		await expect(
-			page.locator('form').filter({ hasText: 'チーム名' }).getByRole('button', { name: label })
+			page.locator('form').filter({ hasText: 'チーム名' }).getByRole('combobox', { name: label })
 		).toContainText(option);
 	}
 

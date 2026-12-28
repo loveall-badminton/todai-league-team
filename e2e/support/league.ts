@@ -89,7 +89,7 @@ export async function createTeam(page: Page, name: string, group?: 'Aリーグ' 
 		.locator('form')
 		.filter({ has: page.getByRole('textbox', { name: 'チーム名' }) });
 	await form.getByRole('textbox', { name: 'チーム名' }).fill(name);
-	if (group) await choose(form.getByRole('button', { name: 'リーグ' }), group);
+	if (group) await choose(form.getByRole('combobox', { name: 'リーグ' }), group);
 	await form.getByRole('button', { name: '追加', exact: true }).click();
 	await page.waitForURL(/\/teams\/[^/]+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
@@ -105,8 +105,8 @@ export async function createTie(
 	await page.getByRole('button', { name: '新規作成' }).click();
 	const dialog = page.getByRole('dialog', { name: '対戦を作成' });
 	await dialog.getByRole('textbox', { name: 'コード' }).fill(code);
-	if (teamA) await choose(dialog.getByRole('button', { name: 'A側チーム' }), teamA);
-	if (teamB) await choose(dialog.getByRole('button', { name: 'B側チーム' }), teamB);
+	if (teamA) await choose(dialog.getByRole('combobox', { name: 'A側チーム' }), teamA);
+	if (teamB) await choose(dialog.getByRole('combobox', { name: 'B側チーム' }), teamB);
 	await dialog.getByRole('button', { name: '作成', exact: true }).click();
 	await page.waitForURL(/\/ties\/[^/]+$/);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(code);
@@ -155,8 +155,8 @@ export async function submitLineup(
 export async function fillLineup(page: Page, pairs: [string, string][]) {
 	for (const [index, [first, second]] of pairs.entries()) {
 		const rubber = lineupRubber(page, RUBBER_LABELS[index]);
-		await choose(rubber.getByRole('button').nth(0), first);
-		await choose(rubber.getByRole('button').nth(1), second);
+		await choose(rubber.getByRole('combobox').nth(0), first);
+		await choose(rubber.getByRole('combobox').nth(1), second);
 	}
 }
 

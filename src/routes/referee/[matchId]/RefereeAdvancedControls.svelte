@@ -51,7 +51,7 @@
 		{#if !beforeStart}
 			<CollapsibleSection title="レット">
 				<div class="grid gap-3">
-					<AppSelect bind:value={letReason} items={letReasonItems} />
+					<AppSelect bind:value={letReason} items={letReasonItems} aria-label="レットの理由" />
 					<AppInput bind:value={letNote} placeholder="メモ" aria-label="レットのメモ" />
 					<ConfirmDialog
 						onConfirm={() =>

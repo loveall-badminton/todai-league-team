@@ -32,7 +32,7 @@ test.describe.serial('lineup gender validation', () => {
 	]) {
 		test(`${rubber} offers only eligible players`, async ({ page }) => {
 			await page.goto(lineupUrl);
-			await lineupRubber(page, rubber).getByRole('button').first().click();
+			await lineupRubber(page, rubber).getByRole('combobox').first().click();
 
 			const options = page.getByRole('option');
 			await expect(options.filter({ hasText: shown })).toHaveCount(1);
