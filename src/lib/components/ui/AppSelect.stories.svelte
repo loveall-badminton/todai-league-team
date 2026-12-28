@@ -1,6 +1,7 @@
 <script module lang="ts">
 	import { defineMeta } from '@storybook/sveltekit';
 	import AppSelect from './AppSelect.svelte';
+	import AppMultipleSelect from './AppMultipleSelect.svelte';
 
 	const teams = [
 		{ value: 'sci', label: '理学部' },
@@ -51,5 +52,20 @@
 				aria-label="A側チーム"
 			/>
 		</div>
+	{/snippet}
+</Story>
+
+<!-- 複数選択。選べない項目は disabled -->
+<Story name="Multiple">
+	{#snippet template()}
+		<label class="grid max-w-xs gap-1">
+			<span class="text-xs font-normal text-muted-emphasis">出場する選手</span>
+			<AppMultipleSelect
+				name="players"
+				placeholder="選手を選ぶ"
+				value={['sci']}
+				items={[...teams.slice(0, 3), { value: 'out', label: '出場停止の選手', disabled: true }]}
+			/>
+		</label>
 	{/snippet}
 </Story>

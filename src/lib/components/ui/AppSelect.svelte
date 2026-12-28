@@ -1,7 +1,7 @@
 <!--
 @component
 1 つを選ぶ選択欄。ブラウザの `<select>` なので、スマホでは OS の選択画面が開く。
-見える `<label>` の中に置くか、`aria-label` を渡す。複数を選ぶときは AppCheckboxGroup。
+見える `<label>` の中に置くか、`aria-label` を渡す。複数を選ぶときは AppMultipleSelect。
 -->
 <script lang="ts">
 	import { ChevronDown } from '@lucide/svelte';

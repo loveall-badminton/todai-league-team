@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import AppInput from '#lib/components/ui/AppInput.svelte';
 	import AppCheckbox from '#lib/components/ui/AppCheckbox.svelte';
-	import AppCheckboxGroup from '#lib/components/ui/AppCheckboxGroup.svelte';
+	import AppMultipleSelect from '#lib/components/ui/AppMultipleSelect.svelte';
 	import CourtPicker from '#lib/components/CourtPicker.svelte';
 	import FormToast from '#lib/components/ui/FormToast.svelte';
 	import type { EntityOption } from '#lib/types/entities.ts';
@@ -71,16 +71,18 @@
 			<span class="text-xs font-normal text-zinc-500">オーダー期限</span>
 			<AppInput {...updateTieInstance.fields.lineupDueAt.as('time', tie.lineupDueAt ?? '')} />
 		</label>
+		{#if teams.length > 0}
+			<label class="grid gap-1">
+				<span class="text-xs font-normal text-zinc-500">審判担当</span>
+				<AppMultipleSelect
+					name={updateTieInstance.fields.assignedTeamIds.as('select multiple').name}
+					value={assignedTeamIds}
+					items={teamItems}
+					placeholder="未割当"
+				/>
+			</label>
+		{/if}
 	</div>
-
-	{#if teams.length > 0}
-		<AppCheckboxGroup
-			name={updateTieInstance.fields.assignedTeamIds.as('select multiple').name}
-			legend="審判担当"
-			value={assignedTeamIds}
-			items={teamItems}
-		/>
-	{/if}
 
 	<fieldset class="m-0 grid min-w-0 gap-1 border-0 p-0">
 		<legend class="mb-1 p-0 text-xs font-normal text-zinc-500">体育館・コート</legend>
