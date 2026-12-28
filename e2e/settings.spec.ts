@@ -44,7 +44,7 @@ test.describe('league settings', () => {
 	});
 
 	test('changes the lineup reveal policy', async ({ page }) => {
-		const policy = leagueForm(page).getByRole('button', { name: 'オーダー公開' });
+		const policy = leagueForm(page).getByRole('combobox', { name: 'オーダー公開' });
 		await page.goto('/settings');
 		await expect(policy).toContainText('試合開始時に公開');
 

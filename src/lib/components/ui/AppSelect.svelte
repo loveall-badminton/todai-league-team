@@ -19,6 +19,7 @@
 		class: className = '',
 		onValueChange,
 		'aria-invalid': ariaInvalid = undefined,
+		'aria-label': ariaLabel = undefined,
 		...restProps
 	}: {
 		/** remote form では field.as('select').name を渡す */
@@ -31,6 +32,11 @@
 		class?: string;
 		onValueChange?: (value: string) => void;
 		'aria-invalid'?: boolean | 'false' | 'true';
+		/**
+		 * 見える <label> の中に置けないときの名前。ボタンは combobox なので、中の文字(選んだ値)は
+		 * 名前にならない
+		 */
+		'aria-label'?: string;
 	} = $props();
 
 	let normalizedItems = $derived(
@@ -68,6 +74,7 @@
 	<Select.Trigger
 		{@attach keepValueOnFormReset}
 		aria-invalid={ariaInvalid}
+		aria-label={ariaLabel}
 		class={cn(
 			'flex w-full items-center justify-between rounded-element border bg-surface px-3 py-2.5 text-sm outline-none focus:ring-2 disabled:opacity-50',
 			invalid ? 'border-danger-solid focus:ring-danger-solid' : 'border-border focus:ring-focus',

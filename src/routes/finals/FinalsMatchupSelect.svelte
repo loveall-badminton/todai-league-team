@@ -26,13 +26,14 @@
 	}: { label: string; a: FinalsTeamSlot; b: FinalsTeamSlot; class?: string } = $props();
 </script>
 
-{#snippet teamSelect(slot: FinalsTeamSlot)}
+{#snippet teamSelect(slot: FinalsTeamSlot, side: string)}
 	<div class="min-w-0 flex-1 space-y-1">
 		<AppSelect
 			name={slot.name}
 			bind:value={() => slot.value, slot.onselect}
 			items={slot.items}
 			placeholder={slot.placeholder}
+			aria-label={`${label}の${side}`}
 		/>
 		{#if slot.mismatch}
 			<p class="flex items-center gap-1 text-xs text-warning">
@@ -46,8 +47,8 @@
 <div class={['space-y-2', className]}>
 	<SectionLabel>{label}</SectionLabel>
 	<div class="flex items-start gap-2">
-		{@render teamSelect(a)}
+		{@render teamSelect(a, 'A側')}
 		<span class="mt-2.5 shrink-0 text-xs font-normal text-muted">vs</span>
-		{@render teamSelect(b)}
+		{@render teamSelect(b, 'B側')}
 	</div>
 </div>

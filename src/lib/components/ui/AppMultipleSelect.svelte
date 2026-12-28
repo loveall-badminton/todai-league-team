@@ -15,7 +15,8 @@
 		disabled = false,
 		items,
 		class: className = '',
-		onValueChange
+		onValueChange,
+		'aria-label': ariaLabel = undefined
 	}: {
 		name: string;
 		value?: string[];
@@ -24,6 +25,8 @@
 		items: SelectItemWithDisabled[];
 		class?: string;
 		onValueChange?: (value: string[]) => void;
+		/** 見える <label> の中に置けないときの名前(AppSelect と同じ) */
+		'aria-label'?: string;
 	} = $props();
 
 	let normalizedItems = $derived(
@@ -52,6 +55,7 @@
 	onValueChange={(nextValue) => onValueChange?.(nextValue)}
 >
 	<Select.Trigger
+		aria-label={ariaLabel}
 		class={cn(
 			'flex w-full min-w-0 items-center justify-between rounded-element border border-border bg-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-focus disabled:opacity-50',
 			className

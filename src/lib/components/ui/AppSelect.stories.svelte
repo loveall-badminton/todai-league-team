@@ -35,16 +35,22 @@
 
 <Story name="Selected" args={{ value: 'sci' }}>
 	{#snippet template(args)}
-		<div class="max-w-xs">
+		<label class="grid max-w-xs gap-1">
+			<span class="text-xs font-normal text-muted-emphasis">所属</span>
 			<AppSelect items={args.items} value={args.value} />
-		</div>
+		</label>
 	{/snippet}
 </Story>
 
 <Story name="Invalid">
 	{#snippet template(args)}
 		<div class="max-w-xs">
-			<AppSelect items={args.items} placeholder="チームを選ぶ" aria-invalid="true" />
+			<AppSelect
+				items={args.items}
+				placeholder="チームを選ぶ"
+				aria-invalid="true"
+				aria-label="A側チーム"
+			/>
 		</div>
 	{/snippet}
 </Story>
@@ -52,13 +58,14 @@
 <!-- 複数選択。選べない項目は disabled -->
 <Story name="Multiple">
 	{#snippet template()}
-		<div class="max-w-xs">
+		<label class="grid max-w-xs gap-1">
+			<span class="text-xs font-normal text-muted-emphasis">出場する選手</span>
 			<AppMultipleSelect
 				name="players"
 				placeholder="選手を選ぶ"
 				value={['sci']}
 				items={[...teams.slice(0, 3), { value: 'out', label: '出場停止の選手', disabled: true }]}
 			/>
-		</div>
+		</label>
 	{/snippet}
 </Story>

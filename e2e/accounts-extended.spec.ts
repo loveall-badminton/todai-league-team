@@ -14,8 +14,8 @@ test.describe.serial('extended account management', () => {
 	test('shows the team select only when the account type is team', async ({ page }) => {
 		await page.goto('/settings/accounts');
 		const form = page.locator('form').filter({ has: page.getByRole('button', { name: '発行' }) });
-		const type = form.getByRole('button', { name: '種別' });
-		const team = form.getByRole('button', { name: 'チーム', exact: true });
+		const type = form.getByRole('combobox', { name: '種別' });
+		const team = form.getByRole('combobox', { name: 'チーム', exact: true });
 
 		await expect(team).toHaveCount(0);
 		await choose(type, 'チーム');

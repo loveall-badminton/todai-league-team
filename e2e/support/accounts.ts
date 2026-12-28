@@ -11,9 +11,9 @@ export async function createAccount(
 ) {
 	await page.goto('/settings/accounts');
 	const form = page.locator('form').filter({ has: page.getByRole('button', { name: '発行' }) });
-	if (account.type) await choose(form.getByRole('button', { name: '種別' }), account.type);
+	if (account.type) await choose(form.getByRole('combobox', { name: '種別' }), account.type);
 	if (account.team)
-		await choose(form.getByRole('button', { name: 'チーム', exact: true }), account.team);
+		await choose(form.getByRole('combobox', { name: 'チーム', exact: true }), account.team);
 	await form.getByRole('textbox', { name: 'ID' }).fill(account.accountId);
 	await form.getByRole('textbox', { name: '表示名' }).fill(account.name);
 	await form.locator('input[name^="password/"]').fill(account.password);
