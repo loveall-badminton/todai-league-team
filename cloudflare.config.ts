@@ -2,7 +2,7 @@ import { bindings, defineConfig } from 'cf/config';
 import {
 	COMPATIBILITY_DATE,
 	COMPATIBILITY_FLAGS,
-	observability,
+	OBSERVABILITY,
 	cloudflareEnvironment
 } from './cloudflare.environments.ts';
 
@@ -17,7 +17,7 @@ export default defineConfig(({ mode }) => {
 			compatibilityFlags: COMPATIBILITY_FLAGS,
 			workersDev: true,
 			previewUrls: true,
-			observability: observability(mode),
+			observability: OBSERVABILITY,
 			env: {
 				// 認証エンドポイントのレート制限(src/lib/server/ratelimit.ts)。会場では同じ Wi-Fi
 				// (同一 IP)から多数がログインするため IP 単位で 30 回/分

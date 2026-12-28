@@ -2,7 +2,7 @@ import { bindings, defineConfig, exports } from 'cf/config';
 import {
 	COMPATIBILITY_DATE,
 	COMPATIBILITY_FLAGS,
-	observability,
+	OBSERVABILITY,
 	cloudflareEnvironment
 } from '../../cloudflare.environments.ts';
 
@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
 			compatibilityFlags: COMPATIBILITY_FLAGS,
 			workersDev: false,
 			previewUrls: false,
-			observability: observability(mode),
+			observability: OBSERVABILITY,
 			exports: {
 				RealtimeLiveBoard: exports.durableObject({ storage: 'sqlite' }),
 				RealtimeMatchActionCoordinator: exports.durableObject({ storage: 'sqlite' })
