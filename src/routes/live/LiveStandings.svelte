@@ -112,8 +112,10 @@
 									class={cn(
 										'w-8 shrink-0 text-center text-sm font-bold tabular-nums',
 										entry.confirmed ? 'text-zinc-800' : 'text-muted'
-									)}>{entry.rank}位</span
+									)}
 								>
+									{entry.rank}位
+								</span>
 								<span
 									class={cn(
 										'min-w-0 flex-1 text-sm',

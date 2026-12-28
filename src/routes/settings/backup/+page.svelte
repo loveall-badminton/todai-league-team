@@ -91,11 +91,12 @@
 			<AppButton variant="secondary" href={fileUrl('emergency.pdf')} target="_blank">
 				緊急PDFを開く
 			</AppButton>
-			<AppButton variant="secondary" href={fileUrl('scores.csv')}>スコアCSVをダウンロード</AppButton
-			>
-			<AppButton variant="secondary" href={fileUrl('state.json')}
-				>state.jsonをダウンロード</AppButton
-			>
+			<AppButton variant="secondary" href={fileUrl('scores.csv')}>
+				スコアCSVをダウンロード
+			</AppButton>
+			<AppButton variant="secondary" href={fileUrl('state.json')}>
+				state.jsonをダウンロード
+			</AppButton>
 		</div>
 		{#if message}
 			<p class="mt-2 text-sm text-success">{message}</p>

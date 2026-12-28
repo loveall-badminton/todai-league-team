@@ -64,9 +64,9 @@
 						<Dialog.Title class={styles.title()}><PhraseText text={title} /></Dialog.Title>
 					{/if}
 					{#if description}
-						<Dialog.Description class={styles.description()}
-							><PhraseText text={description} /></Dialog.Description
-						>
+						<Dialog.Description class={styles.description()}>
+							<PhraseText text={description} />
+						</Dialog.Description>
 					{/if}
 				</div>
 				{#if closeButton}

@@ -21,9 +21,9 @@
 				&copy; {year} LOVE ALL
 			</span>
 
-			<span class="hidden text-muted-foreground/75 select-none @sm:inline" aria-hidden="true"
-				>·</span
-			>
+			<span class="hidden text-muted-foreground/75 select-none @sm:inline" aria-hidden="true">
+				·
+			</span>
 
 			<span>
 				Licensed under

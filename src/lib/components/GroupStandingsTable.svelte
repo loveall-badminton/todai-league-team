@@ -54,15 +54,15 @@
 						{team.name}
 					</th>
 				{/each}
-				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}
-					>団体</th
-				>
-				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}
-					>種目</th
-				>
-				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}
-					>ゲーム</th
-				>
+				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}>
+					団体
+				</th>
+				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}>
+					種目
+				</th>
+				<th class={tableHeadCell({ align: 'center', compact: true, class: 'w-12 sm:w-16' })}>
+					ゲーム
+				</th>
 				{@render extraHead?.()}
 			</tr>
 		</thead>

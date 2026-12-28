@@ -106,14 +106,14 @@
 								</div>
 							</td>
 
-							<td class={tableCell({ class: 'hidden sm:table-cell' })}
-								><AccountTypeBadge {accountType} /></td
-							>
+							<td class={tableCell({ class: 'hidden sm:table-cell' })}>
+								<AccountTypeBadge {accountType} />
+							</td>
 
 							<td class={tableCell({ class: 'hidden md:table-cell' })}>
-								<span class="text-xs text-muted-emphasis"
-									>{teamName(account.profile?.teamId) || '—'}</span
-								>
+								<span class="text-xs text-muted-emphasis">
+									{teamName(account.profile?.teamId) || '—'}
+								</span>
 							</td>
 							<td class={tableCell()}>
 								<div class="flex items-center justify-end gap-3">

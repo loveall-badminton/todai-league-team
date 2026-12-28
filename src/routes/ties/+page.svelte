@@ -119,9 +119,9 @@
 			/>
 		{/if}
 
-		<AppButton type="button" onclick={() => (dialogOpen = true)}
-			><Plus class="size-4" /> 新規作成</AppButton
-		>
+		<AppButton type="button" onclick={() => (dialogOpen = true)}>
+			<Plus class="size-4" /> 新規作成
+		</AppButton>
 	</div>
 {/snippet}
 

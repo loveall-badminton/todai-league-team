@@ -81,9 +81,9 @@
 		<div class="space-y-2">
 			{#each FONT_WEIGHTS as weight (weight.className)}
 				<p class="text-base text-default {weight.className}">
-					<span class="inline-block w-28 font-mono text-xs font-normal text-muted"
-						>{weight.className}</span
-					>東大リーグ 15–11
+					<span class="inline-block w-28 font-mono text-xs font-normal text-muted">
+						{weight.className}
+					</span>東大リーグ 15–11
 					<span class="text-xs font-normal text-muted-foreground">{weight.use}</span>
 				</p>
 			{/each}

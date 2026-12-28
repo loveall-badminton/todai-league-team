@@ -32,15 +32,15 @@
 	<form {...create} class="space-y-4">
 		<div class="grid gap-3 sm:grid-cols-2">
 			<label class="space-y-1">
-				<span class="text-xs font-normal text-muted-emphasis"
-					>コード <span class="text-danger">*</span></span
-				>
+				<span class="text-xs font-normal text-muted-emphasis">
+					コード <span class="text-danger">*</span>
+				</span>
 				<AppInput {...create.fields.tieCode.as('text', '')} placeholder="A-1" required />
 			</label>
 			<label class="space-y-1">
-				<span class="text-xs font-normal text-muted-emphasis"
-					>得点ルール <span class="text-danger">*</span></span
-				>
+				<span class="text-xs font-normal text-muted-emphasis">
+					得点ルール <span class="text-danger">*</span>
+				</span>
 				<AppSelect
 					{...create.fields.scoringRuleId.as('select', data.scoringRules[0]?.id ?? '')}
 					required

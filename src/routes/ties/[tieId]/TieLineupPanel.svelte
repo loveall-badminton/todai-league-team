@@ -69,9 +69,9 @@
 				{/if}
 			{:else if subStatus === 'submitted'}
 				{#if teamId}
-					<AppButton variant="successSoft" size="sm" onclick={() => onLock(teamId)}
-						>承認する</AppButton
-					>
+					<AppButton variant="successSoft" size="sm" onclick={() => onLock(teamId)}>
+						承認する
+					</AppButton>
 				{/if}
 			{/if}
 		</div>

@@ -100,9 +100,9 @@
 	<div class="divide-y divide-border-subtle">
 		<div class="space-y-2 px-5 py-4">
 			<div class="flex items-center justify-between">
-				<label for="{uid}-reminder" class="text-xs font-normal text-zinc-600"
-					>オーダー提出催促</label
-				>
+				<label for="{uid}-reminder" class="text-xs font-normal text-zinc-600">
+					オーダー提出催促
+				</label>
 				<CopyButton text={reminderText} label="催促文をコピー" />
 			</div>
 			<AppTextarea id="{uid}-reminder" bind:value={reminderText} rows={5} class="text-xs" />

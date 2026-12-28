@@ -99,8 +99,10 @@
 				type="button"
 				onclick={() => (bannerDismissed = true)}
 				class="text-warning/70 hover:text-warning"
-				aria-label="閉じる">✕</button
+				aria-label="閉じる"
 			>
+				✕
+			</button>
 		</div>
 	</div>
 {/if}
@@ -114,8 +116,10 @@
 				isTabActive(livePath)
 					? 'bg-surface text-zinc-900 shadow-sm'
 					: 'text-muted-foreground hover:bg-zinc-50 hover:text-default'
-			)}>進行表</a
+			)}
 		>
+			進行表
+		</a>
 		<a
 			href={standingsPath}
 			class={cn(
@@ -123,8 +127,10 @@
 				isTabActive(standingsPath)
 					? 'bg-surface text-zinc-900 shadow-sm'
 					: 'text-muted-foreground hover:bg-zinc-50 hover:text-default'
-			)}>順位表</a
+			)}
 		>
+			順位表
+		</a>
 	</nav>
 {/if}
 
