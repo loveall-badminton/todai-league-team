@@ -28,6 +28,11 @@ export async function startGame(page: Page) {
 	await expect(scoreButtons(page).first()).toBeEnabled();
 }
 
+/** 端末に貯まった得点がすべてサーバーに記録されるまで待つ */
+export async function waitForScoresSent(page: Page) {
+	await expect(page.locator('[data-unsent]')).toHaveAttribute('data-unsent', '0');
+}
+
 /** 片側に count 点入れる。最後の記録が終わるまで待つ */
 export async function scoreRallies(page: Page, side: 0 | 1, count: number) {
 	const button = scoreButtons(page).nth(side);
@@ -35,7 +40,7 @@ export async function scoreRallies(page: Page, side: 0 | 1, count: number) {
 		await expect(button).toBeEnabled();
 		await button.click();
 	}
-	await expect(button).toBeEnabled();
+	await waitForScoresSent(page);
 }
 
 /** ゲームが終わる(次ゲーム開始か試合終了になる)まで、片側に点を入れ続ける */
@@ -45,7 +50,7 @@ export async function scoreUntilGameEnds(page: Page, side: 0 | 1, maxRallies = 6
 	const gameEnded = startGameHeading(page).or(matchEndedHeading(page));
 	for (let i = 0; i < maxRallies; i++) {
 		await expect(enabledButton.or(gameEnded).first()).toBeVisible();
-		if (await gameEnded.isVisible()) return;
+		if (await gameEnded.isVisible()) return waitForScoresSent(page);
 		await button.click();
 	}
 	throw new Error(`${maxRallies} 点入れてもゲームが終わらなかった`);

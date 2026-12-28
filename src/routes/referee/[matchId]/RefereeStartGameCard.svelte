@@ -20,7 +20,8 @@
 		accentLeft,
 		accentRight,
 		onchangeends,
-		onresult
+		onresult,
+		waiting = false
 	}: {
 		status: 'scheduled' | 'interval';
 		currentGameNo: number;
@@ -35,6 +36,8 @@
 		onchangeends: () => void;
 		/** フォーム送信後の結果(start.result / startGame.result)を受け取る */
 		onresult: (result: unknown) => Promise<void>;
+		/** 送信待ちの記録がある。サーバーの状態が追いつくまで開始できない */
+		waiting?: boolean;
 	} = $props();
 
 	let initialServerPlayerId = $state('');
@@ -92,7 +95,9 @@
 				start.fields.initialReceiverPlayerId.as('select').name
 			)}
 			<div class="sm:col-span-2">
-				<AppButton type="submit" size="lg" class="w-full font-bold">開始</AppButton>
+				<AppButton type="submit" size="lg" class="w-full font-bold" disabled={waiting}>
+					{waiting ? '送信待ちの記録を送っています' : '開始'}
+				</AppButton>
 			</div>
 		</form>
 	{:else}
@@ -103,7 +108,9 @@
 				startGame.fields.initialReceiverPlayerId.as('select').name
 			)}
 			<div class="sm:col-span-2">
-				<AppButton type="submit" size="lg" class="w-full font-bold">開始</AppButton>
+				<AppButton type="submit" size="lg" class="w-full font-bold" disabled={waiting}>
+					{waiting ? '送信待ちの記録を送っています' : '開始'}
+				</AppButton>
 			</div>
 		</form>
 	{/if}

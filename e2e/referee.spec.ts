@@ -7,7 +7,8 @@ import {
 	scoreRallies,
 	scoreUntilGameEnds,
 	startGame,
-	startGameHeading
+	startGameHeading,
+	waitForScoresSent
 } from './support/referee';
 
 test.describe.serial('referee scoring', () => {
@@ -122,7 +123,7 @@ test.describe.serial('referee scoring', () => {
 
 		// 「未送信」と出て、同じ操作として送り直される。二重には記録されない
 		await expect(
-			page.getByRole('status').filter({ hasText: '未送信の操作があります' })
+			page.getByRole('status').filter({ hasText: '未送信の記録があります' })
 		).toBeVisible();
 		await expect(page.getByRole('status')).toBeHidden();
 		await expect(scoreButtons(page).first()).toBeEnabled();
@@ -130,6 +131,106 @@ test.describe.serial('referee scoring', () => {
 
 		await page.reload();
 		await expect(undo).toContainText('得点 (1–0)');
+
+		await undo.click();
+		await expect(undo).toContainText('サービス設定');
+	});
+
+	test('keeps scoring while offline and sends the points once back online', async ({
+		page,
+		context
+	}) => {
+		await page.goto(matchUrl);
+		const undo = page.getByRole('button', { name: /取り消し/ });
+		const unsent = page.getByRole('status').filter({ hasText: '未送信の記録があります' });
+		await expect(undo).toContainText('サービス設定');
+
+		await context.setOffline(true);
+		for (let i = 0; i < 3; i++) await scoreButtons(page).first().click();
+		// 通信がなくても、点数はその場で進む
+		await expect(undo).toContainText('得点 (3–0)');
+		await expect(unsent).toContainText('3 件');
+
+		// まだ送っていない点は、端末から消すだけで取り消せる
+		await undo.click();
+		await expect(undo).toContainText('得点 (2–0)');
+		await expect(unsent).toContainText('2 件');
+
+		await context.setOffline(false);
+		await waitForScoresSent(page);
+		await expect(unsent).toBeHidden();
+
+		await page.reload();
+		await expect(undo).toContainText('得点 (2–0)');
+		await undo.click();
+		await expect(undo).toContainText('得点 (1–0)');
+		await undo.click();
+		await expect(undo).toContainText('サービス設定');
+	});
+
+	test('points not sent yet survive a reload', async ({ page }) => {
+		await page.goto(matchUrl);
+		const undo = page.getByRole('button', { name: /取り消し/ });
+		await expect(undo).toContainText('サービス設定');
+
+		// 得点の送信だけが届かない
+		await page.route('**/_app/remote/**', (route) =>
+			route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()
+		);
+		await scoreButtons(page).nth(1).click();
+		await scoreButtons(page).nth(1).click();
+		await expect(undo).toContainText('得点 (0–2)');
+
+		// 読み込み直しても、端末に残した点が出る
+		await page.reload();
+		await expect(undo).toContainText('得点 (0–2)');
+		const unsent = page.getByRole('status').filter({ hasText: '未送信の記録があります' });
+		await expect(unsent).toContainText('2 件');
+
+		await page.unrouteAll({ behavior: 'wait' });
+		await unsent.getByRole('button', { name: '今すぐ再送' }).click();
+		await waitForScoresSent(page);
+
+		await page.reload();
+		await expect(undo).toContainText('得点 (0–2)');
+		await undo.click();
+		await expect(undo).toContainText('得点 (0–1)');
+		await undo.click();
+		await expect(undo).toContainText('サービス設定');
+	});
+
+	test('drops the points not sent when another device recorded first', async ({
+		page,
+		browser
+	}) => {
+		await page.goto(matchUrl);
+		const undo = page.getByRole('button', { name: /取り消し/ });
+		await expect(undo).toContainText('サービス設定');
+
+		// この端末の送信は届かないまま、ほかの端末が 1 点記録する
+		await page.route('**/_app/remote/**', (route) =>
+			route.request().method() === 'POST' ? route.abort('internetdisconnected') : route.fallback()
+		);
+		await scoreButtons(page).first().click();
+		await scoreButtons(page).first().click();
+		await expect(undo).toContainText('得点 (2–0)');
+
+		// ほかの端末(端末の保存場所も別)
+		const otherDevice = await browser.newContext({ storageState: 'e2e/.auth/user.json' });
+		const other = waitForHydrationOnLoad(await otherDevice.newPage());
+		await other.goto(matchUrl);
+		await scoreRallies(other, 1, 1);
+		await otherDevice.close();
+
+		await page.unrouteAll({ behavior: 'wait' });
+		await page
+			.getByRole('status')
+			.filter({ hasText: '未送信の記録があります' })
+			.getByRole('button', { name: '今すぐ再送' })
+			.click();
+		await expect(page.getByText('ほかの端末で先に記録されていました')).toBeVisible();
+		await expect(undo).toContainText('得点 (0–1)');
+		await waitForScoresSent(page);
 
 		await undo.click();
 		await expect(undo).toContainText('サービス設定');

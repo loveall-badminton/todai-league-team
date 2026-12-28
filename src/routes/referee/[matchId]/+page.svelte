@@ -23,9 +23,22 @@
 	import RefereeScoresheet from './RefereeScoresheet.svelte';
 	import RefereeStartGameCard from './RefereeStartGameCard.svelte';
 	import { CourtEnds } from './courtEnds.svelte';
-	import { ScoreSender, type ActionMeta } from './scoreSender.svelte';
+	import { ScoreQueue, type DropReason } from './scoreQueue.svelte';
 	import RefereeSendStatus from './RefereeSendStatus.svelte';
-	import { rallyWonCommand, undoCommand } from './referee.remote';
+	import {
+		cutoffCommand,
+		forfeitCommand,
+		letCalledCommand,
+		rallyWonCommand,
+		retireCommand,
+		undoCommand
+	} from './referee.remote';
+	import {
+		planUndo,
+		withPendingScores,
+		type PendingAction,
+		type PendingScore
+	} from './pendingScores';
 	import { hasFormError, undoLabel as buildUndoLabel, playerOptions } from './refereeUtils';
 	import { Undo2 } from '@lucide/svelte';
 	import { findUndoTarget } from '#lib/domain/undo.ts';
@@ -41,25 +54,84 @@
 			applyRefereeScorePayload(payload, current)
 	});
 
-	let matchState = $derived(scoreView.value.state);
-	let matchEvents = $derived(scoreView.value.events);
+	type ScoreActionResult =
+		| { error: string; conflict?: boolean; retryable?: boolean }
+		| { scorePayload: LiveTopicPayloadMap['score'] };
+
+	function sendPendingScore(item: PendingScore): Promise<ScoreActionResult> {
+		const meta = { idempotencyKey: item.key, observedSeqNo: item.observedSeqNo };
+		const action = item.action;
+		switch (action.type) {
+			case 'rally_won':
+				return rallyWonCommand({ side: action.side, ...meta });
+			case 'let_called':
+				return letCalledCommand({ reason: action.reason, note: action.note, ...meta });
+			case 'side_forfeited':
+				return forfeitCommand({ side: action.side, ...meta });
+			case 'side_retired':
+				return retireCommand({ side: action.side, ...meta });
+			case 'undo':
+				return undoCommand(meta);
+		}
+	}
+
+	// 得点操作は端末に貯めて古い順に送る。通信が切れても付け続けられ、読み込み直しても消えない
+	const queue = new ScoreQueue({
+		storageKey: () => `referee-pending-scores:${data.state.matchId}`,
+		send: sendPendingScore,
+		onRecorded: async (payload) => {
+			if (scoreView.apply(payload) === 'refresh') await refreshAll();
+		},
+		onDropped: handleDropped
+	});
+	onMount(() => queue.load());
+	onDestroy(() => queue.dispose());
+
+	let dropped = $state<{ count: number; reason: string } | null>(null);
+
+	async function handleDropped(items: PendingScore[], reason: DropReason) {
+		if (reason.kind === 'conflict') {
+			dropped = { count: items.length, reason: 'ほかの端末で先に記録されていました' };
+		} else if (reason.kind === 'rejected') {
+			dropped = { count: items.length, reason: reason.error };
+		}
+		await refreshAll();
+	}
+
+	// 画面に出すのは、サーバーの状態に未送信の操作を重ねたもの
+	let view = $derived(withPendingScores(scoreView.value, queue.items, data.players));
+	let matchState = $derived(view.state);
+	let matchEvents = $derived(view.events);
+	let waitingForSend = $derived(queue.items.length > 0);
+
+	function record(action: PendingAction, label: string) {
+		if (view.blocked) return;
+		dropped = null;
+		queue.add(action, label, matchState.lastSeqNo);
+	}
+
+	function undoLast() {
+		const plan = planUndo(view, queue.items);
+		if (!plan || view.blocked) return;
+		if (plan.kind === 'remove') {
+			queue.removeLast();
+			return;
+		}
+		record(
+			plan.action,
+			lastUndoableEvent ? `取り消し（${undoLabel(lastUndoableEvent)}）` : '取り消し'
+		);
+	}
+
+	async function cutoff() {
+		const result = await cutoffCommand();
+		await handleScoreActionResult(result);
+	}
 
 	function applyRealtimeUpdate(update: RealtimeUpdate<'score'>): 'applied' | 'refresh' | 'ignore' {
 		if (!hasScoreUpdate(update.data)) return 'refresh';
 		return scoreView.apply(update.data.score);
 	}
-
-	type ScoreActionResult =
-		| { error: string; conflict?: boolean; retryable?: boolean }
-		| { scorePayload: LiveTopicPayloadMap['score'] };
-
-	// 得点操作の送信。冪等キーと表示中の連番を付けて送り、送れなかったら同じキーで送り直す
-	const sender = new ScoreSender<ScoreActionResult>({
-		getObservedSeqNo: () => matchState.lastSeqNo,
-		onResult: handleScoreActionResult,
-		onDiscard: refreshAll
-	});
-	onDestroy(() => sender.dispose());
 
 	async function handleScoreActionResult(result: ScoreActionResult) {
 		if ('error' in result) {
@@ -69,13 +141,6 @@
 			return;
 		}
 		if (scoreView.apply(result.scorePayload) === 'refresh') await refreshAll();
-	}
-
-	function sendScoreAction(
-		label: string,
-		request: (meta: ActionMeta) => Promise<ScoreActionResult>
-	): Promise<void> {
-		return sender.send(label, request);
 	}
 
 	function hasScorePayload(v: unknown): v is { scorePayload: LiveTopicPayloadMap['score'] } {
@@ -101,7 +166,6 @@
 	// 試合開始前は、開始の設定だけを出す(押せない得点ボタンや空の得点表を並べない)
 	let isBeforeStart = $derived(matchState.status === 'scheduled');
 	let isScoringLocked = $derived(isLocked || !!data.match.winnerConfirmedAt);
-	let scoreActionPending = $derived(sender.busy);
 
 	// サーバーと同じ規則で、直前の操作だけを取り消しの対象にする(棄権のあとなら棄権を取り消す)
 	let lastUndoableEvent = $derived(findUndoTarget(matchEvents));
@@ -168,9 +232,7 @@
 		{ side: leftSide, name: leftSideName, players: leftSidePlayers, accent: leftAccent },
 		{ side: rightSide, name: rightSideName, players: rightSidePlayers, accent: rightAccent }
 	]);
-	let scoreDisabled = $derived(
-		matchState.status !== 'playing' || isScoringLocked || scoreActionPending
-	);
+	let scoreDisabled = $derived(matchState.status !== 'playing' || isScoringLocked || view.blocked);
 </script>
 
 <svelte:head>
@@ -179,7 +241,7 @@
 
 <!-- 試合が確定するまでは画面を消さない(スマホを置いてラリーを見ている間に暗くならないように) -->
 <h1 class="sr-only">スコア入力</h1>
-<div class="grid gap-4" {@attach !isLocked && keepScreenOn}>
+<div class="grid gap-4" data-unsent={queue.items.length} {@attach !isLocked && keepScreenOn}>
 	<!-- Header -->
 	<div class="flex items-center justify-between text-xs text-muted">
 		<span class="text-center">
@@ -207,7 +269,7 @@
 			{winnerConfirmed}
 			{hasRefereeName}
 			{isLocked}
-			{isScoringLocked}
+			isScoringLocked={isScoringLocked || waitingForSend}
 			{scoreText}
 		/>
 	{/if}
@@ -227,10 +289,11 @@
 			accentRight={rightAccent}
 			onchangeends={doChangeEnds}
 			onresult={handleStartFormResult}
+			waiting={waitingForSend}
 		/>
 	{/if}
 
-	<RefereeSendStatus {sender} />
+	<RefereeSendStatus {queue} {dropped} ondismiss={() => (dropped = null)} />
 
 	{#if !isBeforeStart}
 		<!-- Score + tap buttons -->
@@ -243,10 +306,7 @@
 					accent={card.accent}
 					serviceActive={matchState.service?.servingSide === card.side}
 					disabled={scoreDisabled}
-					onscore={() =>
-						sendScoreAction(`${card.name} 得点`, (meta) =>
-							rallyWonCommand({ side: card.side, ...meta })
-						)}
+					onscore={() => record({ type: 'rally_won', side: card.side }, `${card.name} 得点`)}
 				/>
 			{/each}
 		</div>
@@ -272,12 +332,8 @@
 			variant="secondary"
 			class="w-full justify-start px-4 py-2.5 text-left"
 			type="button"
-			disabled={!lastUndoableEvent || isScoringLocked || scoreActionPending}
-			onclick={() =>
-				sendScoreAction(
-					lastUndoableEvent ? `取り消し（${undoLabel(lastUndoableEvent)}）` : '取り消し',
-					(meta) => undoCommand(meta)
-				)}
+			disabled={!lastUndoableEvent || isScoringLocked || view.blocked}
+			onclick={undoLast}
 		>
 			<Undo2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
 			<span class="min-w-0">
@@ -299,7 +355,9 @@
 		<RefereeAdvancedControls
 			{sideAName}
 			{sideBName}
-			{sendScoreAction}
+			{record}
+			{cutoff}
+			waiting={waitingForSend}
 			beforeStart={isBeforeStart}
 		/>
 	{/if}

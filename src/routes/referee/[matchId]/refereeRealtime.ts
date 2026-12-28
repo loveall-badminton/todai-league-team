@@ -66,7 +66,7 @@ export function applyRefereeScorePayload(
 	};
 }
 
-function toRefereeEventView(event: LiveScoreEvent): RefereeEventView {
+export function toRefereeEventView(event: LiveScoreEvent): RefereeEventView {
 	return {
 		id: `live-${event.seqNo}`,
 		seqNo: event.seqNo!,
