@@ -20,14 +20,31 @@ describe('CollapsibleSection.svelte', () => {
 		expect(details(result.container).open).toBe(false);
 	});
 
-	it('opens when the title is clicked, and closes on the second click', async () => {
+	it('opens when the title is clicked, and closes after shrinking on the second click', async () => {
 		const result = await render(CollapsibleSection, { props: { title: '詳細' } });
 		const summary = page.getByText('詳細');
+		const body = () => result.container.querySelector('details > div');
 
 		await summary.click();
 		expect(details(result.container).open).toBe(true);
+		await expect.poll(() => body()?.classList.contains('grid-rows-[1fr]')).toBe(true);
+
 		await summary.click();
-		expect(details(result.container).open).toBe(false);
+		// 縮め終わるまでは中身を描いたまま
+		expect(body()).toHaveClass('grid-rows-[0fr]');
+		await expect.poll(() => details(result.container).open).toBe(false);
+	});
+
+	it('follows the browser when it opens the details itself', async () => {
+		const result = await render(CollapsibleSection, { props: { title: '詳細' } });
+		const element = details(result.container);
+
+		element.open = true;
+		await expect
+			.poll(() =>
+				result.container.querySelector('details > div')?.classList.contains('grid-rows-[1fr]')
+			)
+			.toBe(true);
 	});
 
 	it('puts the class on the title row', async () => {
