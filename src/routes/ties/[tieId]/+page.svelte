@@ -197,8 +197,10 @@
 <header>
 	<a
 		class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-zinc-700"
-		href={resolve('ties')}><ArrowLeft class="size-3" /> 対戦一覧</a
+		href={resolve('ties')}
 	>
+		<ArrowLeft class="size-3" /> 対戦一覧
+	</a>
 
 	<div class="mt-2">
 		<PageHeader
@@ -270,9 +272,9 @@
 			<div class="flex items-center gap-3 pt-1">
 				<AppButton type="submit" variant="primary">保存</AppButton>
 
-				<AppButton type="button" variant="secondary" onclick={() => (editing = false)}
-					>キャンセル</AppButton
-				>
+				<AppButton type="button" variant="secondary" onclick={() => (editing = false)}>
+					キャンセル
+				</AppButton>
 			</div>
 		</TieEditForm>
 	{:else}

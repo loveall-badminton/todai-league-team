@@ -64,8 +64,8 @@
 		{/if}
 	</div>
 	{#if label}
-		<span class={cn('text-sm', variantStyles[variant].label, disabled && 'opacity-50', labelClass)}
-			>{label}</span
-		>
+		<span class={cn('text-sm', variantStyles[variant].label, disabled && 'opacity-50', labelClass)}>
+			{label}
+		</span>
 	{/if}
 </Checkbox.Root>

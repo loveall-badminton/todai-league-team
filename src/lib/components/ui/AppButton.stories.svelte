@@ -21,8 +21,10 @@
 			size={args.size}
 			disabled={args.disabled}
 			loading={args.loading}
-			type="button">保存する</AppButton
+			type="button"
 		>
+			保存する
+		</AppButton>
 	{/snippet}
 </Story>
 

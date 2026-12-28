@@ -112,15 +112,15 @@
 	<div>
 		<div class="mb-2 flex items-center gap-3">
 			<span class="flex items-center gap-1 text-2xs text-court-a">
-				<svg width="16" height="8"
-					><line x1="0" y1="4" x2="16" y2="4" class="stroke-court-a-solid" stroke-width="2" /></svg
-				>
+				<svg width="16" height="8">
+					<line x1="0" y1="4" x2="16" y2="4" class="stroke-court-a-solid" stroke-width="2" />
+				</svg>
 				{nameA}
 			</span>
 			<span class="flex items-center gap-1 text-2xs text-court-b">
-				<svg width="16" height="8"
-					><line x1="0" y1="4" x2="16" y2="4" class="stroke-court-b-solid" stroke-width="2" /></svg
-				>
+				<svg width="16" height="8">
+					<line x1="0" y1="4" x2="16" y2="4" class="stroke-court-b-solid" stroke-width="2" />
+				</svg>
 				{nameB}
 			</span>
 		</div>
@@ -151,8 +151,10 @@
 								text-anchor="end"
 								dominant-baseline="middle"
 								font-size="9"
-								class="fill-muted">{tick}</text
+								class="fill-muted"
 							>
+								{tick}
+							</text>
 						{/each}
 
 						<!-- X axis line -->

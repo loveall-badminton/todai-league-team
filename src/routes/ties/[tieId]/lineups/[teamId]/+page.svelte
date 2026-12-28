@@ -212,9 +212,9 @@
 					<AppButton type="button" variant="secondary" size="sm" onclick={discardPendingLocalDraft}>
 						破棄する
 					</AppButton>
-					<AppButton type="button" size="sm" onclick={applyPendingLocalDraft}
-						>下書きを読み込む</AppButton
-					>
+					<AppButton type="button" size="sm" onclick={applyPendingLocalDraft}>
+						下書きを読み込む
+					</AppButton>
 				</div>
 			</div>
 		</Notice>

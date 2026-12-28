@@ -14,9 +14,9 @@
 
 <Story name="Playground">
 	{#snippet template(args)}
-		<Notice tone={args.tone} icon={args.icon}
-			>提出済みです。変更する場合はそのまま編集して再提出してください。</Notice
-		>
+		<Notice tone={args.tone} icon={args.icon}>
+			提出済みです。変更する場合はそのまま編集して再提出してください。
+		</Notice>
 	{/snippet}
 </Story>
 
@@ -24,9 +24,9 @@
 	{#snippet template()}
 		<div class="space-y-2">
 			{#each NOTICE_TONES as tone (tone)}
-				<Notice {tone}
-					><span class="font-mono text-xs">{tone}</span> — 画面に残しておく説明や注意</Notice
-				>
+				<Notice {tone}>
+					<span class="font-mono text-xs">{tone}</span> — 画面に残しておく説明や注意
+				</Notice>
 			{/each}
 		</div>
 	{/snippet}

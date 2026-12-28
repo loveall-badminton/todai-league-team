@@ -152,9 +152,9 @@
 				</div>
 				<div class="flex items-center gap-2">
 					<AppButton type="submit">保存</AppButton>
-					<AppButton type="button" variant="secondary" onclick={() => (isEditing = false)}
-						>キャンセル</AppButton
-					>
+					<AppButton type="button" variant="secondary" onclick={() => (isEditing = false)}>
+						キャンセル
+					</AppButton>
 				</div>
 			</form>
 			<ConfirmDialog

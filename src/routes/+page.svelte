@@ -30,9 +30,9 @@
 			shouldRefresh={(update) => shouldRefreshOnScheduleOrTerminalScore(update)}
 		/>
 
-		<AppButton variant="secondary" href={resolve('settings')}
-			><Settings class="h-4 w-4" /> 設定</AppButton
-		>
+		<AppButton variant="secondary" href={resolve('settings')}>
+			<Settings class="h-4 w-4" /> 設定
+		</AppButton>
 	</div>
 {/snippet}
 
@@ -97,9 +97,9 @@
 	{#snippet header()}
 		<h2 class="text-base font-bold text-default">これからの対戦</h2>
 
-		<a href={resolve('ties')} class="text-xs font-normal text-muted-foreground hover:text-default"
-			>すべて見る <ArrowRight class="inline size-3" /></a
-		>
+		<a href={resolve('ties')} class="text-xs font-normal text-muted-foreground hover:text-default">
+			すべて見る <ArrowRight class="inline size-3" />
+		</a>
 	{/snippet}
 	<div class="divide-y divide-zinc-100">
 		{#each upcoming as tie (tie.id)}

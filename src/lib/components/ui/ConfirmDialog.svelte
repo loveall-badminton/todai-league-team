@@ -93,9 +93,9 @@
 	{/snippet}
 	{@render children?.()}
 	{#snippet footer()}
-		<AppButton type="button" variant="secondary" onclick={() => (open = false)}
-			>キャンセル</AppButton
-		>
+		<AppButton type="button" variant="secondary" onclick={() => (open = false)}>
+			キャンセル
+		</AppButton>
 		<AppButton type="button" onclick={confirm} variant={confirmVariant} class={confirmClass}>
 			{confirmLabel}
 		</AppButton>
