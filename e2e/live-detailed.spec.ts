@@ -1,6 +1,6 @@
 import { test, expect, waitForHydrationOnLoad, type Page } from './support/fixtures';
 import { makeTeam, setUpStartedTie } from './support/league';
-import { scoreRallies, startGame } from './support/referee';
+import { playMatchToEnd, scoreRallies, scoreUntilGameEnds, startGame } from './support/referee';
 
 const TS = Date.now();
 const TEAM_A = makeTeam(`Live-A-${TS}`, `Live-A-${TS}`);
@@ -100,6 +100,28 @@ test.describe.serial('live page with real data', () => {
 				)
 			)
 			.toBe(true);
+	});
+
+	test('a rubber that ends throws confetti on an open live page', async ({ page }) => {
+		test.setTimeout(90_000);
+		const errors: string[] = [];
+		page.on('console', (msg) => {
+			if (msg.type() === 'error') errors.push(msg.text());
+		});
+		await page.goto(`/live/ties/${tieId}`);
+		await expect(page.getByText('ライブ更新').first()).toBeVisible({ timeout: 15_000 });
+		// 開いたときにもう終わっている種目には出さない。紙吹雪の canvas はまだない
+		await expect(page.locator('body > canvas')).toHaveCount(0);
+
+		const referee = waitForHydrationOnLoad(await page.context().newPage());
+		await referee.goto(refereeUrl);
+		await scoreUntilGameEnds(referee, 0);
+		await playMatchToEnd(referee, 0);
+		await referee.close();
+
+		// 勝った側から紙吹雪を描く canvas が出る。CSP に止められていないこと(Worker を使わない)
+		await expect(page.locator('body > canvas')).toHaveCount(1);
+		expect(errors).toHaveLength(0);
 	});
 
 	test('the live WebSocket refuses visitors without a session', async ({ browser }) => {

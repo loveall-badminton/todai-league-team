@@ -17,6 +17,8 @@
 	import { ChevronDown, MapPin } from '@lucide/svelte';
 	import { cn } from '#lib/utils/cn.ts';
 	import { flashOnChange } from '#lib/attachments/changeFeedback.ts';
+	import { confettiOnWin } from '#lib/attachments/confetti.ts';
+	import { RUBBER_WINS_TO_CLINCH } from '#lib/domain/tieProgress.ts';
 	import {
 		filterScorePointsByGame,
 		getScoreProgressionGameNos
@@ -41,6 +43,14 @@
 	}: Props = $props();
 
 	let byMatchId = $derived(progressionQuery.current?.byMatchId ?? {});
+
+	// 種目の勝ちは届いた得点からすぐ分かるので、チームの勝ち数もそこから数える。
+	// サーバーの teamScore は試合が終わって少しあとに取り直すまで古いままになる
+	let winsA = $derived(rubbers.filter((r) => r.winnerSide === 'A').length);
+	let winsB = $derived(rubbers.filter((r) => r.winnerSide === 'B').length);
+	let tieWinner: 'A' | 'B' | null = $derived(
+		winsA >= RUBBER_WINS_TO_CLINCH ? 'A' : winsB >= RUBBER_WINS_TO_CLINCH ? 'B' : null
+	);
 	let selectedGameByRubberId: Record<string, string> = $state({});
 
 	// Cache module import so {#await} resolves instantly after first expansion
@@ -58,6 +68,10 @@
 
 	function selectGame(rubberId: string, value: string) {
 		selectedGameByRubberId = { ...selectedGameByRubberId, [rubberId]: value };
+	}
+
+	function winnerSideOf(rubber: TieRubber): 'A' | 'B' | null {
+		return rubber.winnerSide === 'A' || rubber.winnerSide === 'B' ? rubber.winnerSide : null;
 	}
 
 	function progressionPoints(rubber: TieRubber) {
@@ -145,7 +159,7 @@
 {/snippet}
 
 <!-- Tie header -->
-<div style="view-transition-name: tie-card-{tie.id}">
+<div style="view-transition-name: tie-card-{tie.id}" {@attach confettiOnWin(tieWinner, 'tie')}>
 	<Card class="mb-4" flush>
 		<div class="px-5 pt-4 pb-3">
 			<p class="text-xs font-normal text-muted">
@@ -163,9 +177,9 @@
 				<div class="text-center">
 					<p
 						class="rounded-control px-1 text-3xl leading-none font-bold text-success tabular-nums"
-						{@attach flashOnChange(`${tie.teamScoreA}-${tie.teamScoreB}`)}
+						{@attach flashOnChange(`${winsA}-${winsB}`)}
 					>
-						{tie.teamScoreA}<span class="mx-1 text-success/40">–</span>{tie.teamScoreB}
+						{winsA}<span class="mx-1 text-success/40">–</span>{winsB}
 					</p>
 				</div>
 				<p class="min-w-0 truncate text-right font-bold">{tie.teamBName ?? '未定'}</p>
@@ -187,6 +201,7 @@
 			)}
 			aria-expanded={isExpanded}
 			onclick={() => toggleRubber(rubber.id)}
+			{@attach confettiOnWin(winnerSideOf(rubber), 'rubber')}
 		>
 			<!-- スマートフォンでは「女子ダブル/ス」と折り返すので短い表記にする -->
 			<span class="w-12 shrink-0 font-normal text-muted-foreground sm:w-24">
