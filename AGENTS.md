@@ -72,6 +72,7 @@ src/lib/components/ui/  # Generic UI primitives (AppButton, Card, Badge, PageHea
 src/lib/types/          # Shared TypeScript types (entities, forms, ui)
 src/lib/attachments/    # Svelte attachments: keepScreenOn (Screen Wake Lock), popOnChange / flashOnChange (a changed value pops or flashes), confettiOnWin (confetti in the winner's court colour), scrollToEnd
 src/lib/utils/          # Helpers. For browser state use PersistedState (localStorage with a schema, follows other tabs), SearchParamsState (URL search params with a schema) and documentVisibility (onDocumentVisibilityChange, or .current reactively) instead of raw localStorage, goto or visibilitychange
+src/lib/stateMachine/   # Finite state machines: defineMachine (pure table, server and client) and MachineState (rune-based current state)
 src/lib/live/           # Client-side live state: LiveCollection (server rows + versioned realtime patches), LiveValue (one value + versioned patch), LiveEventLog (snapshot + seqNo events)
 workers/realtime/       # Realtime Worker (todai-league-realtime): the Durable Objects LiveBoard and MatchActionCoordinator
 workers/backup/         # Independent BCP backup worker (Hono)
@@ -86,6 +87,13 @@ scripts/                # deploy.mjs (all deploy flows), local.mjs (dev/preview/
 - Use `command` for mutations called from components; use `form` for submissions that redirect or return page data.
 - Every control inside a remote `form` must take its name from the field: `{...myForm.fields.x.as('text')}`, or `name={myForm.fields.x.as('select').name}` for custom components. SvelteKit 3 rejects the whole submission if any control has a hand-written `name`. In e2e, select such controls with `[name^="x/"]` (the name ends in `/<form id>`).
 - Remote `query` functions cannot read `event.url`, `event.params` or `event.route`; pass what they need as arguments.
+
+## State machines (`src/lib/stateMachine/`)
+
+A status that moves by events is a finite state machine: write its table once with `defineMachine<Status, Event>(name, { state: { event: nextState } })` (`machine.ts`, pure, importable from the domain) and read it everywhere. `transition(state, event, message)` returns the next state or throws a `TransitionError` whose message reaches the user; `can()` decides whether a screen shows the button; `next()` returns null instead of throwing. Every state must be listed, so a new status cannot be forgotten. On a screen, keep a status that changes by events in `MachineState` (`machineState.svelte.ts`): `current`, `is()` and `can()` are reactive, and it changes only through `send()` (or `reset()` to match the server); put follow-up work in `onTransition`, not in an `$effect`.
+
+- `tieMachine` (`tieProgress.ts`) and `lineupMachine` (`lineupStatus.ts`) are the rules for ties and lineup submissions. Services call `transition()` before every status write (start, undo start, confirm, cutoff, save, submit, approve, unlock, reveal), and the tie page shows its buttons with `can()` on the same table. A status computed from facts (`calculateTieResult`) stays a function; a test checks that it only moves along the table.
+- The referee send queue (`scoreQueue.svelte.ts`) keeps idle / sending / waiting in a `MachineState`.
 
 ## Domain layer (`src/lib/domain/`)
 

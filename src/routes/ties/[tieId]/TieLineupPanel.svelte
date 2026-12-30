@@ -5,6 +5,7 @@
 	import Card from '#lib/components/ui/Card.svelte';
 	import ConfirmDialog from '#lib/components/ui/ConfirmDialog.svelte';
 	import { RUBBER_DEFINITIONS } from '#lib/domain/tokyoLeague.ts';
+	import { lineupMachine } from '#lib/domain/lineupStatus.ts';
 	import { rubberLabel, submissionStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { EntityOption } from '#lib/types/entities.ts';
 	import { statusBadgeProps } from '#lib/utils/statusTone.ts';
@@ -31,6 +32,8 @@
 	} = $props();
 
 	let subStatus = $derived(lineup?.submission.status ?? null);
+	let canUnlock = $derived(subStatus !== null && lineupMachine.can(subStatus, 'unlock'));
+	let canLock = $derived(subStatus !== null && lineupMachine.can(subStatus, 'lock'));
 </script>
 
 <Card class="overflow-hidden" flush>
@@ -53,7 +56,7 @@
 					入力ページ
 				</AppButton>
 			{/if}
-			{#if subStatus === 'locked'}
+			{#if canUnlock}
 				{#if teamId}
 					<ConfirmDialog
 						onConfirm={() => onUnlock(teamId)}
@@ -67,7 +70,7 @@
 						confirmClass="border border-warning-border"
 					/>
 				{/if}
-			{:else if subStatus === 'submitted'}
+			{:else if canLock}
 				{#if teamId}
 					<AppButton variant="successSoft" size="sm" onclick={() => onLock(teamId)}>
 						承認する

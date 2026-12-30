@@ -31,6 +31,7 @@ export async function recalculateTieResult(tieId: string, now = nowIso(), dbPara
 			updatedAt: now
 		})
 		.where(eq(ties.id, tieId));
+	return result;
 }
 
 /** 試合の結果を種目に写し、対抗戦の結果を計算し直す。結果の出ていない試合では何もしない */

@@ -37,6 +37,7 @@
 	import type { RealtimeApplyResult } from '#lib/realtime/queryFlow.ts';
 	import { hasScoreUpdate } from '#lib/realtime/channels.ts';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
+	import { tieMachine } from '#lib/domain/tieProgress.ts';
 	import { buildRubberScorePatch } from '#lib/realtime/scorePatch.ts';
 	import {
 		shouldRefreshTieHeaderData,
@@ -110,11 +111,13 @@
 		['locked', 'revealed'].includes(lineupBySide('A')?.submission.status ?? '') &&
 			['locked', 'revealed'].includes(lineupBySide('B')?.submission.status ?? '')
 	);
-	let canStart = $derived(tie.status === 'lineup_submitted' && bothLineupsApproved);
+	// どのボタンを出すかは、サーバーが断るかどうかと同じ表(tieMachine)で決める
+	let canStart = $derived(tieMachine.can(tie.status, 'start') && bothLineupsApproved);
 	let canUnstart = $derived(
-		tie.status === 'playing' && rubbers.every((rubber) => rubber.status === 'scheduled')
+		tieMachine.can(tie.status, 'unstart') &&
+			rubbers.every((rubber) => rubber.status === 'scheduled')
 	);
-	let canConfirm = $derived(tie.status === 'finished');
+	let canConfirm = $derived(tieMachine.can(tie.status, 'confirm'));
 	let canCutoffTie = $derived(tie.status === 'playing' && !!tie.winnerTeamId);
 	let realtimeTopics = $derived(
 		tie.status === 'playing' ? (['score', 'schedule'] as const) : (['schedule'] as const)
