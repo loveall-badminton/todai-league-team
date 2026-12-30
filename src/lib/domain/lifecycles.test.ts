@@ -1,6 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { LINEUP_STATUSES, lineupMachine } from './lineupStatus';
 import { TIE_STATUSES, calculateTieResult, tieMachine, type TieStatus } from './tieProgress';
+import {
+	ACTIVE_MATCH_STATUSES,
+	CONFIRMABLE_MATCH_STATUSES,
+	PAPER_RESULT_MATCH_STATUSES,
+	matchMachine,
+	rubberMachine,
+	rubberStatusForMatchStatus
+} from './matchStatus';
+import {
+	rankingTiebreakerMachine,
+	rankingTiebreakerStatusForMatchStatus
+} from './rankingTiebreakerStatus';
+import { officiatingMachine } from './officiatingStatus';
+import type { MatchStatus } from './types';
 
 describe('lineupMachine', () => {
 	it('lets a team edit only before the organisers approve', () => {
@@ -60,5 +74,97 @@ describe('tieMachine', () => {
 		expect(calculateTieResult(tie('finished'), undecided).status).toBe(
 			tieMachine.next('finished', 'reopen')
 		);
+	});
+});
+
+describe('matchMachine', () => {
+	const statuses = [
+		'scheduled',
+		'playing',
+		'interval',
+		'suspended',
+		'finished',
+		'forfeited',
+		'retired',
+		'confirmed',
+		'cancelled'
+	] as const satisfies readonly MatchStatus[];
+
+	it('takes nothing on a cancelled match, and only an unconfirm on a confirmed one', () => {
+		expect(matchMachine.events('cancelled')).toEqual([]);
+		expect(matchMachine.events('confirmed')).toEqual(['match_unconfirmed']);
+	});
+
+	it('scores only while playing, and decides the next state from the score', () => {
+		expect(statuses.filter((s) => matchMachine.can(s, 'rally_won'))).toEqual(['playing']);
+		expect(matchMachine.targets('playing', 'rally_won')).toEqual([
+			'playing',
+			'interval',
+			'finished'
+		]);
+		expect(() => matchMachine.transitionTo('playing', 'rally_won', 'confirmed')).toThrow();
+	});
+
+	// 画面とサーバーが使う状態の一覧は、表から言えることと同じ
+	it('agrees with the status lists used on screens', () => {
+		expect(statuses.filter((s) => matchMachine.can(s, 'match_confirmed'))).toEqual([
+			...CONFIRMABLE_MATCH_STATUSES
+		]);
+		expect(statuses.filter((s) => matchMachine.can(s, 'result_entered'))).toEqual([
+			...PAPER_RESULT_MATCH_STATUSES
+		]);
+		expect(statuses.filter((s) => matchMachine.can(s, 'side_retired'))).toEqual([
+			...ACTIVE_MATCH_STATUSES
+		]);
+	});
+
+	it('lets the organisers cancel only a match that has not ended', () => {
+		expect(statuses.filter((s) => matchMachine.can(s, 'cancel'))).toEqual([
+			'scheduled',
+			'playing',
+			'interval',
+			'suspended'
+		]);
+	});
+
+	// 種目と順位決定再試合の状態は、試合の状態を写したもの。試合が表のとおりに動けば、写した先も表のとおりに動く
+	it('moves rubbers and ranking tiebreakers only along their own tables', () => {
+		for (const from of statuses) {
+			for (const event of matchMachine.events(from)) {
+				for (const to of matchMachine.targets(from, event)) {
+					const rubberFrom = rubberStatusForMatchStatus(from)!;
+					const rubberTo = rubberStatusForMatchStatus(to)!;
+					const rubberEvent = event === 'cancel' ? 'cancel' : 'matchChanged';
+					expect(
+						rubberMachine.targets(rubberFrom, rubberEvent),
+						`rubber ${rubberFrom} → ${rubberTo} (${event})`
+					).toContain(rubberTo);
+
+					const tbFrom = rankingTiebreakerStatusForMatchStatus(from);
+					const tbTo = rankingTiebreakerStatusForMatchStatus(to);
+					if (tbFrom === null || tbTo === null) continue;
+					expect(
+						rankingTiebreakerMachine.targets(tbFrom, 'matchChanged'),
+						`tiebreaker ${tbFrom} → ${tbTo} (${event})`
+					).toContain(tbTo);
+				}
+			}
+		}
+	});
+});
+
+describe('rubberMachine', () => {
+	it('does not cancel a rubber that has ended, and makes a match only for one not yet prepared', () => {
+		expect(rubberMachine.can('finished', 'cancel')).toBe(false);
+		expect(rubberMachine.can('confirmed', 'cancel')).toBe(false);
+		expect(rubberMachine.can('cancelled', 'prepare')).toBe(false);
+		expect(rubberMachine.next('not_ready', 'prepare')).toBe('scheduled');
+	});
+});
+
+describe('officiatingMachine', () => {
+	it('marks a change as changed only after the team confirmed', () => {
+		expect(officiatingMachine.next('scheduled', 'reassign')).toBe('scheduled');
+		expect(officiatingMachine.next('confirmed', 'reassign')).toBe('changed');
 	});
 });

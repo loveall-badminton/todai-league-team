@@ -6,7 +6,7 @@ import { batchAll } from '#lib/server/db/utils.ts';
 import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 import { matchSnapshots, matches, rubbers, ties } from '#lib/server/db/schema.ts';
 import { MatchStateSchema } from '#lib/domain/schemas.ts';
-import { isTerminalRubberStatus } from '#lib/domain/matchStatus.ts';
+import { rubberMachine } from '#lib/domain/matchStatus.ts';
 import { calculateTieResult, tieMachine } from '#lib/domain/tieProgress.ts';
 import { applyMatchCancellation } from '#lib/domain/scoring.ts';
 import * as v from 'valibot';
@@ -34,7 +34,9 @@ export async function cutoffTie(tieId: string, now = nowIso()) {
 		throw new Error('3勝到達後にのみ打ち切りできます');
 	}
 
-	const remainingRubbers = rubberRows.filter((rubber) => !isTerminalRubberStatus(rubber.status));
+	const remainingRubbers = rubberRows.filter((rubber) =>
+		rubberMachine.can(rubber.status, 'cancel')
+	);
 	if (remainingRubbers.length === 0) {
 		throw new Error('打ち切りできる残りの種目がありません');
 	}
@@ -86,9 +88,7 @@ async function buildCancelMatchRubberOps(db: RequestDb, matchId: string, now: st
 
 	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, match.rubberId) });
 	if (!rubber) throw new Error('種目が見つかりません');
-	if (isTerminalRubberStatus(rubber.status)) {
-		throw new Error('すでに終了している種目は打ち切りできません');
-	}
+	rubberMachine.transition(rubber.status, 'cancel', 'すでに終了している種目は打ち切りできません');
 	let nextSeqNo = 0;
 	let stateJson = '{}';
 

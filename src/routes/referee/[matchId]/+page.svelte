@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { isConfirmableMatchStatus } from '#lib/domain/matchStatus.ts';
+	import { isConfirmableMatchStatus, matchMachine } from '#lib/domain/matchStatus.ts';
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import CourtSideToggle from '#lib/components/CourtSideToggle.svelte';
 	import RealtimeSync from '#lib/components/RealtimeSync.svelte';
@@ -232,7 +232,10 @@
 		{ side: leftSide, name: leftSideName, players: leftSidePlayers, accent: leftAccent },
 		{ side: rightSide, name: rightSideName, players: rightSidePlayers, accent: rightAccent }
 	]);
-	let scoreDisabled = $derived(matchState.status !== 'playing' || isScoringLocked || view.blocked);
+	// どの操作を出すかは、サーバーが受け付けるかどうかと同じ表(matchMachine)で決める
+	let canScore = $derived(matchMachine.can(matchState.status, 'rally_won'));
+	let canUndo = $derived(!!lastUndoableEvent && matchMachine.can(matchState.status, 'undo'));
+	let scoreDisabled = $derived(!canScore || isScoringLocked || view.blocked);
 </script>
 
 <svelte:head>
@@ -261,6 +264,7 @@
 	</div>
 
 	<!-- Match finished banner -->
+	<!-- 状態の一覧(isConfirmableMatchStatus など)は matchMachine と同じだとテストで確かめている -->
 	{#if isConfirmableMatchStatus(matchState.status)}
 		<RefereeMatchFinishedCard
 			status={matchState.status}
@@ -332,7 +336,7 @@
 			variant="secondary"
 			class="w-full justify-start px-4 py-2.5 text-left"
 			type="button"
-			disabled={!lastUndoableEvent || isScoringLocked || view.blocked}
+			disabled={!canUndo || isScoringLocked || view.blocked}
 			onclick={undoLast}
 		>
 			<Undo2 class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
@@ -358,7 +362,7 @@
 			{record}
 			{cutoff}
 			waiting={waitingForSend}
-			beforeStart={isBeforeStart}
+			status={matchState.status}
 		/>
 	{/if}
 

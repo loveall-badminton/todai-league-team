@@ -35,14 +35,24 @@ describe('nextOfficiatingAssignmentStatus', () => {
 		).toBe('confirmed');
 	});
 
-	test('marks assignment as changed when only the note changes', () => {
+	test('marks a confirmed assignment as changed when only the note changes', () => {
 		expect(
 			nextOfficiatingAssignmentStatus({
-				existing: { assignedTeamId: 'team-a', note: null, status: 'scheduled' },
+				existing: { assignedTeamId: 'team-a', note: null, status: 'confirmed' },
 				assignedTeamId: 'team-a',
 				note: 'コート変更あり'
 			})
 		).toBe('changed');
+	});
+
+	test('keeps an assignment scheduled when it changes before anyone confirmed it', () => {
+		expect(
+			nextOfficiatingAssignmentStatus({
+				existing: { assignedTeamId: 'team-a', note: null, status: 'scheduled' },
+				assignedTeamId: 'team-b',
+				note: null
+			})
+		).toBe('scheduled');
 	});
 
 	test('treats null and undefined note as equivalent (no change)', () => {

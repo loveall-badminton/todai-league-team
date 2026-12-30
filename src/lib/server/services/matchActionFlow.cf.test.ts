@@ -7,7 +7,7 @@ import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
 import type { MatchPlayer, ScoreEventInput } from '#lib/domain/types.ts';
 import { createCfTestDb, type CfTestDb } from '#lib/server/cfTestDb.ts';
-import { matchSnapshots, rubbers, ties } from '#lib/server/db/schema.ts';
+import { matchSnapshots, rankingTiebreakers, rubbers, ties } from '#lib/server/db/schema.ts';
 
 const mockState = vi.hoisted(() => ({
 	db: null as CfTestDb['db'] | null
@@ -289,6 +289,59 @@ describe('applyMatchActionWithDb on D1', () => {
 		expect(undone.afterState).toMatchObject({ status: 'playing', winnerSide: null });
 		expect(undone.afterState.games[0].score).toEqual({ A: 0, B: 1 });
 		expect(await rubberStatus(rubberId)).toEqual({ status: 'playing', winnerSide: null });
+	});
+
+	test('a ranking tiebreaker follows its match: winner on the result, cleared on undo', async () => {
+		const teamA = await createTeam({ name: 'A大学', groupCode: 'A', now });
+		const teamB = await createTeam({ name: 'B大学', groupCode: 'A', now });
+		await cfTestDb.db.insert(rankingTiebreakers).values({
+			id: 'tb-1',
+			groupCode: 'A',
+			reason: '同率1位',
+			teamAId: teamA,
+			teamBId: teamB,
+			createdAt: now,
+			updatedAt: now
+		});
+		const tournamentId = await createTournament({
+			name: 'Cup',
+			venue: null,
+			startsAt: now,
+			endsAt: null,
+			now
+		});
+		const matchId = await createMatchWithPlayers({
+			tournamentId,
+			courtId: null,
+			discipline: 'WD',
+			rankingTiebreakerId: 'tb-1',
+			players: [
+				{ side: 'A', order: 1, name: 'A1', teamName: 'A大学' },
+				{ side: 'A', order: 2, name: 'A2', teamName: 'A大学' },
+				{ side: 'B', order: 1, name: 'B1', teamName: 'B大学' },
+				{ side: 'B', order: 2, name: 'B2', teamName: 'B大学' }
+			],
+			now
+		});
+		const players = await getMatchPlayers(matchId);
+		const tiebreaker = () =>
+			cfTestDb.db.query.rankingTiebreakers.findFirst({ where: eq(rankingTiebreakers.id, 'tb-1') });
+
+		await act(matchId, { ...startInput(players), observedSeqNo: 0 });
+		expect(await tiebreaker()).toMatchObject({ status: 'playing', winnerTeamId: null });
+
+		await act(matchId, {
+			type: 'result_entered',
+			games: [
+				{ A: 9, B: 21 },
+				{ A: 14, B: 21 }
+			],
+			observedSeqNo: 1
+		});
+		expect(await tiebreaker()).toMatchObject({ status: 'finished', winnerTeamId: teamB });
+
+		await act(matchId, { type: 'undo', observedSeqNo: 2 });
+		expect(await tiebreaker()).toMatchObject({ status: 'playing', winnerTeamId: null });
 	});
 
 	test('a paper result that does not finish the match is refused and changes nothing', async () => {

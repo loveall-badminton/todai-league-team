@@ -33,13 +33,17 @@ export class MachineState<S extends string, E extends string> {
 		return this.machine.can(this.#current, event);
 	}
 
-	/** イベントを送る。今の状態で受け付けないなら何もせず false */
-	send(event: E): boolean {
+	/**
+	 * イベントを送る。今の状態で受け付けないなら何もせず false。
+	 * 行き先が計算で決まるイベントは、決めた行き先を to に渡す(表にない行き先なら false)
+	 */
+	send(event: E, to?: S): boolean {
 		const from = this.#current;
-		const to = this.machine.next(from, event);
-		if (to === null) return false;
-		this.#current = to;
-		this.#onTransition?.(to, from, event);
+		const targets = this.machine.targets(from, event);
+		const next = to === undefined ? (targets.length === 1 ? targets[0] : null) : to;
+		if (next === null || !targets.includes(next)) return false;
+		this.#current = next;
+		this.#onTransition?.(next, from, event);
 		return true;
 	}
 

@@ -9,6 +9,7 @@ import { buildCreateMatchWithPlayersStatements } from '#lib/server/repositories/
 import { lineupSubmissions, matches, rubbers, scoringRules, ties } from '#lib/server/db/schema.ts';
 import { lineupMachine } from '#lib/domain/lineupStatus.ts';
 import { tieMachine } from '#lib/domain/tieProgress.ts';
+import { rubberMachine } from '#lib/domain/matchStatus.ts';
 import { ensureInternalTournament } from './tokyoLeagueSetupService';
 import { buildRevealLineupsStatements } from './lineupService';
 import { buildRubberMatchInput, loadRubberPlayers } from './rubberMatchFactory';
@@ -49,6 +50,7 @@ export async function startTie(tieId: string, options: { now?: string } = {}) {
 
 	for (const rubber of allRubbers) {
 		if (rubber.matchId) continue;
+		rubberMachine.transition(rubber.status, 'prepare', '打ち切った種目があるため開始できません');
 		const scoringRule = scoringRuleById.get(rubber.scoringRuleId);
 		if (!scoringRule) throw new Error('Scoring rule not found');
 
@@ -86,7 +88,7 @@ export async function unstartTie(tieId: string, now = nowIso()) {
 		db.select().from(rubbers).where(eq(rubbers.tieId, tieId)),
 		db.select().from(lineupSubmissions).where(eq(lineupSubmissions.tieId, tieId))
 	]);
-	if (rubberRows.some((rubber) => rubber.status !== 'scheduled')) {
+	if (rubberRows.some((rubber) => !rubberMachine.can(rubber.status, 'unprepare'))) {
 		throw new Error('スコアが入力された種目があるため開始を取り消せません');
 	}
 

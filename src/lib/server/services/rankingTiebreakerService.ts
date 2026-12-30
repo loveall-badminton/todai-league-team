@@ -12,7 +12,7 @@ import {
 	teams
 } from '#lib/server/db/schema.ts';
 import { buildCreateMatchWithPlayersStatementsForId } from '#lib/server/repositories/matchRepository.ts';
-import { rubberStatusFromMatchResultStatus } from '#lib/domain/tieProgress.ts';
+import { buildRankingTiebreakerUpdate } from '#lib/server/repositories/matchStateStore.ts';
 import {
 	INTERNAL_TOURNAMENT_ID,
 	ensureDefaultSettings,
@@ -187,24 +187,11 @@ export async function createRankingTiebreaker(params: {
 	return { rankingTiebreakerId, matchId };
 }
 
+/** 試合の状態と勝者を、順位決定再試合に写す(スコアの書き込みと同じ buildRankingTiebreakerUpdate) */
 export async function syncRankingTiebreakerResult(matchId: string, now = nowIso()) {
 	const db = getRequestDb();
 	const match = await db.query.matches.findFirst({ where: eq(matches.id, matchId) });
-	if (!match?.rankingTiebreakerId || !match.winnerSide) return;
-	const resultStatus = rubberStatusFromMatchResultStatus(match.status);
-	if (!resultStatus) return;
-
-	const tiebreaker = await db.query.rankingTiebreakers.findFirst({
-		where: eq(rankingTiebreakers.id, match.rankingTiebreakerId)
-	});
-	if (!tiebreaker) return;
-
-	await db
-		.update(rankingTiebreakers)
-		.set({
-			winnerTeamId: match.winnerSide === 'A' ? tiebreaker.teamAId : tiebreaker.teamBId,
-			status: resultStatus,
-			updatedAt: now
-		})
-		.where(eq(rankingTiebreakers.id, tiebreaker.id));
+	if (!match?.rankingTiebreakerId) return;
+	const update = buildRankingTiebreakerUpdate(db, match.rankingTiebreakerId, match, now);
+	if (update) await update;
 }

@@ -2,6 +2,7 @@
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { officiatingAssignments } from '#lib/server/db/schema.ts';
 import { and, asc, eq } from 'drizzle-orm';
+import { officiatingMachine } from '#lib/domain/officiatingStatus.ts';
 
 export async function assignOfficiatingTeams(input: {
 	tieId: string;
@@ -25,10 +26,9 @@ export async function assignOfficiatingTeams(input: {
 		existingTeamIds.some((id) => !assignedTeamIds.includes(id)) ||
 		assignedTeamIds.some((id) => !existingTeamIds.includes(id)) ||
 		existing.some((assignment) => (assignment.note ?? null) !== (input.note ?? null));
-	const status: 'scheduled' | 'changed' =
-		changed && existing.some((assignment) => assignment.status === 'confirmed')
-			? 'changed'
-			: 'scheduled';
+	// 同じ対抗戦の割り当ては同じ状態を持つ。変わったときだけ表で次の状態を決める
+	const previous = existing[0]?.status ?? 'scheduled';
+	const status = changed ? officiatingMachine.transition(previous, 'reassign') : previous;
 
 	await db
 		.delete(officiatingAssignments)

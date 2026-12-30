@@ -1678,7 +1678,8 @@ describe('undo validation', () => {
 		});
 		expect(() =>
 			applyScoreEvent({
-				state: s,
+				// 取り消せるのは始まった試合。開始前は取り消す操作がない
+				state: { ...s, status: 'playing' },
 				players: singlesPlayers,
 				now: '2026-06-03T00:00:01.000Z',
 				input: {
