@@ -2,8 +2,24 @@
 @component
 審判の得点ボタン。指やペンが画面にかすっただけで点が入らないよう、タッチは長押しで、マウスとキーボードは押してすぐ確定する。
 -->
+<script module lang="ts">
+	import { defineMachine } from '#lib/stateMachine/machine.ts';
+
+	/** タッチ・ペンの押し方。idle: 押していない / pressing: 押していて、長押しを待っている */
+	type PressState = 'idle' | 'pressing';
+	/** down: 押した / up: 長押しになる前に離した / cancel: 指がそれた・取り消された / fire: 長押しになった */
+	type PressEvent = 'down' | 'up' | 'cancel' | 'fire';
+
+	// 押しているあいだの 2 本目の指は受け付けない(1 本目の長押しだけを数える)
+	const pressMachine = defineMachine<PressState, PressEvent>('longPress', {
+		idle: { down: 'pressing' },
+		pressing: { up: 'idle', cancel: 'idle', fire: 'idle' }
+	});
+</script>
+
 <script lang="ts">
 	import { cn } from '#lib/utils/cn.ts';
+	import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 
 	let {
 		class: className = '',
@@ -29,7 +45,6 @@
 		type?: 'submit' | 'button';
 	} = $props();
 
-	let pressing = $state(false);
 	let progress = $state(0);
 	let timerId: ReturnType<typeof setTimeout> | null = null;
 	let rafId: number | null = null;
@@ -38,18 +53,22 @@
 	let lastTouchEndAt = -Infinity;
 	const TOUCH_CLICK_WINDOW_MS = 1000;
 
-	function cancelPress() {
-		if (timerId != null) {
-			clearTimeout(timerId);
-			timerId = null;
+	// 押し終わったら(離した・それた・長押しが決まった)、どの場合も待ちと輪の表示を片付ける
+	const press = new MachineState(pressMachine, 'idle', {
+		onTransition(to) {
+			if (to !== 'idle') return;
+			if (timerId != null) {
+				clearTimeout(timerId);
+				timerId = null;
+			}
+			if (rafId != null) {
+				cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+			progress = 0;
 		}
-		if (rafId != null) {
-			cancelAnimationFrame(rafId);
-			rafId = null;
-		}
-		pressing = false;
-		progress = 0;
-	}
+	});
+	let pressing = $derived(press.is('pressing'));
 
 	function tickProgress() {
 		if (!pressing) return;
@@ -70,13 +89,14 @@
 		}
 		if (disabled) return;
 		e.preventDefault();
+		if (!press.send('down')) return;
 		const form = (e.currentTarget as HTMLButtonElement).closest('form');
-		pressing = true;
 		startTime = Date.now();
 		progress = 0;
 		rafId = requestAnimationFrame(tickProgress);
 		timerId = setTimeout(() => {
-			cancelPress();
+			timerId = null;
+			if (!press.send('fire')) return;
 			// 長押しが決まったことを指に伝える(振動できる端末だけ。iPhone の Safari は振動しない)
 			navigator.vibrate?.(15);
 			if (onLongPress) onLongPress();
@@ -88,15 +108,13 @@
 		if (e.pointerType === 'mouse') return;
 		e.preventDefault();
 		lastTouchEndAt = performance.now();
-		const wasPressing = pressing;
-		cancelPress();
-		if (wasPressing) onShortPress?.();
+		if (press.send('up')) onShortPress?.();
 	}
 
 	function onPointerCancel(e: PointerEvent) {
 		if (e.pointerType === 'mouse') return;
 		lastTouchEndAt = performance.now();
-		cancelPress();
+		press.send('cancel');
 	}
 
 	// タッチのあとには、ブラウザが click も送ってくる(pointerdown / pointerup の preventDefault では止まらない)。

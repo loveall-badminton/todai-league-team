@@ -3,6 +3,22 @@ import {
 	isDocumentVisible,
 	onDocumentVisibilityChange
 } from '#lib/utils/documentVisibility.svelte.ts';
+import { defineMachine } from '#lib/stateMachine/machine.ts';
+
+/**
+ * released: 持っていない / requesting: 頼んで返事を待っている / held: 持っている /
+ * stopped: 元に戻した(あとから返事が来たら、すぐ手放す)
+ */
+type WakeLockState = 'released' | 'requesting' | 'held' | 'stopped';
+/** lost: ページが隠れるなどして、ブラウザが手放した */
+type WakeLockEvent = 'request' | 'granted' | 'refused' | 'lost' | 'stop';
+
+const wakeLockMachine = defineMachine<WakeLockState, WakeLockEvent>('wakeLock', {
+	released: { request: 'requesting', stop: 'stopped' },
+	requesting: { granted: 'held', refused: 'released', stop: 'stopped' },
+	held: { lost: 'released', stop: 'stopped' },
+	stopped: {}
+});
 
 /**
  * 画面が消えないようにする(Screen Wake Lock)。返す関数で元に戻す。
@@ -13,27 +29,35 @@ import {
 export function holdScreenWakeLock(): () => void {
 	if (typeof navigator === 'undefined' || !('wakeLock' in navigator)) return () => {};
 
+	let state: WakeLockState = 'released';
 	let sentinel: WakeLockSentinel | null = null;
-	let requesting = false;
-	let stopped = false;
+
+	/** 今の状態で受け付けるイベントだけ進める。受け付けなければ false */
+	function send(event: WakeLockEvent) {
+		const next = wakeLockMachine.next(state, event);
+		if (next === null) return false;
+		state = next;
+		return true;
+	}
 
 	async function acquire() {
-		if (stopped || requesting || sentinel || !isDocumentVisible()) return;
-		requesting = true;
+		// 持っている・頼んでいる・止めたあとは、表が request を受け付けない
+		if (!isDocumentVisible() || !send('request')) return;
 		try {
 			const lock = await navigator.wakeLock.request('screen');
-			if (stopped) {
+			if (!send('granted')) {
 				await lock.release();
 				return;
 			}
 			sentinel = lock;
 			lock.addEventListener('release', () => {
-				if (sentinel === lock) sentinel = null;
+				if (sentinel !== lock) return;
+				sentinel = null;
+				send('lost');
 			});
 		} catch {
-			// 断られたら諦める(電池残量が少ないときなど)
-		} finally {
-			requesting = false;
+			// 断られたら諦める(電池残量が少ないときなど)。次にページが見えたときに頼み直す
+			send('refused');
 		}
 	}
 
@@ -41,7 +65,7 @@ export function holdScreenWakeLock(): () => void {
 	void acquire();
 
 	return () => {
-		stopped = true;
+		send('stop');
 		stopWatchingVisibility();
 		void sentinel?.release();
 		sentinel = null;

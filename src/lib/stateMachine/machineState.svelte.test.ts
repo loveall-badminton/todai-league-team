@@ -43,4 +43,20 @@ describe('MachineState', () => {
 		expect(state.current).toBe('locked');
 		expect(view.shut).toBe(true);
 	});
+
+	it('takes the computed target for an event with several', () => {
+		type Light = 'off' | 'dim' | 'bright';
+		const light = defineMachine<Light, 'turn'>('light', {
+			off: { turn: ['dim', 'bright'] },
+			dim: { turn: 'off' },
+			bright: { turn: 'off' }
+		});
+		const state = new MachineState(light, 'off');
+		// 候補が複数あるのに行き先を渡さないと、動かない
+		expect(state.send('turn')).toBe(false);
+		expect(state.send('turn', 'bright')).toBe(true);
+		expect(state.current).toBe('bright');
+		// 表にない行き先は断る
+		expect(state.send('turn', 'dim')).toBe(false);
+	});
 });

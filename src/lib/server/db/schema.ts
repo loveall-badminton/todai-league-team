@@ -12,6 +12,8 @@ import {
 } from 'drizzle-orm/sqlite-core';
 import { TIE_STATUSES } from '#lib/domain/tieProgress.ts';
 import { LINEUP_STATUSES } from '#lib/domain/lineupStatus.ts';
+import { OFFICIATING_ASSIGNMENT_STATUSES } from '#lib/domain/officiatingStatus.ts';
+import { RANKING_TIEBREAKER_STATUSES } from '#lib/domain/rankingTiebreakerStatus.ts';
 
 export const scoringRules = sqliteTable('scoring_rules', {
 	id: text('id').primaryKey(),
@@ -795,7 +797,7 @@ export const officiatingAssignments = sqliteTable(
 			.default('umpire_team'),
 
 		status: text('status', {
-			enum: ['scheduled', 'confirmed', 'changed', 'cancelled']
+			enum: OFFICIATING_ASSIGNMENT_STATUSES
 		})
 			.notNull()
 			.default('scheduled'),
@@ -873,7 +875,7 @@ export const rankingTiebreakers = sqliteTable(
 		}),
 
 		status: text('status', {
-			enum: ['scheduled', 'playing', 'finished', 'confirmed', 'cancelled']
+			enum: RANKING_TIEBREAKER_STATUSES
 		})
 			.notNull()
 			.default('scheduled'),

@@ -47,3 +47,31 @@ describe('defineMachine', () => {
 		expect(() => light.transition('off', 'next')).toThrow('light: off では next を受け付けません');
 	});
 });
+
+describe('events whose target is computed', () => {
+	type Game = 'playing' | 'interval' | 'finished';
+	const game = defineMachine<Game, 'point' | 'resume'>('game', {
+		playing: { point: ['playing', 'interval', 'finished'] },
+		interval: { resume: 'playing' },
+		finished: {}
+	});
+
+	it('lists the candidates and accepts a computed target among them', () => {
+		expect(game.targets('playing', 'point')).toEqual(['playing', 'interval', 'finished']);
+		expect(game.transitionTo('playing', 'point', 'interval')).toBe('interval');
+		expect(game.transitionTo('interval', 'resume', 'playing')).toBe('playing');
+	});
+
+	it('refuses a computed target outside the table', () => {
+		expect(() => game.transitionTo('interval', 'resume', 'finished')).toThrow(
+			'game: interval から resume で finished には移れません'
+		);
+		expect(() => game.transitionTo('finished', 'point', 'playing')).toThrow(
+			'game: finished では point を受け付けません'
+		);
+	});
+
+	it('asks for transitionTo when there is more than one target', () => {
+		expect(() => game.next('playing', 'point')).toThrow('transitionTo');
+	});
+});

@@ -1,4 +1,7 @@
-export type OfficiatingAssignmentStatus = 'scheduled' | 'confirmed' | 'changed' | 'cancelled';
+import {
+	officiatingMachine,
+	type OfficiatingAssignmentStatus
+} from '#lib/domain/officiatingStatus.ts';
 
 export type OfficiatingAssignmentForDecision = {
 	assignedTeamId: string | null;
@@ -19,13 +22,11 @@ export function nextOfficiatingAssignmentStatus(params: {
 	note: string | null;
 }): OfficiatingAssignmentStatus {
 	if (!params.existing) return 'scheduled';
-	if (
+	const changed =
 		params.existing.assignedTeamId !== params.assignedTeamId ||
-		(params.existing.note ?? null) !== (params.note ?? null)
-	) {
-		return 'changed';
-	}
-	return params.existing.status;
+		(params.existing.note ?? null) !== (params.note ?? null);
+	if (!changed) return params.existing.status;
+	return officiatingMachine.transition(params.existing.status, 'reassign');
 }
 
 export function listUnassignedOfficiatingTies<TTie extends TieForOfficiatingCheck>(

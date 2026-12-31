@@ -9,9 +9,11 @@ import {
 	matches,
 	rubbers,
 	scoreEventUndoLinks,
-	scoreEvents
+	scoreEvents,
+	rankingTiebreakers
 } from '#lib/server/db/schema.ts';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
+import { rankingTiebreakerStatusForMatchStatus } from '#lib/domain/rankingTiebreakerStatus.ts';
 
 export type RequestDb = ReturnType<typeof getDb>;
 
@@ -159,6 +161,34 @@ export function buildRubberUpdate(db: RequestDb, rubberId: string, state: MatchS
 			updatedAt: now
 		})
 		.where(eq(rubbers.id, rubberId));
+}
+
+/**
+ * 順位決定再試合の状態と勝者を、試合に合わせる。勝者は結果が出た試合でだけ決まる
+ * (取り消しで結果が消えたら、勝者も消す)
+ */
+export function buildRankingTiebreakerUpdate(
+	db: RequestDb,
+	tiebreakerId: string,
+	state: { status: string; winnerSide: MatchState['winnerSide'] },
+	now: string
+) {
+	const status = rankingTiebreakerStatusForMatchStatus(state.status);
+	if (status === null) return null;
+	const winnerSide = isResultMatchStatus(state.status) ? state.winnerSide : null;
+	return db
+		.update(rankingTiebreakers)
+		.set({
+			status,
+			winnerTeamId:
+				winnerSide === 'A'
+					? sql`${rankingTiebreakers.teamAId}`
+					: winnerSide === 'B'
+						? sql`${rankingTiebreakers.teamBId}`
+						: null,
+			updatedAt: now
+		})
+		.where(eq(rankingTiebreakers.id, tiebreakerId));
 }
 
 export function buildMatchSnapshotUpsert(db: RequestDb, state: MatchState) {

@@ -1,9 +1,25 @@
+<script module lang="ts">
+	import { defineMachine } from '#lib/stateMachine/machine.ts';
+
+	/** off: 自動更新を切った / connecting: つなぎに行っている / live: WebSocket で受け取っている / polling: つながらないので定期的に取り直している(5 秒つながらなかったら) */
+	export type RealtimeSyncStatus = 'off' | 'connecting' | 'live' | 'polling';
+	type RealtimeSyncEvent = 'enable' | 'disable' | 'open' | 'lose' | 'fallback';
+
+	const realtimeSyncMachine = defineMachine<RealtimeSyncStatus, RealtimeSyncEvent>('realtimeSync', {
+		off: { enable: 'connecting' },
+		connecting: { open: 'live', lose: 'connecting', fallback: 'polling', disable: 'off' },
+		live: { open: 'live', lose: 'connecting', disable: 'off' },
+		polling: { open: 'live', lose: 'polling', disable: 'off' }
+	});
+</script>
+
 <script lang="ts" generics="TTopic extends LiveTopic">
 	import { onDocumentVisibilityChange } from '#lib/utils/documentVisibility.svelte.ts';
 	import { dev } from '$app/env';
 	import { onMount } from 'svelte';
 	import { LoaderCircle, RefreshCw } from '@lucide/svelte';
 	import { cn } from '#lib/utils/cn.ts';
+	import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 	import {
 		LIVE_BOARD_CHANNEL,
 		filterSubscribedTopics,
@@ -60,22 +76,59 @@
 		await Promise.all([onUpdate?.(update), queryFlow?.(update)]);
 	}
 
-	let enabled = $state(true);
-	let connected = $state(false);
-	let fallbackActive = $state(false);
 	let liveChannel: LiveChannel | null = null;
 	const realtimeConnectionManager = getRealtimeConnectionManager();
-	// 受け取れなかった更新があるかもしれないとき、つながった時点で一度だけ取り直す。
-	// - 最初の接続: ページのデータを読んでから購読を始めるまで(WebSocket の接続待ちを
-	//   含めて数秒)の更新は届かないため、はじめから立てておく
-	// - 接続が切れた、または自動更新を手動で切った間の更新
-	let needsCatchUp = true;
 
-	type StatusTone = 'off' | 'connecting' | 'live' | 'polling';
-	let statusTone: StatusTone = $derived(
-		!enabled ? 'off' : connected ? 'live' : fallbackActive ? 'polling' : 'connecting'
-	);
-	const statusLabels: Record<StatusTone, string> = {
+	// つながっていないあいだ(connecting / polling)だけ、ジッター付きで取り直す。
+	// 5 秒つながらなければ、表示を「定期更新中」にする
+	const FALLBACK_AFTER_MS = 5000;
+	let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+	let pollTimer: ReturnType<typeof setTimeout> | null = null;
+	let polling = false;
+
+	function startWaiting() {
+		if (fallbackTimer === null) {
+			fallbackTimer = setTimeout(() => {
+				fallbackTimer = null;
+				sync.send('fallback');
+			}, FALLBACK_AFTER_MS);
+		}
+		if (polling) return;
+		polling = true;
+		const scheduleNextPoll = () => {
+			pollTimer = setTimeout(async () => {
+				if (!polling) return;
+				await handleUpdate({ topics: [...topics], source: 'poll', channel });
+				if (polling) scheduleNextPoll();
+			}, computePollDelay(pollInterval));
+		};
+		scheduleNextPoll();
+	}
+
+	function stopWaiting() {
+		polling = false;
+		if (fallbackTimer !== null) clearTimeout(fallbackTimer);
+		if (pollTimer !== null) clearTimeout(pollTimer);
+		fallbackTimer = null;
+		pollTimer = null;
+	}
+
+	// 開いたときは connecting から始める(ページを読んでから購読を始めるまでの更新は届かない)
+	const sync = new MachineState(realtimeSyncMachine, 'connecting', {
+		onTransition(to, from) {
+			if (to === 'connecting' && from !== 'connecting') startWaiting();
+			if (to === 'live' || to === 'off') stopWaiting();
+			// つながった時点で一度だけ取り直す。最初の接続までの更新と、
+			// 切れていた・自動更新を切っていたあいだの更新は届いていないかもしれない
+			if (to === 'live' && from !== 'live') {
+				void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
+			}
+		}
+	});
+	let enabled = $derived(!sync.is('off'));
+	let statusTone = $derived(sync.current);
+
+	const statusLabels: Record<RealtimeSyncStatus, string> = {
 		off: '自動更新オフ',
 		connecting: '接続中',
 		live: 'ライブ更新',
@@ -83,7 +136,7 @@
 	};
 	let statusLabel = $derived(statusLabels[statusTone]);
 
-	const statusToneClasses: Record<StatusTone, string> = {
+	const statusToneClasses: Record<RealtimeSyncStatus, string> = {
 		off: 'border-border bg-surface text-muted hover:bg-zinc-50',
 		connecting: 'border-border bg-surface text-muted-emphasis',
 		live: 'border-success-border bg-success-bg text-success hover:bg-success-soft',
@@ -91,13 +144,11 @@
 	};
 
 	function setAutoUpdateEnabled(next: boolean) {
-		enabled = next;
 		if (next) {
+			sync.send('enable');
 			startChannel();
 		} else {
-			needsCatchUp = true;
-			connected = false;
-			fallbackActive = false;
+			sync.send('disable');
 			liveChannel?.close();
 			liveChannel = null;
 		}
@@ -110,15 +161,7 @@
 		liveChannel = subscribe({
 			channel,
 			onStatusChange: (status) => {
-				if (status !== 'open' && connected) needsCatchUp = true;
-				connected = status === 'open';
-				if (status === 'open') {
-					fallbackActive = false;
-					if (needsCatchUp) {
-						needsCatchUp = false;
-						void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
-					}
-				}
+				sync.send(status === 'open' ? 'open' : 'lose');
 			},
 			onMessage: (message) => {
 				if (isResyncFailedMessage(message)) {
@@ -160,48 +203,15 @@
 	}
 
 	onMount(() => {
+		// 初めの状態(connecting)には移ってきていないので、待つ処理はここで始める
+		if (sync.is('connecting')) startWaiting();
 		startChannel();
 		const stopWatchingVisibility = onDocumentVisibilityChange(onVisibilityChange);
 		return () => {
 			stopWatchingVisibility();
+			stopWaiting();
 			liveChannel?.close();
 			liveChannel = null;
-		};
-	});
-
-	// 未接続時: フォールバック表示タイマー
-	$effect(() => {
-		if (!enabled || connected) return;
-		fallbackActive = false;
-		const id = setTimeout(() => {
-			fallbackActive = true;
-		}, 5000); //
-		return () => clearTimeout(id);
-	});
-
-	// 未接続時のみジッター付きポーリング (data なし)
-	$effect(() => {
-		if (!enabled || connected) return;
-		let cancelled = false;
-		let timeoutId: ReturnType<typeof setTimeout> | null = null;
-
-		const scheduleNextPoll = () => {
-			if (cancelled || connected || !enabled) return;
-			timeoutId = setTimeout(async () => {
-				if (cancelled || connected || !enabled) return;
-				await handleUpdate({
-					topics: [...topics],
-					source: 'poll',
-					channel
-				});
-				scheduleNextPoll();
-			}, computePollDelay(pollInterval));
-		};
-
-		scheduleNextPoll();
-		return () => {
-			cancelled = true;
-			if (timeoutId) clearTimeout(timeoutId);
 		};
 	});
 </script>

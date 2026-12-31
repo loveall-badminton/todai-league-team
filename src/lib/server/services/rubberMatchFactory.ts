@@ -1,6 +1,7 @@
 // 種目(rubber)の試合(match)をオーダーから作る。
 // 対戦開始時の一括作成(startTie)と、種目ごとの作成(createMatchFromRubber)で共有する。
 import { now as nowIso } from '#lib/utils/now.ts';
+import { rubberMachine } from '#lib/domain/matchStatus.ts';
 import { eq, inArray } from 'drizzle-orm';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import {
@@ -106,6 +107,7 @@ export async function createMatchFromRubber(rubberId: string, now = nowIso()): P
 	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, rubberId) });
 	if (!rubber) throw new Error('種目が見つかりません');
 	if (rubber.matchId) return rubber.matchId;
+	rubberMachine.transition(rubber.status, 'prepare', '打ち切った種目の試合は作れません');
 
 	// db.batch の中の findFirst は、行がないと drizzle が落ちるので select … limit 1 にする
 	const [[tie], submissions, [scoringRule]] = await db.batch([

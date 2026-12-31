@@ -1,6 +1,8 @@
 import { browser } from '$app/env';
 import { onDocumentVisibilityChange } from '#lib/utils/documentVisibility.svelte.ts';
 import PartySocket from 'partysocket';
+import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 import {
 	createLivePingMessage,
 	createLiveResyncMessage,
@@ -16,6 +18,38 @@ const HEARTBEAT_TIMEOUT_MS = 45_000;
 
 export type LiveChannelStatus = 'connecting' | 'open' | 'closed';
 
+/** stopped は close() したあと。外からは closed に見える */
+type ChannelState = LiveChannelStatus | 'stopped';
+/**
+ * connect: つなぎに行く / opened: つながった / lost: close・error が来た /
+ * stale: 受信が途絶えたので、つなぎ直す / reconnect: 画面に戻ったので、すぐつなぎ直す / stop: close()
+ */
+type ChannelEvent = 'connect' | 'opened' | 'lost' | 'stale' | 'reconnect' | 'stop';
+
+const liveChannelMachine = defineMachine<ChannelState, ChannelEvent>('liveChannel', {
+	closed: {
+		connect: 'connecting',
+		reconnect: 'connecting',
+		opened: 'open',
+		lost: 'closed',
+		stop: 'stopped'
+	},
+	connecting: {
+		connect: 'connecting',
+		reconnect: 'connecting',
+		opened: 'open',
+		lost: 'closed',
+		stop: 'stopped'
+	},
+	// PartySocket は自分でつなぎ直すので、closed から open のイベントが来ることもある
+	open: { opened: 'open', lost: 'closed', stale: 'connecting', stop: 'stopped' },
+	// 止めたあとに古いソケットのイベントが来ても、何も受け付けない
+	stopped: {}
+});
+
+const visibleStatus = (state: ChannelState): LiveChannelStatus =>
+	state === 'stopped' ? 'closed' : state;
+
 export interface LiveChannelOptions {
 	channel: string;
 	onMessage: (message: LiveMessage) => void;
@@ -30,21 +64,18 @@ export interface LiveChannel {
 }
 
 export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
-	let status: LiveChannelStatus = $state('closed');
+	const state = new MachineState(liveChannelMachine, 'closed', {
+		onTransition(to, from) {
+			if (visibleStatus(to) !== visibleStatus(from)) options.onStatusChange?.(visibleStatus(to));
+		}
+	});
 	let socket: PartySocket | null = null;
-	let closedByUser = false;
 	let connectTimer: ReturnType<typeof setTimeout> | null = null;
 	let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
 	let lastActivityAt = 0;
 	// 最後に受信した updated の seqNo。再接続時にこの値以降の再送を DO に要求する。
 	// null は「まだ何も受け取っていない(初回接続)」で、その場合は resync 不要。
 	let lastSeqNo: number | null = null;
-
-	function setStatus(next: LiveChannelStatus) {
-		if (status === next) return;
-		status = next;
-		options.onStatusChange?.(next);
-	}
 
 	function stopHeartbeat() {
 		if (heartbeatTimer) {
@@ -65,7 +96,7 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 				// pong はおろか hello/updated すら一定時間来ていない = 凍結ソケットとみなし、
 				// close イベントを待たずに能動的に再接続する。
 				stopHeartbeat();
-				setStatus('connecting');
+				state.send('stale');
 				ws.reconnect();
 				return;
 			}
@@ -78,14 +109,14 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 	}
 
 	function connect() {
-		if (!browser || closedByUser || socket || connectTimer) return;
+		if (!browser || state.is('stopped') || socket || connectTimer) return;
 
-		setStatus('connecting');
+		state.send('connect');
 		// ジッターで再接続のタイミングを分散
 		const jitterMs = 500 + Math.random() * 3000;
 		connectTimer = setTimeout(() => {
 			connectTimer = null;
-			if (closedByUser) return;
+			if (state.is('stopped')) return;
 
 			const ws = new PartySocket({
 				host: window.location.host,
@@ -104,13 +135,13 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 			socket = ws;
 
 			ws.addEventListener('open', () => {
-				if (closedByUser || socket !== ws) return;
-				setStatus('open');
+				if (socket !== ws) return;
+				state.send('opened');
 				startHeartbeat(ws);
 			});
 
 			ws.addEventListener('message', (event) => {
-				if (closedByUser || socket !== ws) return;
+				if (state.is('stopped') || socket !== ws) return;
 				lastActivityAt = Date.now();
 				try {
 					const raw = typeof event.data === 'string' ? event.data : String(event.data);
@@ -151,25 +182,26 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 			});
 
 			ws.addEventListener('close', () => {
-				if (closedByUser || socket !== ws) return;
+				if (socket !== ws) return;
 				stopHeartbeat();
-				setStatus('closed');
+				state.send('lost');
 			});
 
 			ws.addEventListener('error', () => {
-				if (closedByUser || socket !== ws) return;
+				if (socket !== ws) return;
 				stopHeartbeat();
-				setStatus('closed');
+				state.send('lost');
 			});
 		}, jitterMs);
 	}
 
 	function reconnect() {
-		if (closedByUser || status === 'open') return;
+		// つながっている・止めたあとは何もしない(表で受け付けない)
+		if (!state.can('reconnect')) return;
 		if (socket) {
 			// reconnect() はバックオフをリセットして即時再接続する
 			// (画面復帰時に最大 30 秒のバックオフを待たせないため)
-			setStatus('connecting');
+			state.send('reconnect');
 			socket.reconnect();
 		} else {
 			connect();
@@ -183,11 +215,11 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 
 	return {
 		get status() {
-			return status;
+			return visibleStatus(state.current);
 		},
 		reconnect,
 		close() {
-			closedByUser = true;
+			state.send('stop');
 			stopWatchingVisibility();
 			if (connectTimer) {
 				clearTimeout(connectTimer);
@@ -198,7 +230,6 @@ export function createLiveChannel(options: LiveChannelOptions): LiveChannel {
 				socket.close();
 				socket = null;
 			}
-			setStatus('closed');
 		}
 	};
 }

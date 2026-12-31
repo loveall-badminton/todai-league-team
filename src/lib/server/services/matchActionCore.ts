@@ -10,6 +10,7 @@ import {
 	buildMatchSnapshotUpsert,
 	buildMatchUpdate,
 	buildRubberUpdate,
+	buildRankingTiebreakerUpdate,
 	buildScoreEventInsert,
 	buildUndoLinkInsert,
 	type RequestDb
@@ -85,6 +86,9 @@ async function applyMatchActionWithDbImpl(
 	const rubberUpdate = match?.rubberId
 		? buildRubberUpdate(db, match.rubberId, afterState, now)
 		: null;
+	const tiebreakerUpdate = match?.rankingTiebreakerId
+		? buildRankingTiebreakerUpdate(db, match.rankingTiebreakerId, afterState, now)
+		: null;
 
 	const ops: Parameters<typeof db.batch>[0] = [
 		eventInsert,
@@ -94,6 +98,7 @@ async function applyMatchActionWithDbImpl(
 	];
 	const extra: (typeof ops)[number][] = [];
 	if (rubberUpdate) extra.push(rubberUpdate);
+	if (tiebreakerUpdate) extra.push(tiebreakerUpdate);
 	if (input.type === 'undo' && input.targetSeqNo != null) {
 		const targetEvent = await getScoreEventBySeqNo(matchId, input.targetSeqNo, db);
 		if (!targetEvent) throw new Error('Undo target event not found after insert');

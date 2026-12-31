@@ -2,10 +2,34 @@
 @component
 ふだんは閉じておく中身。見出しを押すと開く。ブラウザの `<details>` / `<summary>` で、開け閉めは高さを伸び縮みさせて見せる。
 -->
+<script module lang="ts">
+	import { defineMachine } from '#lib/stateMachine/machine.ts';
+
+	/**
+	 * closed: 閉じている / opening: 中身を描いたが、まだ高さ 0 / open: 開いている /
+	 * closing: 高さを縮めている(縮め終わったら閉じる)
+	 */
+	type Phase = 'closed' | 'opening' | 'open' | 'closing';
+	/**
+	 * press: 見出しを押した / expand: 高さ 0 を描いたので伸ばす / finish: 縮め終わった /
+	 * show・hide: 動きなしで開く・閉じる(動きを減らす設定、ページ内検索などでブラウザが開け閉めしたとき)
+	 */
+	type PhaseEvent = 'press' | 'expand' | 'finish' | 'show' | 'hide';
+
+	const collapsibleMachine = defineMachine<Phase, PhaseEvent>('collapsible', {
+		closed: { press: 'opening', show: 'open', hide: 'closed' },
+		opening: { press: 'opening', expand: 'open', show: 'open', hide: 'closed' },
+		open: { press: 'closing', show: 'open', hide: 'closed' },
+		// 縮めている途中に押したら、開き直す
+		closing: { press: 'opening', finish: 'closed', show: 'open', hide: 'closed' }
+	});
+</script>
+
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { cn } from '#lib/utils/cn.ts';
+	import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 	import { ChevronDown } from '@lucide/svelte';
 
 	let {
@@ -18,12 +42,24 @@
 		children?: import('svelte').Snippet;
 	} = $props();
 
-	// open は <details> の open 属性(中身が描かれるか)、expanded は中身の高さの向き。
-	// 開くときは open を付けてから高さを伸ばし、閉じるときは縮め終えてから open を外す
-	let open = $state(false);
-	let expanded = $state(false);
 	let body: HTMLDivElement | undefined = $state();
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const phase = new MachineState(collapsibleMachine, 'closed', {
+		onTransition(to, from) {
+			if (from === 'closing') clearTimeout(closeTimer);
+			if (to === 'opening' && from !== 'opening') void expandAfterPaint();
+			if (to === 'closing') {
+				const ms = transitionMs();
+				if (ms === 0) phase.send('finish');
+				// transitionend が来なかったときのため
+				else closeTimer = setTimeout(() => phase.send('finish'), ms + 100);
+			}
+		}
+	});
+	// open は <details> の open 属性(中身が描かれるか)、expanded は中身の高さの向き
+	let open = $derived(!phase.is('closed'));
+	let expanded = $derived(phase.is('open'));
 
 	// 高さの伸び縮みにかかる時間(ms)。CSS が効いていないなどで 0 のときは待たずに閉じる
 	function transitionMs() {
@@ -31,45 +67,27 @@
 		return parseFloat(getComputedStyle(body).transitionDuration) * 1000 || 0;
 	}
 
-	function finishClosing() {
-		clearTimeout(closeTimer);
-		if (!expanded) open = false;
-	}
-
-	async function handleSummaryClick(event: MouseEvent) {
-		event.preventDefault();
-		if (prefersReducedMotion.current) {
-			open = !expanded;
-			expanded = open;
-			return;
-		}
-		if (expanded) {
-			expanded = false;
-			const ms = transitionMs();
-			if (ms === 0) finishClosing();
-			// transitionend が来なかったときのため
-			else closeTimer = setTimeout(finishClosing, ms + 100);
-			return;
-		}
-		clearTimeout(closeTimer);
-		open = true;
+	async function expandAfterPaint() {
 		await tick();
 		// 高さ 0 の状態を一度描かせてから伸ばす
-		requestAnimationFrame(() => (expanded = true));
+		requestAnimationFrame(() => phase.send('expand'));
+	}
+
+	function handleSummaryClick(event: MouseEvent) {
+		event.preventDefault();
+		if (prefersReducedMotion.current) phase.send(expanded ? 'hide' : 'show');
+		else phase.send('press');
 	}
 
 	function handleTransitionEnd(event: TransitionEvent) {
 		if (event.target !== event.currentTarget || event.propertyName !== 'grid-template-rows') return;
-		finishClosing();
+		phase.send('finish');
 	}
 
 	// ページ内検索などでブラウザが開け閉めしたときは、そのまま合わせる
 	function handleToggle(event: Event) {
 		const details = event.currentTarget as HTMLDetailsElement;
-		if (details.open !== open) {
-			open = details.open;
-			expanded = details.open;
-		}
+		if (details.open !== open) phase.send(details.open ? 'show' : 'hide');
 	}
 </script>
 

@@ -19,11 +19,7 @@ import {
 	createInitialSinglesServiceState,
 	otherSide
 } from './service';
-import {
-	ACTIVE_MATCH_STATUSES,
-	CONFIRMABLE_MATCH_STATUSES,
-	PAPER_RESULT_MATCH_STATUSES
-} from './matchStatus';
+import { matchMachine, type MatchEvent } from './matchStatus';
 
 import { isGameWon, isMatchWon } from './scoringRules';
 import { checkEnteredResult } from './enteredResult';
@@ -87,13 +83,36 @@ export function applyScoreEvent(params: {
 	if (state.status === 'confirmed' && input.type !== 'match_unconfirmed') {
 		throw new Error('承認済みの試合は変更できません。運営が承認を解除してください。');
 	}
-
-	return withSeq(applyEvent(state, input, players), now);
+	// 今の状態で受け付けるイベントか、計算した行き先が表にあるかを matchMachine で確かめる
+	if (!matchMachine.can(state.status, input.type)) {
+		throw new Error(MATCH_EVENT_REFUSALS[input.type]);
+	}
+	const after = applyEvent(state, input, players);
+	matchMachine.transitionTo(state.status, input.type, after.status);
+	return withSeq(after, now);
 }
 
+/** 今の状態では受け付けないイベントが来たときのメッセージ */
+const MATCH_EVENT_REFUSALS: Record<MatchEvent, string> = {
+	match_started: 'Match can be started only from scheduled',
+	game_started: 'Game can be started only from interval',
+	rally_won: 'Rally can be recorded only while playing',
+	undo: '取り消せる操作がありません',
+	correction: 'スコアを修正できるのは、ゲームの進行中か中断中だけです',
+	let_called: 'Let can be recorded only while playing',
+	match_suspended: 'Match can be suspended only while playing or during interval',
+	match_resumed: 'Match can be resumed only from suspended',
+	side_forfeited: '不戦敗を記録できるのは試合開始前または進行中のみです',
+	side_retired: '棄権を記録できるのは試合進行中のみです',
+	match_confirmed: 'Only terminal matches can be confirmed',
+	match_unconfirmed: 'Only confirmed matches can be unconfirmed',
+	result_entered: '結果を入力できるのは、終わっていない試合だけです',
+	cancel: 'すでに終わっている試合は打ち切りできません'
+};
+
 /**
- * イベント種別ごとの状態遷移。遷移元ステータスの検証は各ハンドラ先頭の
- * assertStatusIn に集約し、seqNo/updatedAt の更新は呼び出し側(withSeq)が担う。
+ * イベント種別ごとの状態遷移。どの状態で受け付けるかは matchMachine が決める(applyScoreEvent)。
+ * seqNo/updatedAt の更新は呼び出し側(withSeq)が担う。
  */
 function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPlayer[]): MatchState {
 	switch (input.type) {
@@ -115,17 +134,10 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
 		case 'correction':
 			return applyCorrection(state, input.gameNo, input.score, input.gamesWon, input.service);
 		case 'let_called':
-			assertStatusIn(state, ['playing'], 'Let can be recorded only while playing');
 			return state;
 		case 'match_suspended':
-			assertStatusIn(
-				state,
-				['playing', 'interval'],
-				'Match can be suspended only while playing or during interval'
-			);
 			return { ...state, status: 'suspended', suspendedFromStatus: state.status };
 		case 'match_resumed':
-			assertStatusIn(state, ['suspended'], 'Match can be resumed only from suspended');
 			// インターバル中に中断したなら、インターバルに戻す(次のゲームは game_started で始める)
 			return {
 				...state,
@@ -133,20 +145,12 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
 				suspendedFromStatus: null
 			};
 		case 'side_forfeited':
-			assertStatusIn(
-				state,
-				['scheduled', ...ACTIVE_MATCH_STATUSES],
-				'不戦敗を記録できるのは試合開始前または進行中のみです'
-			);
 			return terminateWithWinner(state, otherSide(input.side), 'forfeited', 'forfeit');
 		case 'side_retired':
-			assertStatusIn(state, ACTIVE_MATCH_STATUSES, '棄権を記録できるのは試合進行中のみです');
 			return terminateWithWinner(state, otherSide(input.side), 'retired', 'retirement');
 		case 'match_confirmed':
-			assertStatusIn(state, CONFIRMABLE_MATCH_STATUSES, 'Only terminal matches can be confirmed');
 			return { ...state, status: 'confirmed', confirmedFromStatus: state.status };
 		case 'match_unconfirmed':
-			assertStatusIn(state, ['confirmed'], 'Only confirmed matches can be unconfirmed');
 			return {
 				...state,
 				status: state.confirmedFromStatus ?? 'finished',
@@ -162,7 +166,8 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
  * 種目打ち切り時のスナップショット更新に使う。
  */
 export function applyMatchCancellation(state: MatchState, now: string): MatchState {
-	return withSeq({ ...state, status: 'cancelled', service: null }, now);
+	const status = matchMachine.transition(state.status, 'cancel', MATCH_EVENT_REFUSALS.cancel);
+	return withSeq({ ...state, status, service: null }, now);
 }
 
 /**
@@ -170,11 +175,6 @@ export function applyMatchCancellation(state: MatchState, now: string): MatchSta
  * 含む)は、紙の記録で置き換える。取り消せば入力前の状態に戻る(undo.ts)。
  */
 function applyResultEntered(state: MatchState, games: GameScore[]): MatchState {
-	assertStatusIn(
-		state,
-		PAPER_RESULT_MATCH_STATUSES,
-		'結果を入力できるのは、終わっていない試合だけです'
-	);
 	const result = checkEnteredResult(games, state.scoring);
 	if (!result.ok) throw new Error(result.message);
 	return {
@@ -188,10 +188,6 @@ function applyResultEntered(state: MatchState, games: GameScore[]): MatchState {
 		service: null,
 		suspendedFromStatus: null
 	};
-}
-
-function assertStatusIn(state: MatchState, allowed: readonly MatchStatus[], message: string): void {
-	if (!allowed.includes(state.status)) throw new Error(message);
 }
 
 function terminateWithWinner(
@@ -232,7 +228,6 @@ function startMatch(
 	initialServerPlayerId: string,
 	initialReceiverPlayerId: string
 ): MatchState {
-	assertStatusIn(state, ['scheduled'], 'Match can be started only from scheduled');
 	return {
 		...state,
 		status: 'playing',
@@ -252,7 +247,6 @@ function startGame(
 	initialServerPlayerId: string,
 	initialReceiverPlayerId: string
 ): MatchState {
-	assertStatusIn(state, ['interval'], 'Game can be started only from interval');
 	if (gameNo !== state.currentGameNo) throw new Error('Game number does not match current game');
 	// 次のゲームは、前のゲームに勝った側がサーブする(BWF 競技規則 10.1)
 	const previousWinner = state.games.find((game) => game.gameNo === gameNo - 1)?.winnerSide;
@@ -284,8 +278,6 @@ function createService(
 }
 
 function applyRallyWon(state: MatchState, players: MatchPlayer[], side: Side): MatchState {
-	assertStatusIn(state, ['playing'], 'Rally can be recorded only while playing');
-
 	const currentGame = getCurrentGame(state);
 	const nextScore = { ...currentGame.score, [side]: currentGame.score[side] + 1 };
 	const gameWon = isGameWon(nextScore, side, state.scoring);
@@ -367,11 +359,6 @@ function applyCorrection(
 	gamesWon: { A: number; B: number } | undefined,
 	service: ServiceState | null | undefined
 ): MatchState {
-	assertStatusIn(
-		state,
-		['playing', 'suspended'],
-		'スコアを修正できるのは、ゲームの進行中か中断中だけです'
-	);
 	if (score.A < 0 || score.B < 0) throw new Error('Scores must be non-negative');
 	if (score.A > state.scoring.maxPoints || score.B > state.scoring.maxPoints) {
 		throw new Error('Scores cannot exceed maxPoints');
