@@ -1,3 +1,4 @@
+import { defineMachine } from '#lib/stateMachine/machine.ts';
 import { isResultMatchStatus, isTerminalRubberStatus } from './matchStatus';
 
 /**
@@ -15,6 +16,36 @@ export const TIE_STATUSES = [
 ] as const;
 
 export type TieStatus = (typeof TIE_STATUSES)[number];
+
+/**
+ * 対抗戦の状態が変わるきっかけ。
+ * lineupsReady / lineupsPending はオーダーの提出状況、start / unstart / confirm / cutoff は運営の操作。
+ * decide / reopen は種目の結果を計算し直したとき(calculateTieResult)。
+ */
+export type TieEvent =
+	| 'lineupsReady'
+	| 'lineupsPending'
+	| 'start'
+	| 'unstart'
+	| 'decide'
+	| 'reopen'
+	| 'cutoff'
+	| 'confirm';
+
+/** 対抗戦の状態の移り変わり。確定済み(confirmed)からはどこへも移らない */
+export const tieMachine = defineMachine<TieStatus, TieEvent>('tie', {
+	scheduled: { lineupsReady: 'lineup_submitted', lineupsPending: 'lineup_pending' },
+	lineup_pending: { lineupsReady: 'lineup_submitted', lineupsPending: 'lineup_pending' },
+	lineup_submitted: {
+		lineupsReady: 'lineup_submitted',
+		lineupsPending: 'lineup_pending',
+		start: 'playing'
+	},
+	playing: { unstart: 'lineup_submitted', decide: 'finished', cutoff: 'finished' },
+	finished: { reopen: 'playing', cutoff: 'finished', confirm: 'confirmed' },
+	confirmed: {},
+	cancelled: {}
+});
 
 export const RUBBERS_PER_TIE = 5;
 export const RUBBER_WINS_TO_CLINCH = 3;

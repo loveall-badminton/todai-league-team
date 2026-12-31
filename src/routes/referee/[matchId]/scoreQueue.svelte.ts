@@ -1,5 +1,7 @@
 import type { LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
+import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 import { PersistedState } from '#lib/utils/persistedState.svelte.ts';
 import { PendingScoresSchema, type PendingAction, type PendingScore } from './pendingScores';
 
@@ -36,6 +38,17 @@ export type ScoreQueueOptions = {
 	slowAfterMs?: number;
 };
 
+/** sending: 送信中 / waiting: 送れなかったので、送り直しを待っている */
+export type QueueStatus = 'idle' | 'sending' | 'waiting';
+type QueueEvent = 'send' | 'drain' | 'fail' | 'retry' | 'reset';
+
+/** 送り直しを待っているあいだは送らない。待ちが明けるのは retry(時間・通信の回復・ボタン)だけ */
+const queueMachine = defineMachine<QueueStatus, QueueEvent>('scoreQueue', {
+	idle: { send: 'sending', drain: 'idle', reset: 'idle' },
+	sending: { send: 'sending', drain: 'idle', fail: 'waiting', reset: 'idle' },
+	waiting: { retry: 'idle', reset: 'idle' }
+});
+
 const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000] as const;
 const DEFAULT_SLOW_AFTER_MS = 1500;
 
@@ -45,8 +58,7 @@ function nowIso(): string {
 
 export class ScoreQueue {
 	#stored: PersistedState<typeof PendingScoresSchema>;
-	/** sending: 送信中 / waiting: 送れなかったので、送り直しを待っている */
-	#status = $state<'idle' | 'sending' | 'waiting'>('idle');
+	#status = new MachineState(queueMachine, 'idle');
 	#slow = $state(false);
 	#failures = $state(0);
 	#lastError = $state<string | null>(null);
@@ -67,8 +79,8 @@ export class ScoreQueue {
 		return this.#stored.current;
 	}
 
-	get status(): 'idle' | 'sending' | 'waiting' {
-		return this.#status;
+	get status(): QueueStatus {
+		return this.#status.current;
 	}
 
 	/** 続けて送れなかった回数 */
@@ -82,7 +94,7 @@ export class ScoreQueue {
 
 	/** 画面に状態を出すべきか(すぐ終わる送信では出さない) */
 	get showStatus(): boolean {
-		return this.items.length > 0 && (this.#status === 'waiting' || this.#slow);
+		return this.items.length > 0 && (this.#status.is('waiting') || this.#slow);
 	}
 
 	/** 保存してある操作を読んで、送り始める(onMount から呼ぶ) */
@@ -115,9 +127,8 @@ export class ScoreQueue {
 
 	/** 送り直しを待っている操作を、今すぐ送る */
 	retry(): void {
-		if (this.#status !== 'waiting') return;
+		if (!this.#status.send('retry')) return;
 		clearTimeout(this.#retryTimer);
-		this.#status = 'idle';
 		void this.#pump();
 	}
 
@@ -146,19 +157,19 @@ export class ScoreQueue {
 	#reset(): void {
 		this.#stopTimers();
 		this.#write([]);
-		this.#status = 'idle';
+		this.#status.send('reset');
 		this.#failures = 0;
 		this.#lastError = null;
 	}
 
 	async #pump(): Promise<void> {
-		if (this.#running || this.#status === 'waiting' || this.#disposed) return;
+		if (this.#running || this.#status.is('waiting') || this.#disposed) return;
 		this.#running = true;
 		try {
 			while (!this.#disposed) {
 				const first = this.items[0];
 				if (!first) {
-					this.#status = 'idle';
+					this.#status.send('drain');
 					return;
 				}
 				// 送る前に「送った」と残す。記録されたか分からなくなったものを、手元で消さないように
@@ -198,7 +209,7 @@ export class ScoreQueue {
 	}
 
 	async #sendOnce(item: PendingScore): Promise<SendResult> {
-		this.#status = 'sending';
+		this.#status.send('send');
 		const slowAfter = this.#options.slowAfterMs ?? DEFAULT_SLOW_AFTER_MS;
 		this.#slowTimer = setTimeout(() => (this.#slow = true), slowAfter);
 		try {
@@ -215,7 +226,7 @@ export class ScoreQueue {
 	#waitForRetry(error: string): void {
 		this.#failures += 1;
 		this.#lastError = error;
-		this.#status = 'waiting';
+		this.#status.send('fail');
 		const delays = this.#options.retryDelaysMs ?? DEFAULT_RETRY_DELAYS_MS;
 		const delay = delays[Math.min(this.#failures, delays.length) - 1];
 		this.#retryTimer = setTimeout(() => this.retry(), delay);

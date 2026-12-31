@@ -2,7 +2,7 @@
 
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { eq } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { createCfTestDb, type CfTestDb } from '#lib/server/cfTestDb.ts';
 import {
 	lineupItems,
@@ -148,7 +148,7 @@ describe('startTie', () => {
 		expect(matchRows).toHaveLength(5);
 	});
 
-	test('throws when lineups are not ready and force is not set', async () => {
+	test('throws when lineups are not ready', async () => {
 		await seedReadyTie();
 		await cfTestDb.db
 			.update(lineupSubmissions)
@@ -156,6 +156,19 @@ describe('startTie', () => {
 			.where(eq(lineupSubmissions.id, 'sub-a'));
 
 		await expect(startTie('tie-1', { now })).rejects.toThrow('両チームのオーダー承認が必要です');
+	});
+
+	test('refuses to start a tie that has already started or finished', async () => {
+		await seedReadyTie();
+		await startTie('tie-1', { now });
+		await expect(startTie('tie-1', { now })).rejects.toThrow(
+			'オーダーが揃った、開始前の対戦だけ開始できます'
+		);
+
+		await cfTestDb.db.update(ties).set({ status: 'finished' }).where(eq(ties.id, 'tie-1'));
+		await expect(startTie('tie-1', { now })).rejects.toThrow(
+			'オーダーが揃った、開始前の対戦だけ開始できます'
+		);
 	});
 });
 
@@ -293,15 +306,25 @@ describe('confirmTie', () => {
 	test('marks a decided tie as confirmed', async () => {
 		await seedReadyTie();
 		await startTie('tie-1', { now });
+		// 3勝で勝敗が決まり、進行中の種目がないので終了(finished)になる
 		await cfTestDb.db
 			.update(rubbers)
 			.set({ status: 'finished', winnerSide: 'A' })
-			.where(eq(rubbers.id, 'rubber-WD1'));
+			.where(inArray(rubbers.id, ['rubber-WD1', 'rubber-XD1', 'rubber-MD3']));
 
 		await confirmTie('tie-1', now);
 
 		const tie = await cfTestDb.db.query.ties.findFirst({ where: eq(ties.id, 'tie-1') });
 		expect(tie?.status).toBe('confirmed');
+	});
+
+	test('refuses a tie that is still being played', async () => {
+		await seedReadyTie();
+		await startTie('tie-1', { now });
+
+		await expect(confirmTie('tie-1', now)).rejects.toThrow('終了した対戦だけ確定できます');
+		const tie = await cfTestDb.db.query.ties.findFirst({ where: eq(ties.id, 'tie-1') });
+		expect(tie?.status).toBe('playing');
 	});
 });
 

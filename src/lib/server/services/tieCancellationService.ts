@@ -7,7 +7,7 @@ import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 import { matchSnapshots, matches, rubbers, ties } from '#lib/server/db/schema.ts';
 import { MatchStateSchema } from '#lib/domain/schemas.ts';
 import { isTerminalRubberStatus } from '#lib/domain/matchStatus.ts';
-import { calculateTieResult } from '#lib/domain/tieProgress.ts';
+import { calculateTieResult, tieMachine } from '#lib/domain/tieProgress.ts';
 import { applyMatchCancellation } from '#lib/domain/scoring.ts';
 import * as v from 'valibot';
 import { recalculateTieResult } from './tieResultService';
@@ -16,7 +16,13 @@ export async function cutoffTie(tieId: string, now = nowIso()) {
 	const db = getRequestDb();
 	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
 	if (!tie) throw new Error('対戦が見つかりません');
-	if (tie.status === 'confirmed') throw new Error('確定済みの対戦は打ち切りできません');
+	tieMachine.transition(
+		tie.status,
+		'cutoff',
+		tie.status === 'confirmed'
+			? '確定済みの対戦は打ち切りできません'
+			: '始まっている対戦だけ打ち切りできます'
+	);
 
 	const rubberRows = await db
 		.select()

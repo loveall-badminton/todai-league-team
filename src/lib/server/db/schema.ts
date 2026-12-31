@@ -11,6 +11,7 @@ import {
 	index
 } from 'drizzle-orm/sqlite-core';
 import { TIE_STATUSES } from '#lib/domain/tieProgress.ts';
+import { LINEUP_STATUSES } from '#lib/domain/lineupStatus.ts';
 
 export const scoringRules = sqliteTable('scoring_rules', {
 	id: text('id').primaryKey(),
@@ -719,7 +720,7 @@ export const lineupSubmissions = sqliteTable(
 		}).notNull(),
 
 		status: text('status', {
-			enum: ['draft', 'submitted', 'locked', 'revealed']
+			enum: LINEUP_STATUSES
 		})
 			.notNull()
 			.default('draft'),

@@ -220,6 +220,10 @@ describe('lineupService DB flows', () => {
 		});
 		expect(submissionA?.status).toBe('submitted');
 
+		// 公開できるのは、運営が承認したオーダーだけ
+		await expect(revealLineups(tieId, now)).rejects.toThrow('両チームのオーダー承認が必要です');
+		await lockLineup({ tieId, teamId: 'team-a', now });
+		await lockLineup({ tieId, teamId: 'team-b', now });
 		await revealLineups(tieId, now);
 		tie = await cfTestDb.db.query.ties.findFirst({ where: eq(ties.id, tieId) });
 		expect(tie).toMatchObject({ status: 'lineup_submitted', lineupsRevealedAt: now });
@@ -258,7 +262,7 @@ describe('lineupService DB flows', () => {
 
 		await expect(
 			saveLineupDraft({ tieId, teamId: 'team-a', items: completeLineup('a'), now })
-		).rejects.toThrow('提出済みまたは公開済みのオーダーは編集できません');
+		).rejects.toThrow('承認済みまたは公開済みのオーダーは編集できません');
 
 		await expect(revealLineups(tieId, now)).rejects.toThrow(
 			'両チームのオーダーが提出されていません'
@@ -358,16 +362,37 @@ describe('lineupService DB flows', () => {
 		await lockLineup({ tieId: lockedTieId, teamId: 'team-a', now });
 
 		await expect(submitLineup({ tieId: lockedTieId, teamId: 'team-a', now })).rejects.toThrow(
-			'ロック済みまたは公開済みのオーダーです'
+			'承認済みまたは公開済みのオーダーです'
 		);
 
 		const revealedTieId = await seedTie('tie-revealed-submit');
-		await seedSubmittedLineups(revealedTieId);
+		await seedApprovedLineups(revealedTieId);
 		await revealLineups(revealedTieId, now);
 
 		await expect(submitLineup({ tieId: revealedTieId, teamId: 'team-a', now })).rejects.toThrow(
-			'ロック済みまたは公開済みのオーダーです'
+			'承認済みまたは公開済みのオーダーです'
 		);
+	});
+});
+
+describe('lineup approval follows lineupMachine', () => {
+	test('refuses to approve a draft and to unlock a revealed lineup', async () => {
+		await seedTeams();
+		const tieId = await seedTie('tie-approval');
+		await saveLineupDraft({ tieId, teamId: 'team-a', items: completeLineup('a'), now });
+		await expect(lockLineup({ tieId, teamId: 'team-a', now })).rejects.toThrow(
+			'提出済みのオーダーだけ承認できます'
+		);
+
+		await seedApprovedLineups(tieId);
+		await revealLineups(tieId, now);
+		await expect(unlockLineup({ tieId, teamId: 'team-a', now })).rejects.toThrow(
+			'承認済みで、まだ公開していないオーダーだけ承認を解除できます'
+		);
+		const submission = await cfTestDb.db.query.lineupSubmissions.findFirst({
+			where: eq(lineupSubmissions.teamId, 'team-a')
+		});
+		expect(submission?.status).toBe('revealed');
 	});
 });
 
@@ -886,7 +911,7 @@ describe('tieService creation/update/constraint DB flows', () => {
 			'オーダー公開後にmatchを作成できます'
 		);
 
-		await seedSubmittedLineups(tieId);
+		await seedApprovedLineups(tieId);
 		await revealLineups(tieId, now);
 		const matchId = await createMatchFromRubber(rubber.id, now);
 		const linkedRubber = await cfTestDb.db.query.rubbers.findFirst({
@@ -913,7 +938,7 @@ describe('tieService creation/update/constraint DB flows', () => {
 			now
 		});
 		const [rubber] = await cfTestDb.db.select().from(rubbers).where(eq(rubbers.tieId, tieId));
-		await seedSubmittedLineups(tieId);
+		await seedApprovedLineups(tieId);
 		await cfTestDb.db.update(ties).set({ lineupsRevealedAt: now }).where(eq(ties.id, tieId));
 
 		await expect(createMatchFromRubber(rubber.id, now)).rejects.toThrow(

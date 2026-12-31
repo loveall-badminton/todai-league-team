@@ -1,6 +1,8 @@
 import { now as nowIso } from '#lib/utils/now.ts';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { RUBBER_DEFINITIONS, type RubberCode } from '#lib/domain/tokyoLeague.ts';
+import { lineupMachine } from '#lib/domain/lineupStatus.ts';
+import { tieMachine } from '#lib/domain/tieProgress.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { lineupItems, lineupSubmissions, teamPlayers, ties } from '#lib/server/db/schema.ts';
 import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
@@ -21,8 +23,6 @@ export type LineupPlayerForValidation = {
 	teamId: string;
 	gender: 'male' | 'female' | 'unknown';
 };
-
-const lockedStatuses = new Set(['locked', 'revealed']);
 
 export async function validateLineup(params: {
 	tieId: string;
@@ -132,8 +132,12 @@ export async function saveLineupDraft(params: {
 			eq(lineupSubmissions.teamId, params.teamId)
 		)
 	});
-	if (existing && lockedStatuses.has(existing.status)) {
-		throw new Error('提出済みまたは公開済みのオーダーは編集できません');
+	if (existing) {
+		lineupMachine.transition(
+			existing.status,
+			'save',
+			'承認済みまたは公開済みのオーダーは編集できません'
+		);
 	}
 
 	const submissionId = existing?.id ?? crypto.randomUUID();
@@ -191,9 +195,7 @@ export async function submitLineup(params: { tieId: string; teamId: string; now?
 		now
 	});
 	if (validation.errors.length > 0) throw new Error(validation.errors.join('\n'));
-	if (submission.status === 'locked' || submission.status === 'revealed') {
-		throw new Error('ロック済みまたは公開済みのオーダーです');
-	}
+	lineupMachine.transition(submission.status, 'submit', '承認済みまたは公開済みのオーダーです');
 	await db
 		.update(lineupSubmissions)
 		.set({ status: 'submitted', submittedAt: now, updatedAt: now })
@@ -206,6 +208,7 @@ export async function lockLineup(params: { tieId: string; teamId: string; now?: 
 	const db = getRequestDb();
 	const now = params.now ?? nowIso();
 	const submission = await getSubmission(params.tieId, params.teamId);
+	lineupMachine.transition(submission.status, 'lock', '提出済みのオーダーだけ承認できます');
 	await db
 		.update(lineupSubmissions)
 		.set({ status: 'locked', lockedAt: now, updatedAt: now })
@@ -217,6 +220,11 @@ export async function unlockLineup(params: { tieId: string; teamId: string; now?
 	const db = getRequestDb();
 	const now = params.now ?? nowIso();
 	const submission = await getSubmission(params.tieId, params.teamId);
+	lineupMachine.transition(
+		submission.status,
+		'unlock',
+		'承認済みで、まだ公開していないオーダーだけ承認を解除できます'
+	);
 	await db
 		.update(lineupSubmissions)
 		.set({ status: 'submitted', lockedAt: null, updatedAt: now })
@@ -235,6 +243,7 @@ export function buildRevealLineupsStatements(
 	for (const s of submissions) {
 		if (s.status === 'draft')
 			throw new Error('下書き状態のオーダーがあります。先に提出してください');
+		lineupMachine.transition(s.status, 'reveal', '両チームのオーダー承認が必要です');
 	}
 	return [
 		...submissions.map((submission) =>
@@ -338,8 +347,9 @@ async function updateTieLineupStatus(tieId: string, now: string) {
 		.where(eq(lineupSubmissions.tieId, tieId));
 	const ready =
 		submissions.length >= 2 && submissions.every((submission) => submission.status !== 'draft');
-	await db
-		.update(ties)
-		.set({ status: ready ? 'lineup_submitted' : 'lineup_pending', updatedAt: now })
-		.where(eq(ties.id, tieId));
+	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
+	// 始まったあとの対抗戦の状態は、オーダーでは変えない
+	const status = tie && tieMachine.next(tie.status, ready ? 'lineupsReady' : 'lineupsPending');
+	if (!status) return;
+	await db.update(ties).set({ status, updatedAt: now }).where(eq(ties.id, tieId));
 }
