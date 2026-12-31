@@ -1,7 +1,7 @@
 import { browser } from '$app/env';
 import { onDocumentVisibilityChange } from '#lib/utils/documentVisibility.svelte.ts';
 import PartySocket from 'partysocket';
-import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 import {
 	createLivePingMessage,
@@ -26,7 +26,7 @@ type ChannelState = LiveChannelStatus | 'stopped';
  */
 type ChannelEvent = 'connect' | 'opened' | 'lost' | 'stale' | 'reconnect' | 'stop';
 
-const liveChannelMachine = defineMachine<ChannelState, ChannelEvent>('liveChannel', {
+const liveChannelMachine = defineMachine('liveChannel', {
 	closed: {
 		connect: 'connecting',
 		reconnect: 'connecting',
@@ -45,7 +45,7 @@ const liveChannelMachine = defineMachine<ChannelState, ChannelEvent>('liveChanne
 	open: { opened: 'open', lost: 'closed', stale: 'connecting', stop: 'stopped' },
 	// 止めたあとに古いソケットのイベントが来ても、何も受け付けない
 	stopped: {}
-});
+} satisfies Transitions<ChannelState, ChannelEvent>);
 
 const visibleStatus = (state: ChannelState): LiveChannelStatus =>
 	state === 'stopped' ? 'closed' : state;

@@ -3,7 +3,7 @@
 審判の得点ボタン。指やペンが画面にかすっただけで点が入らないよう、タッチは長押しで、マウスとキーボードは押してすぐ確定する。
 -->
 <script module lang="ts">
-	import { defineMachine } from '#lib/stateMachine/machine.ts';
+	import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 
 	/** タッチ・ペンの押し方。idle: 押していない / pressing: 押していて、長押しを待っている */
 	type PressState = 'idle' | 'pressing';
@@ -11,10 +11,10 @@
 	type PressEvent = 'down' | 'up' | 'cancel' | 'fire';
 
 	// 押しているあいだの 2 本目の指は受け付けない(1 本目の長押しだけを数える)
-	const pressMachine = defineMachine<PressState, PressEvent>('longPress', {
+	const pressMachine = defineMachine('longPress', {
 		idle: { down: 'pressing' },
 		pressing: { up: 'idle', cancel: 'idle', fire: 'idle' }
-	});
+	} satisfies Transitions<PressState, PressEvent>);
 </script>
 
 <script lang="ts">
@@ -55,17 +55,20 @@
 
 	// 押し終わったら(離した・それた・長押しが決まった)、どの場合も待ちと輪の表示を片付ける
 	const press = new MachineState(pressMachine, 'idle', {
-		onTransition(to) {
-			if (to !== 'idle') return;
-			if (timerId != null) {
-				clearTimeout(timerId);
-				timerId = null;
+		states: {
+			pressing: {
+				exit() {
+					if (timerId != null) {
+						clearTimeout(timerId);
+						timerId = null;
+					}
+					if (rafId != null) {
+						cancelAnimationFrame(rafId);
+						rafId = null;
+					}
+					progress = 0;
+				}
 			}
-			if (rafId != null) {
-				cancelAnimationFrame(rafId);
-				rafId = null;
-			}
-			progress = 0;
 		}
 	});
 	let pressing = $derived(press.is('pressing'));

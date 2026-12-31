@@ -23,13 +23,16 @@ describe('lineupMachine', () => {
 	});
 
 	it('approves only a submitted lineup, and unlocks only before it is revealed', () => {
+		// @ts-expect-error 下書きは承認できない(型でも断る)
 		expect(lineupMachine.can('draft', 'lock')).toBe(false);
 		expect(lineupMachine.next('submitted', 'lock')).toBe('locked');
 		expect(lineupMachine.next('locked', 'unlock')).toBe('submitted');
+		// @ts-expect-error 公開したオーダーは承認を取り消せない
 		expect(lineupMachine.can('revealed', 'unlock')).toBe(false);
 	});
 
 	it('reveals only approved lineups, and undoing a start hides them again', () => {
+		// @ts-expect-error 承認前は公開できない
 		expect(lineupMachine.can('submitted', 'reveal')).toBe(false);
 		expect(lineupMachine.next('locked', 'reveal')).toBe('revealed');
 		expect(lineupMachine.next('revealed', 'unreveal')).toBe('locked');
@@ -50,7 +53,9 @@ describe('tieMachine', () => {
 
 	it('does not let lineup changes move a tie that has started', () => {
 		for (const status of ['playing', 'finished', 'confirmed'] as const) {
+			// @ts-expect-error 始まった対抗戦はオーダーの変化で動かない(型でも断る)
 			expect(tieMachine.can(status, 'lineupsReady')).toBe(false);
+			// @ts-expect-error 始まった対抗戦はオーダーが戻っても動かない
 			expect(tieMachine.can(status, 'lineupsPending')).toBe(false);
 		}
 	});
@@ -155,8 +160,11 @@ describe('matchMachine', () => {
 
 describe('rubberMachine', () => {
 	it('does not cancel a rubber that has ended, and makes a match only for one not yet prepared', () => {
+		// @ts-expect-error 終わった種目は打ち切れない(型でも断る)
 		expect(rubberMachine.can('finished', 'cancel')).toBe(false);
+		// @ts-expect-error 確定した種目も打ち切れない
 		expect(rubberMachine.can('confirmed', 'cancel')).toBe(false);
+		// @ts-expect-error 打ち切った種目には試合を作れない
 		expect(rubberMachine.can('cancelled', 'prepare')).toBe(false);
 		expect(rubberMachine.next('not_ready', 'prepare')).toBe('scheduled');
 	});

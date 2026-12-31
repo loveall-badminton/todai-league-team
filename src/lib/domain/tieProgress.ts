@@ -1,4 +1,4 @@
-import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 import { isResultMatchStatus, isTerminalRubberStatus } from './matchStatus';
 
 /**
@@ -33,7 +33,7 @@ export type TieEvent =
 	| 'confirm';
 
 /** 対抗戦の状態の移り変わり。確定済み(confirmed)からはどこへも移らない */
-export const tieMachine = defineMachine<TieStatus, TieEvent>('tie', {
+export const tieMachine = defineMachine('tie', {
 	scheduled: { lineupsReady: 'lineup_submitted', lineupsPending: 'lineup_pending' },
 	lineup_pending: { lineupsReady: 'lineup_submitted', lineupsPending: 'lineup_pending' },
 	lineup_submitted: {
@@ -45,7 +45,7 @@ export const tieMachine = defineMachine<TieStatus, TieEvent>('tie', {
 	finished: { reopen: 'playing', cutoff: 'finished', confirm: 'confirmed' },
 	confirmed: {},
 	cancelled: {}
-});
+} satisfies Transitions<TieStatus, TieEvent>);
 
 export const RUBBERS_PER_TIE = 5;
 export const RUBBER_WINS_TO_CLINCH = 3;

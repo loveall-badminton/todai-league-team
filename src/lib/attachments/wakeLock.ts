@@ -3,7 +3,7 @@ import {
 	isDocumentVisible,
 	onDocumentVisibilityChange
 } from '#lib/utils/documentVisibility.svelte.ts';
-import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 
 /**
  * released: 持っていない / requesting: 頼んで返事を待っている / held: 持っている /
@@ -13,12 +13,12 @@ type WakeLockState = 'released' | 'requesting' | 'held' | 'stopped';
 /** lost: ページが隠れるなどして、ブラウザが手放した */
 type WakeLockEvent = 'request' | 'granted' | 'refused' | 'lost' | 'stop';
 
-const wakeLockMachine = defineMachine<WakeLockState, WakeLockEvent>('wakeLock', {
+const wakeLockMachine = defineMachine('wakeLock', {
 	released: { request: 'requesting', stop: 'stopped' },
 	requesting: { granted: 'held', refused: 'released', stop: 'stopped' },
 	held: { lost: 'released', stop: 'stopped' },
 	stopped: {}
-});
+} satisfies Transitions<WakeLockState, WakeLockEvent>);
 
 /**
  * 画面が消えないようにする(Screen Wake Lock)。返す関数で元に戻す。

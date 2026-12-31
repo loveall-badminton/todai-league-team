@@ -1,4 +1,4 @@
-import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 
 /** オーダー提出(lineup_submissions.status)が取りうる値。DB スキーマはここから import する */
 export const LINEUP_STATUSES = ['draft', 'submitted', 'locked', 'revealed'] as const;
@@ -12,9 +12,9 @@ export type LineupStatus = (typeof LINEUP_STATUSES)[number];
 export type LineupEvent = 'save' | 'submit' | 'lock' | 'unlock' | 'reveal' | 'unreveal';
 
 /** オーダー提出の状態の移り変わり。運営が承認したら、チームはもう書き換えられない */
-export const lineupMachine = defineMachine<LineupStatus, LineupEvent>('lineup', {
+export const lineupMachine = defineMachine('lineup', {
 	draft: { save: 'draft', submit: 'submitted' },
 	submitted: { save: 'draft', submit: 'submitted', lock: 'locked' },
 	locked: { unlock: 'submitted', reveal: 'revealed' },
 	revealed: { unreveal: 'locked' }
-});
+} satisfies Transitions<LineupStatus, LineupEvent>);
