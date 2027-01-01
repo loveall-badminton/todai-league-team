@@ -30,6 +30,7 @@
 					<a
 						href={doc.slug ? resolve('/docs/[...slug]', { slug: doc.slug }) : resolve('docs')}
 						onclick={onNavigate}
+						aria-current={isActive(doc.slug) ? 'page' : undefined}
 						class={cn(
 							'block rounded-control px-3 py-1.5 text-sm transition-colors',
 							isActive(doc.slug)

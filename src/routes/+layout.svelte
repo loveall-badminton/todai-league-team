@@ -27,6 +27,7 @@
 	import { theme } from '#lib/theme/theme.svelte.ts';
 	import { Toaster } from 'svelte-sonner';
 	import { onDestroy, onMount, tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { createPersistentLiveConnectionManager } from '#lib/realtime/persistentLiveConnectionManager.svelte.ts';
 	import { setRealtimeConnectionManager } from '#lib/realtime/realtimeConnectionContext.ts';
 	import { cn } from '#lib/utils/cn.ts';
@@ -34,6 +35,11 @@
 
 	let { data, children }: LayoutProps = $props();
 	let drawerOpen = $state(false);
+	let menuButton = $state<HTMLButtonElement>();
+	let drawerCloseButton = $state<HTMLButtonElement>();
+	// メニューは lg 未満でだけ出す。開いたまま画面を広げても、後ろの画面を操作できなくしない
+	const desktop = new MediaQuery('(min-width: 64rem)', false);
+	let drawerShown = $derived(drawerOpen && !desktop.current);
 	const realtimeConnectionManager = createPersistentLiveConnectionManager();
 	setRealtimeConnectionManager(realtimeConnectionManager);
 	onDestroy(() => realtimeConnectionManager.closeAll());
@@ -108,8 +114,22 @@
 		return pathname === target || pathname.startsWith(`${target}/`);
 	}
 
-	function closeDrawer() {
+	// 開いたらメニューの中へ、閉じたら開くボタンへフォーカスを移す(キーボードと読み上げで迷わない)
+	async function openDrawer() {
+		drawerOpen = true;
+		await tick();
+		drawerCloseButton?.focus();
+	}
+
+	async function closeDrawer() {
 		drawerOpen = false;
+		// ヘッダーの inert が外れてから戻す(inert のままではフォーカスできない)
+		await tick();
+		menuButton?.focus();
+	}
+
+	function closeDrawerOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape' && drawerShown) void closeDrawer();
 	}
 
 	$effect(() => {
@@ -132,6 +152,8 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
+<svelte:window onkeydown={closeDrawerOnEscape} />
+
 <Toaster richColors position="bottom-right" theme={theme.preference} />
 
 {#if authPage}
@@ -139,14 +161,18 @@
 {:else}
 	<!-- Mobile header -->
 	<header
+		inert={drawerShown}
 		class="sticky top-0 z-40 flex items-center justify-between border-b border-border bg-surface px-4 py-3 [view-transition-name:app-header] lg:hidden"
 	>
 		<span class="text-base font-bold text-default">東大リーグ団体戦</span>
 		<button
 			type="button"
 			class="rounded-control p-1.5 text-muted-emphasis hover:bg-zinc-100"
-			onclick={() => (drawerOpen = true)}
+			bind:this={menuButton}
+			onclick={openDrawer}
 			aria-label="メニューを開く"
+			aria-expanded={drawerOpen}
+			aria-controls="mobile-menu"
 		>
 			<Menu class="h-5 w-5" />
 		</button>
@@ -162,6 +188,7 @@
 	<!-- Mobile slide-out drawer。閉じているあいだは画面の外にあるだけなので、inert で
 	     キーボードや読み上げからも外す -->
 	<aside
+		id="mobile-menu"
 		aria-label="メニュー"
 		inert={!drawerOpen}
 		class={cn(
@@ -174,6 +201,7 @@
 			<button
 				type="button"
 				class="rounded-control p-1.5 text-muted-foreground hover:bg-zinc-100"
+				bind:this={drawerCloseButton}
 				onclick={closeDrawer}
 				aria-label="メニューを閉じる"
 			>
@@ -196,7 +224,8 @@
 				{const Icon = $derived(item.icon)}
 				<a
 					href={item.href}
-					onclick={closeDrawer}
+					onclick={() => (drawerOpen = false)}
+					aria-current={isActive(item.href) ? 'page' : undefined}
 					class={cn(
 						'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-normal transition-colors',
 						isActive(item.href) ? 'bg-zinc-950 text-zinc-50' : 'text-zinc-700 hover:bg-zinc-100'
@@ -212,7 +241,8 @@
 	</aside>
 
 	<!-- Desktop layout -->
-	<div class="flex min-h-screen min-w-0 bg-zinc-50 lg:min-h-screen">
+	<!-- メニューを開いているあいだは、後ろの画面をキーボードや読み上げから外す -->
+	<div inert={drawerShown} class="flex min-h-screen min-w-0 bg-zinc-50 lg:min-h-screen">
 		<!-- Desktop sidebar -->
 		<aside
 			aria-label="サイドバー"
@@ -237,6 +267,7 @@
 					{const Icon = $derived(item.icon)}
 					<a
 						href={item.href}
+						aria-current={isActive(item.href) ? 'page' : undefined}
 						class={cn(
 							'flex items-center gap-3 rounded-element px-3 py-2.5 text-sm font-normal transition-colors',
 							isActive(item.href) ? 'bg-zinc-950 text-zinc-50' : 'text-zinc-700 hover:bg-zinc-100'

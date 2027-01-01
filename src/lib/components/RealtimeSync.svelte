@@ -68,12 +68,57 @@
 		channel = LIVE_BOARD_CHANNEL
 	}: Props = $props();
 
-	const queryFlow = $derived(
-		refresh ? createRealtimeQueryFlow({ refresh, applyUpdate, shouldRefresh, debounceMs }) : null
-	);
+	// 取り直しに失敗したか。失敗したら表示で知らせ、少し待って取り直す(成功するまで)
+	let refreshFailed = $state(false);
+	let retryTimer: ReturnType<typeof setTimeout> | null = null;
 
+	function noteRefreshFailed() {
+		refreshFailed = true;
+		scheduleRetry();
+	}
+
+	// 定期更新のあいだは、次の定期更新が取り直す。それ以外(つながっているとき)だけ予約する
+	function scheduleRetry() {
+		if (polling || retryTimer !== null || sync.is('off')) return;
+		retryTimer = setTimeout(() => {
+			retryTimer = null;
+			void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
+		}, computePollDelay(pollInterval));
+	}
+
+	function cancelRetry() {
+		if (retryTimer !== null) clearTimeout(retryTimer);
+		retryTimer = null;
+	}
+
+	const queryFlow = $derived.by(() => {
+		if (!refresh) return null;
+		const load = refresh;
+		return createRealtimeQueryFlow({
+			refresh: async (options) => {
+				try {
+					const result = await load(options);
+					refreshFailed = false;
+					return result;
+				} catch (err) {
+					noteRefreshFailed();
+					throw err;
+				}
+			},
+			applyUpdate,
+			shouldRefresh,
+			debounceMs
+		});
+	});
+
+	// 失敗しても投げない。投げると定期更新の次の予約まで止まってしまう
 	async function handleUpdate(update: RealtimeUpdate<TTopic>) {
-		await Promise.all([onUpdate?.(update), queryFlow?.(update)]);
+		try {
+			await Promise.all([onUpdate?.(update), queryFlow?.(update)]);
+			if (!refresh) refreshFailed = false;
+		} catch {
+			noteRefreshFailed();
+		}
 	}
 
 	let liveChannel: LiveChannel | null = null;
@@ -98,8 +143,11 @@
 		const scheduleNextPoll = () => {
 			pollTimer = setTimeout(async () => {
 				if (!polling) return;
-				await handleUpdate({ topics: [...topics], source: 'poll', channel });
-				if (polling) scheduleNextPoll();
+				try {
+					await handleUpdate({ topics: [...topics], source: 'poll', channel });
+				} finally {
+					if (polling) scheduleNextPoll();
+				}
 			}, computePollDelay(pollInterval));
 		};
 		scheduleNextPoll();
@@ -111,6 +159,7 @@
 		if (pollTimer !== null) clearTimeout(pollTimer);
 		fallbackTimer = null;
 		pollTimer = null;
+		cancelRetry();
 	}
 
 	// 開いたときは connecting から始める(ページを読んでから購読を始めるまでの更新は届かない)
@@ -137,7 +186,9 @@
 		live: 'ライブ更新',
 		polling: '定期更新中'
 	};
-	let statusLabel = $derived(statusLabels[statusTone]);
+	// 取り直しに失敗しているあいだは、どの状態でもそれを出す(古い表示のままだと分かるように)
+	let showFailure = $derived(refreshFailed && enabled);
+	let statusLabel = $derived(showFailure ? '更新できていません' : statusLabels[statusTone]);
 
 	const statusToneClasses: Record<RealtimeSyncStatus, string> = {
 		off: 'border-border bg-surface text-muted hover:bg-zinc-50',
@@ -226,10 +277,14 @@
 	onclick={() => setAutoUpdateEnabled(!enabled)}
 	class={cn(
 		'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-normal transition-colors',
-		statusToneClasses[statusTone]
+		showFailure
+			? 'border-danger-border bg-danger-bg text-danger hover:bg-danger-soft'
+			: statusToneClasses[statusTone]
 	)}
 >
-	{#if statusTone === 'connecting'}
+	{#if showFailure}
+		<RefreshCw class="size-3.5 shrink-0" aria-hidden="true" />
+	{:else if statusTone === 'connecting'}
 		<LoaderCircle class="size-3.5 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
 	{:else if statusTone === 'polling'}
 		<RefreshCw class="size-3.5 shrink-0" aria-hidden="true" />

@@ -8,7 +8,11 @@ test.describe('page navigation', () => {
 			(tag) => !tag.includes('/teams/')
 		);
 		expect(teamLinks.length).toBeGreaterThan(0);
-		for (const tag of teamLinks) expect(tag).toContain('bg-zinc-950');
+		for (const tag of teamLinks) {
+			expect(tag).toContain('bg-zinc-950');
+			// 読み上げにも今のページだと伝える
+			expect(tag).toContain('aria-current="page"');
+		}
 	});
 
 	const PAGES = ['/', '/ties', '/settings', '/docs'];

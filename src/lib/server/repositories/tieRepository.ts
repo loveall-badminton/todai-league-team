@@ -2,11 +2,11 @@
 // 順位の手動上書きと順位決定戦は groupRankingRepository にある。
 import { isGroupPhase, type GroupCode, type TiePhase } from '#lib/domain/tokyoLeague.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
-import { batchAll } from '#lib/server/db/utils.ts';
+import { batchAll, batchQuery } from '#lib/server/db/utils.ts';
 import { matches, officiatingAssignments, rubbers, teams, ties } from '#lib/server/db/schema.ts';
 import { ensureDefaultSettings } from '#lib/server/services/tokyoLeagueSetupService.ts';
 import { resolveUpdatedLineupDueAt } from '#lib/server/services/tieService.ts';
-import { and, asc, eq, inArray, isNotNull, ne, or } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, ne, or, type SQL } from 'drizzle-orm';
 
 export type Tie = typeof ties.$inferSelect;
 
@@ -39,10 +39,12 @@ export async function deleteTie(tieId: string, options?: { force?: boolean }) {
 
 export async function reorderTies(orderedIds: string[], now: string) {
 	const db = getRequestDb();
-	const existing = await db
-		.select({ id: ties.id, tieCode: ties.tieCode, phase: ties.phase })
-		.from(ties)
-		.where(inArray(ties.id, orderedIds));
+	const existing = await batchQuery(orderedIds, (batch) =>
+		db
+			.select({ id: ties.id, tieCode: ties.tieCode, phase: ties.phase })
+			.from(ties)
+			.where(inArray(ties.id, batch))
+	);
 	const idMap = new Map(existing.map((t) => [t.id, t]));
 
 	// 予選リーグ(group_a/group_b)のみ試合番号を並び順に追従させる。決勝トーナメントの試合番号は固定。
@@ -90,11 +92,19 @@ export async function reorderTies(orderedIds: string[], now: string) {
 }
 
 export async function listTies(phase?: TiePhase): Promise<TieSummary[]> {
+	return readTieSummaries(phase ? eq(ties.phase, phase) : undefined);
+}
+
+/** 対戦 1 件の一覧用の要約。試合が終わるたびに 1 件だけ作り直すので、全対戦は読まない */
+export async function getTieSummary(tieId: string): Promise<TieSummary | null> {
+	return (await readTieSummaries(eq(ties.id, tieId)))[0] ?? null;
+}
+
+async function readTieSummaries(tieFilter: SQL | undefined): Promise<TieSummary[]> {
 	const db = getRequestDb();
 
 	// 対戦・チーム・種目・審判割り当てを 1 回の batch で読む。種目と審判割り当ては対戦の ID を
 	// 並べずに副問い合わせで絞るので、対戦が増えても bind 変数上限(100)で分割せずに済む
-	const tieFilter = phase ? eq(ties.phase, phase) : undefined;
 	const tieIds = db.select({ id: ties.id }).from(ties).where(tieFilter);
 	const [tieRows, teamRows, rubberRows, allAssignments] = await db.batch([
 		db.select().from(ties).where(tieFilter).orderBy(asc(ties.displayOrder), asc(ties.tieCode)),
@@ -102,13 +112,13 @@ export async function listTies(phase?: TiePhase): Promise<TieSummary[]> {
 		db
 			.select({ tieId: rubbers.tieId, winnerSide: rubbers.winnerSide })
 			.from(rubbers)
-			.where(phase ? inArray(rubbers.tieId, tieIds) : undefined),
+			.where(tieFilter ? inArray(rubbers.tieId, tieIds) : undefined),
 		db
 			.select()
 			.from(officiatingAssignments)
 			.where(
 				and(
-					phase ? inArray(officiatingAssignments.tieId, tieIds) : undefined,
+					tieFilter ? inArray(officiatingAssignments.tieId, tieIds) : undefined,
 					eq(officiatingAssignments.role, 'umpire_team')
 				)
 			)
@@ -298,9 +308,14 @@ export async function listTiesForTeam(teamId: string): Promise<Tie[]> {
 export async function listTiesByIds(ids: string[]): Promise<Tie[]> {
 	if (ids.length === 0) return [];
 	const db = getRequestDb();
-	return db
-		.select()
-		.from(ties)
-		.where(inArray(ties.id, ids))
-		.orderBy(asc(ties.displayOrder), asc(ties.tieCode));
+	const rows = await batchQuery(ids, (batch) =>
+		db.select().from(ties).where(inArray(ties.id, batch))
+	);
+	// 分けて読むと順がばらけるので、1 回で読んだときと同じ順に並べ直す
+	// (SQLite の ORDER BY と同じく、文字列はコードポイントの順で比べる)
+	return rows.sort(
+		(a, b) =>
+			a.displayOrder - b.displayOrder ||
+			(a.tieCode < b.tieCode ? -1 : a.tieCode > b.tieCode ? 1 : 0)
+	);
 }

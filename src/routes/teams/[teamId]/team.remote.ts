@@ -18,6 +18,7 @@ import {
 	updatePlayerSchema,
 	updateTeamSchema
 } from './team.schema';
+import { teamsChanged } from '#lib/server/realtime/liveChanges.ts';
 
 export const updateTeam = form(updateTeamSchema, async ({ name, shortName, groupCode, status }) => {
 	const event = getRequestEvent();
@@ -30,6 +31,7 @@ export const updateTeam = form(updateTeamSchema, async ({ name, shortName, group
 		status: status === 'withdrawn' ? 'withdrawn' : 'active',
 		now: new Date().toISOString()
 	});
+	teamsChanged();
 	return { message: 'チームを更新しました' };
 });
 
@@ -57,6 +59,7 @@ export const updatePlayer = form(updatePlayerSchema, async ({ id, name, gender, 
 		status: status === 'inactive' ? 'inactive' : 'active',
 		now: new Date().toISOString()
 	});
+	teamsChanged();
 	return { success: true, message: '選手を更新しました' };
 });
 
@@ -96,10 +99,12 @@ export const deletePlayer = command(v.object({ id: v.string() }), async ({ id })
 	requireAdmin();
 	if (!id) error(400, '選手IDが不正です');
 	await deleteTeamPlayer(id);
+	teamsChanged();
 });
 
 export const deleteTeam = command(async () => {
 	const event = getRequestEvent();
 	requireAdmin();
 	await deleteTeamRepo(event.params.teamId!);
+	teamsChanged();
 });

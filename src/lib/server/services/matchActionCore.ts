@@ -4,7 +4,13 @@ import { isUndoableEventType } from '#lib/domain/undo.ts';
 import { MatchStateSchema, ScoreEventInputSchema } from '#lib/domain/schemas.ts';
 import type { MatchPlayer, MatchState, ScoreEventInput } from '#lib/domain/types.ts';
 import * as v from 'valibot';
-import { matchSidePlayers, matchSnapshots, matches, rubbers } from '#lib/server/db/schema.ts';
+import {
+	matchSidePlayers,
+	matchSnapshots,
+	matches,
+	rubbers,
+	scoreEvents
+} from '#lib/server/db/schema.ts';
 import {
 	buildMatchServiceStateUpsert,
 	buildMatchSnapshotUpsert,
@@ -17,12 +23,11 @@ import {
 } from '#lib/server/repositories/matchStateStore.ts';
 import {
 	getLastEffectiveScoreEvent,
-	getScoreEventByIdempotencyKey,
 	getScoreEventBySeqNo,
 	hasUndoLink
 } from '#lib/server/repositories/scoreEventRepository.ts';
 import { recalculateTieResult } from '#lib/server/services/tieResultService.ts';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
 
 export type ApplyMatchActionParams = {
@@ -54,9 +59,10 @@ async function applyMatchActionWithDbImpl(
 	params: ApplyMatchActionParams
 ): Promise<{ afterState: MatchState; input: ScoreEventInput }> {
 	const { matchId, actorName, actorUserId, now } = params;
-	const duplicate = await getScoreEventByIdempotencyKey(matchId, params.input.idempotencyKey, db);
-	if (duplicate) {
-		const payload = parsePayload(duplicate.payloadJson);
+	// 同じ操作が記録済みか(冪等キー)と、操作に要る状態を 1 回の往復で読む
+	const context = await loadActionContext(db, params);
+	if ('duplicate' in context) {
+		const payload = parsePayload(context.duplicate.payloadJson);
 		if (payload.afterState) {
 			return {
 				afterState: payload.afterState,
@@ -65,8 +71,7 @@ async function applyMatchActionWithDbImpl(
 		}
 		throw new Error('Duplicate request but afterState is missing from stored payload');
 	}
-
-	const { beforeState, players, match } = await loadActionContext(db, params);
+	const { beforeState, players, match } = context;
 	const input = await prepareUndoInput(db, matchId, params.input);
 	const afterState = applyScoreEvent({ state: beforeState, input, players, now });
 	const eventId = crypto.randomUUID();
@@ -137,28 +142,27 @@ type ActionContext = {
 	match: typeof matches.$inferSelect | undefined;
 };
 
-// db.batch() で複数クエリを1つの D1 HTTP リクエストに統合するため、
-// 不足しているデータの組み合わせごとに batch の形を変えている。
+// 冪等キーの確認・スナップショット・選手・試合を 1 つの db.batch(D1 への 1 往復)で読む。
+// 呼び出し元が状態や選手を渡していればそれを使う(読んだ行は使わないが、1 行と数行なので分けない)
 async function loadActionContext(
 	db: RequestDb,
 	params: ApplyMatchActionParams
-): Promise<ActionContext> {
+): Promise<ActionContext | { duplicate: { payloadJson: string } }> {
 	const { matchId } = params;
-	const needsState = !params.beforeState;
-	const needsPlayers = !params.players;
 
 	// db.batch の中では relational query(findFirst)を使わない。行がないと drizzle が
 	// 結果の変換で落ちる(Cannot read properties of undefined)ため、select … limit 1 にする
+	const duplicateQuery = db
+		.select({ payloadJson: scoreEvents.payloadJson })
+		.from(scoreEvents)
+		.where(
+			and(
+				eq(scoreEvents.matchId, matchId),
+				eq(scoreEvents.idempotencyKey, params.input.idempotencyKey)
+			)
+		)
+		.limit(1);
 	const matchQuery = db.select().from(matches).where(eq(matches.id, matchId)).limit(1);
-
-	if (!needsState && !needsPlayers) {
-		return {
-			beforeState: params.beforeState!,
-			players: params.players!,
-			match: (await matchQuery)[0]
-		};
-	}
-
 	const snapshotQuery = db
 		.select({ stateJson: matchSnapshots.stateJson })
 		.from(matchSnapshots)
@@ -170,24 +174,19 @@ async function loadActionContext(
 		.where(eq(matchSidePlayers.matchId, matchId))
 		.orderBy(asc(matchSidePlayers.side), asc(matchSidePlayers.playerOrder));
 
-	if (needsState && needsPlayers) {
-		const [snapshot, rows, match] = await db.batch([snapshotQuery, playersQuery, matchQuery]);
-		return {
-			beforeState: parseSnapshotState(snapshot[0]),
-			players: rows.map(toMatchPlayer),
-			match: match[0]
-		};
-	}
-	if (needsState) {
-		const [snapshot, match] = await db.batch([snapshotQuery, matchQuery]);
-		return {
-			beforeState: parseSnapshotState(snapshot[0]),
-			players: params.players!,
-			match: match[0]
-		};
-	}
-	const [rows, match] = await db.batch([playersQuery, matchQuery]);
-	return { beforeState: params.beforeState!, players: rows.map(toMatchPlayer), match: match[0] };
+	const [duplicate, match, snapshot, rows] = await db.batch([
+		duplicateQuery,
+		matchQuery,
+		snapshotQuery,
+		playersQuery
+	]);
+	// 記録済みなら状態は使わないので、スナップショットを読み解かずに返す
+	if (duplicate[0]) return { duplicate: duplicate[0] };
+	return {
+		beforeState: params.beforeState ?? parseSnapshotState(snapshot[0]),
+		players: params.players ?? rows.map(toMatchPlayer),
+		match: match[0]
+	};
 }
 
 function parseSnapshotState(snapshot: { stateJson: string } | undefined): MatchState {

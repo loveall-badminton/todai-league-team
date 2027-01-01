@@ -47,8 +47,9 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
 
-      - name: Unit tests
-        run: pnpm test
+      # カバレッジの基準(vite.config.ts の thresholds)を下回ると失敗する
+      - name: Unit tests with coverage thresholds
+        run: pnpm test:coverage
 
       - name: Build Storybook
         run: pnpm storybook:build

@@ -4,6 +4,7 @@ const mockGetRequestDb = vi.hoisted(() => vi.fn());
 const mockCalculateAllGroupStandings = vi.hoisted(() => vi.fn());
 const mockListTeams = vi.hoisted(() => vi.fn());
 const mockListTies = vi.hoisted(() => vi.fn());
+const mockGetTieSummary = vi.hoisted(() => vi.fn());
 
 vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: mockGetRequestDb
@@ -15,7 +16,8 @@ vi.mock('#lib/server/services/standingService.ts', () => ({
 
 vi.mock('#lib/server/repositories/tokyoLeagueRepository.ts', () => ({
 	listTeams: mockListTeams,
-	listTies: mockListTies
+	listTies: mockListTies,
+	getTieSummary: mockGetTieSummary
 }));
 
 import {
@@ -264,27 +266,12 @@ describe('livePageService', () => {
 		expect(result.progression).toEqual({ byMatchId: {}, eventsByMatchId: {} });
 	});
 
-	test('getScheduleTieData returns null when tie is not found', async () => {
-		mockListTies.mockResolvedValue([
-			{
-				id: 'tie-other',
-				tieCode: 'A-2',
-				teamAId: 'team-a',
-				teamBId: 'team-b',
-				winnerTeamId: null,
-				scheduledStartAt: null,
-				lineupDueAt: null,
-				teamAName: 'Alpha',
-				teamBName: 'Beta',
-				status: 'scheduled',
-				teamScoreA: 0,
-				teamScoreB: 0,
-				phase: 'group_a',
-				updatedAt: '2026-07-02T00:00:00.000Z'
-			}
-		]);
+	test('getScheduleTieData reads only that tie, and returns null when it is not found', async () => {
+		mockGetTieSummary.mockResolvedValue(null);
 
 		await expect(getScheduleTieData('missing')).resolves.toBeNull();
+		expect(mockGetTieSummary).toHaveBeenCalledWith('missing');
+		expect(mockListTies).not.toHaveBeenCalled();
 	});
 
 	test('getScoreProgressionForTie skips rubber and event rows with null matchIds', async () => {

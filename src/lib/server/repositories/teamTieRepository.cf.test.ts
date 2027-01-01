@@ -44,6 +44,7 @@ import {
 	findTieByCode,
 	getTieWithRubbers,
 	listGroupTies,
+	getTieSummary,
 	listTies,
 	listTiesByIds,
 	listTiesForTeam,
@@ -339,6 +340,10 @@ describe('tieRepository', () => {
 		await createTie({ tieCode: 'SF-1', phase: 'semifinal' });
 
 		expect((await listTies('semifinal')).map((tie) => tie.tieCode)).toEqual(['SF-1']);
+		// 1 件だけ読んでも、一覧と同じ要約になる
+		const [semifinal] = await listTies('semifinal');
+		expect(await getTieSummary(semifinal.id)).toEqual(semifinal);
+		expect(await getTieSummary('missing')).toBeNull();
 		expect((await listTies('group_b')).map((tie) => tie.rubberCount)).toEqual([5]);
 		expect((await listGroupTies('A')).map((tie) => tie.tieCode)).toEqual(['A-1']);
 		expect((await listGroupTies('B')).map((tie) => tie.tieCode)).toEqual(['B-1']);
@@ -415,6 +420,18 @@ describe('tieRepository', () => {
 			cancelled
 		]);
 		expect(await listTiesByIds([])).toEqual([]);
+	});
+
+	// D1 は 1 文に 100 個までしか値を渡せない。ID の一覧がそれを超えても、分けて読む
+	test('reads lists of more than 100 IDs', async () => {
+		const a = await createTeam({ name: 'A', now });
+		const b = await createTeam({ name: 'B', now });
+		const tie = await createTie({ tieCode: 'A-1', teamAId: a, teamBId: b });
+		const many = (id: string) => [...Array.from({ length: 150 }, (_, i) => `missing-${i}`), id];
+
+		expect((await listTiesByIds(many(tie))).map((row) => row.id)).toEqual([tie]);
+		expect(await getTeamNamesByIds(many(a))).toEqual(new Map([[a, 'A']]));
+		expect(await listPlayersByIds(many('missing'))).toEqual([]);
 	});
 
 	test('deletes a tie; force also deletes the matches of its rubbers', async () => {

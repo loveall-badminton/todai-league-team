@@ -25,11 +25,10 @@ export async function listTeams(): Promise<TeamSummary[]> {
 	const rows = await db.select().from(teams).orderBy(asc(teams.displayOrder), asc(teams.name));
 	if (!rows.length) return [];
 
-	const teamIds = rows.map((t) => t.id);
+	// 全チームの分なので絞らずに数える(ID を並べると、チームが 100 を超えたときに D1 の上限に当たる)
 	const counts = await db
 		.select({ teamId: teamPlayers.teamId, value: count() })
 		.from(teamPlayers)
-		.where(inArray(teamPlayers.teamId, teamIds))
 		.groupBy(teamPlayers.teamId);
 
 	const countByTeamId = new Map(counts.map((c) => [c.teamId, c.value]));
@@ -45,11 +44,18 @@ export async function listTeamsByGroup(groupCode: GroupCode): Promise<TeamSummar
 		.orderBy(asc(teams.displayOrder), asc(teams.name));
 	if (!rows.length) return [];
 
-	const teamIds = rows.map((t) => t.id);
 	const counts = await db
 		.select({ teamId: teamPlayers.teamId, value: count() })
 		.from(teamPlayers)
-		.where(inArray(teamPlayers.teamId, teamIds))
+		.where(
+			inArray(
+				teamPlayers.teamId,
+				db
+					.select({ id: teams.id })
+					.from(teams)
+					.where(and(eq(teams.groupCode, groupCode), eq(teams.status, 'active')))
+			)
+		)
 		.groupBy(teamPlayers.teamId);
 
 	const countByTeamId = new Map(counts.map((c) => [c.teamId, c.value]));
@@ -259,7 +265,9 @@ export async function getTeam(teamId: string): Promise<Team | null> {
 export async function listPlayersByIds(ids: string[]): Promise<TeamPlayer[]> {
 	if (ids.length === 0) return [];
 	const db = getRequestDb();
-	return db.select().from(teamPlayers).where(inArray(teamPlayers.id, ids));
+	return batchQuery(ids, (batch) =>
+		db.select().from(teamPlayers).where(inArray(teamPlayers.id, batch))
+	);
 }
 
 export async function listPlayersForTeam(teamId: string): Promise<TeamPlayer[]> {
@@ -301,9 +309,8 @@ export async function listAllTeamsWithPlayers(): Promise<{ team: Team; players: 
 export async function getTeamNamesByIds(teamIds: string[]): Promise<Map<string, string>> {
 	if (teamIds.length === 0) return new Map();
 	const db = getRequestDb();
-	const rows = await db
-		.select({ id: teams.id, name: teams.name })
-		.from(teams)
-		.where(inArray(teams.id, teamIds));
+	const rows = await batchQuery(teamIds, (batch) =>
+		db.select({ id: teams.id, name: teams.name }).from(teams).where(inArray(teams.id, batch))
+	);
 	return new Map(rows.map((team) => [team.id, team.name]));
 }

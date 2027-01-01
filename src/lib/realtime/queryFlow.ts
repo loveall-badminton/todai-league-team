@@ -91,7 +91,8 @@ export function createRealtimeQueryFlow<TTopic extends LiveTopic = LiveTopic>(
 		cancelDebounce();
 		debounceTimer = setTimeout(() => {
 			debounceTimer = null;
-			void refreshOnce(true);
+			// 待つ人がいないので、失敗はここで止める(知らせるのは refresh の側。RealtimeSync が表示する)
+			refreshOnce(true).catch(() => {});
 		}, debounceMs);
 	};
 }

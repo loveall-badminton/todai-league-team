@@ -137,6 +137,21 @@ export function tiebreakerResultSynced(groupCode: GroupCode): void {
 	notifyLiveBoard(['standings', 'score'], { standings: { groupCodes: [groupCode] } });
 }
 
+/**
+ * チームや選手が変わった(名前・略称・リーグ・状態の変更、削除、CSV の取り込み、チームの並び順)。
+ * 名前は日程・順位・対戦の詳細のどこにも出るので、全体に取り直しを促す
+ */
+export function teamsChanged(): void {
+	requestBackup();
+	notifyLiveBoard();
+}
+
+/** 大会の設定や得点ルールが変わった。大会名や何点で勝つかはどの画面にも響く */
+export function settingsChanged(): void {
+	requestBackup();
+	notifyLiveBoard();
+}
+
 /** 決勝トーナメントの対戦を作った(準決勝、5位決定戦、決勝・3位決定戦) */
 export function finalsGenerated(): void {
 	requestBackup();
