@@ -13,7 +13,7 @@ export default defineConfig({
 	worker: {
 		name: 'todai-league-backup',
 		entrypoint: 'src/index.ts',
-		compatibilityDate: '2026-06-03',
+		compatibilityDate: '2026-12-31',
 		compatibilityFlags: ['nodejs_compat'],
 		workersDev: true,
 		observability: { logs: { enabled: true } },

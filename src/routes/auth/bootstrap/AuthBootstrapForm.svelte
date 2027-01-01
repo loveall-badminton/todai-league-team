@@ -11,7 +11,7 @@
 		const result = createAdmin.result;
 		if (!result) return;
 		if ('ok' in result) {
-			goto(resolve('auth/login'));
+			await goto(resolve('auth/login'));
 			return;
 		}
 		const msg = result.data?.message;

@@ -337,7 +337,7 @@
 		onConfirm={async (payload) => {
 			await deleteTie({ force: Boolean(payload) });
 			forceDelete = false;
-			goto(resolve('ties'));
+			await goto(resolve('ties'));
 		}}
 		triggerLabel="対戦を削除"
 		triggerVariant="dangerLink"

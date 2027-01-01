@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { cloudflareEnvironment } from '../cloudflare.environments.ts';
+import { readFileSync } from 'node:fs';
+import {
+	COMPATIBILITY_DATE,
+	LOCAL_D1_ID,
+	cloudflareEnvironment
+} from '../cloudflare.environments.ts';
 import {
 	AUTH_SECRET,
 	CI_WORKER_OVERRIDES,
@@ -87,6 +92,18 @@ describe('TARGETS', () => {
 			realtimeWorker: environment.realtimeWorker,
 			databaseName: environment.d1.name
 		});
+	});
+});
+
+// 書き写した値がずれていないか(シードの d1.ts と backup Worker の設定は cloudflare.environments.ts を読まない)
+describe('values copied from cloudflare.environments.ts', () => {
+	test('match the originals', () => {
+		const seed = readFileSync('scripts/d1.ts', 'utf8');
+		expect(seed).toContain(`const LOCAL_D1_ID = '${LOCAL_D1_ID}';`);
+		expect(seed).toContain(`const COMPATIBILITY_DATE = '${COMPATIBILITY_DATE}';`);
+		expect(readFileSync('workers/backup/cloudflare.config.ts', 'utf8')).toContain(
+			`compatibilityDate: '${COMPATIBILITY_DATE}'`
+		);
 	});
 });
 

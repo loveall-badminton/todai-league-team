@@ -14,8 +14,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { cliEnv, findDatabaseId, parseCfJson } from './deploy.mjs';
 
-// cloudflare.environments.ts の LOCAL_D1_ID
+// cloudflare.environments.ts の LOCAL_D1_ID と COMPATIBILITY_DATE
 const LOCAL_D1_ID = '00000000-0000-4000-8000-00000000d1d1';
+const COMPATIBILITY_DATE = '2026-12-31';
 const ROOT = resolve(import.meta.dirname, '..');
 const CF_BIN = join(ROOT, 'node_modules/.bin/cf');
 // 手元からの実行なので、.env の CLOUDFLARE_ACCOUNT_ID を使う。CI はプロンプトを出さないため
@@ -76,7 +77,7 @@ export function openD1(target: D1Target): D1 {
 				config,
 				JSON.stringify({
 					name: 'todai-league-seed',
-					compatibility_date: '2026-06-03',
+					compatibility_date: COMPATIBILITY_DATE,
 					d1_databases: [
 						{ binding: 'DB', database_name: target.databaseName, database_id: databaseId() }
 					]
