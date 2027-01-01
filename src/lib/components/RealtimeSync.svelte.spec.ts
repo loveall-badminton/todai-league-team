@@ -57,6 +57,37 @@ describe('RealtimeSync.svelte', () => {
 		await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
 	});
 
+	// 定期更新のあいだに取り直しが失敗しても、次の定期更新は止まらない。失敗は表示に出す
+	it('keeps polling after a failed refresh and says the page is not updating', async () => {
+		const refresh = vi
+			.fn()
+			.mockRejectedValueOnce(new Error('offline'))
+			.mockResolvedValue(undefined);
+		render(RealtimeSync, { props: { topics: ['score'], refresh, pollInterval: 1000 } });
+
+		await vi.advanceTimersByTimeAsync(2_000);
+		await expect
+			.element(page.getByRole('switch', { name: '更新できていません' }))
+			.toBeInTheDocument();
+		await vi.advanceTimersByTimeAsync(5_000);
+		expect(refresh.mock.calls.length).toBeGreaterThan(1);
+		await expect.element(page.getByRole('switch', { name: '定期更新中' })).toBeInTheDocument();
+	});
+
+	// つながっているときに取り直しが失敗したら、少し待って取り直す
+	it('retries a failed refresh while connected', async () => {
+		const refresh = vi.fn().mockRejectedValueOnce(new Error('500')).mockResolvedValue(undefined);
+		render(RealtimeSync, { props: { topics: ['score'], refresh, pollInterval: 1000 } });
+
+		setChannelStatus('open');
+		await expect
+			.element(page.getByRole('switch', { name: '更新できていません' }))
+			.toBeInTheDocument();
+		await vi.advanceTimersByTimeAsync(3_000);
+		expect(refresh).toHaveBeenCalledTimes(2);
+		await expect.element(page.getByRole('switch', { name: 'ライブ更新' })).toBeInTheDocument();
+	});
+
 	it('stops everything when turned off, and starts connecting again when turned on', async () => {
 		const refresh = vi.fn();
 		render(RealtimeSync, { props: { topics: ['score'], refresh, pollInterval: 1000 } });

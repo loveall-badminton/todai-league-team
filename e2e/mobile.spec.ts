@@ -15,4 +15,16 @@ test.describe('mobile viewport', () => {
 			expect(errors).toHaveLength(0);
 		});
 	}
+
+	test('the menu takes focus when opened and gives it back on Escape', async ({ page }) => {
+		await page.goto('/');
+		const open = page.getByRole('button', { name: 'メニューを開く' });
+		await open.click();
+		await expect(open).toHaveAttribute('aria-expanded', 'true');
+		await expect(page.getByRole('button', { name: 'メニューを閉じる' })).toBeFocused();
+
+		await page.keyboard.press('Escape');
+		await expect(open).toHaveAttribute('aria-expanded', 'false');
+		await expect(open).toBeFocused();
+	});
 });

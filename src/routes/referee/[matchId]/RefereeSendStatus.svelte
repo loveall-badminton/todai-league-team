@@ -9,10 +9,13 @@
 	// 貯まった記録は同じ冪等キーで古い順に送るので、二重には記録されない。
 	let {
 		queue,
+		blocked = false,
 		dropped = null,
 		ondismiss
 	}: {
 		queue: Pick<ScoreQueue, 'items' | 'status' | 'showStatus' | 'retry' | 'discard'>;
+		/** 前の操作の結果がないと次を重ねられず、操作できないでいる(得点の取り消しや試合の開始の送信待ち) */
+		blocked?: boolean;
 		/** 取りやめた記録の知らせ(ほかの端末の記録と食い違った、サーバーに断られた) */
 		dropped?: { count: number; reason: string } | null;
 		ondismiss?: () => void;
@@ -20,6 +23,8 @@
 
 	let count = $derived(queue.items.length);
 	let what = $derived(count === 1 ? queue.items[0].label : `${count} 件`);
+	// 操作できないときは、すぐ終わる送信でも理由を出す(ボタンが黙って押せなくなるのを避ける)
+	let visible = $derived(queue.showStatus || (blocked && count > 0));
 </script>
 
 {#if dropped}
@@ -32,7 +37,7 @@
 	</Notice>
 {/if}
 
-{#if queue.showStatus}
+{#if visible}
 	<div
 		role="status"
 		aria-live="polite"
@@ -63,7 +68,9 @@
 			</div>
 		{:else}
 			<LoaderCircle class="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
-			<span>送信中…（{what}）</span>
+			<span>
+				{blocked ? `送信を待っています（${what}）。送り終わると操作できます` : `送信中…（${what}）`}
+			</span>
 		{/if}
 	</div>
 {/if}

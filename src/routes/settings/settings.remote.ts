@@ -9,6 +9,7 @@ import { emptyToNull } from '#lib/utils/validation.ts';
 import { error } from '@sveltejs/kit';
 import { updateScoringRuleSchema, updateSettingsSchema } from './settings.schema';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
+import { settingsChanged } from '#lib/server/realtime/liveChanges.ts';
 
 export const updateSettings = form(
 	updateSettingsSchema,
@@ -33,6 +34,7 @@ export const updateSettings = form(
 				tournamentDate: emptyToNull(tournamentDate),
 				now: new Date().toISOString()
 			});
+			settingsChanged();
 			return { message: '設定を保存しました。' };
 		} catch (err) {
 			error(400, errorMessage(err, '保存に失敗しました'));
@@ -74,6 +76,7 @@ export const updateScoringRule = form(
 				midGameIntervalPoint,
 				now: new Date().toISOString()
 			});
+			settingsChanged();
 			return { message: '得点ルールを保存しました。' };
 		} catch (err) {
 			error(400, errorMessage(err, '保存に失敗しました'));

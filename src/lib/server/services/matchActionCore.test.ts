@@ -1,18 +1,19 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import type { MatchState, MatchPlayer, ScoreEventInput } from '#lib/domain/types.ts';
 import { createInitialMatchState } from '#lib/domain/scoring.ts';
+import { matches, scoreEvents } from '#lib/server/db/schema.ts';
 
 vi.mock('#lib/server/db/request.ts', () => ({
 	getRequestDb: () => ({})
 }));
 
+// 同じ冪等キーで記録済みの操作(読み込みの batch で score_events から返す行)
 const mockGetScoreEventByIdempotencyKey = vi.hoisted(() => vi.fn());
 const mockGetLastEffectiveScoreEvent = vi.hoisted(() => vi.fn());
 const mockGetScoreEventBySeqNo = vi.hoisted(() => vi.fn());
 const mockHasUndoLink = vi.hoisted(() => vi.fn());
 
 vi.mock('#lib/server/repositories/scoreEventRepository.ts', () => ({
-	getScoreEventByIdempotencyKey: mockGetScoreEventByIdempotencyKey,
 	getLastEffectiveScoreEvent: mockGetLastEffectiveScoreEvent,
 	getScoreEventBySeqNo: mockGetScoreEventBySeqNo,
 	hasUndoLink: mockHasUndoLink
@@ -68,12 +69,27 @@ function buildDb(overrides?: {
 	const stmt = { onConflictDoUpdate: vi.fn(() => ({})) };
 	const insertChain = { values: vi.fn(() => stmt) };
 	const updateChain = { set: vi.fn(() => ({ where: vi.fn(() => ({})) })) };
+	// 読み込みは select … limit 1 / orderBy を db.batch でまとめて送る。どの表を読んだかで返す行を決める
+	const rowsFor = async (table: unknown) => {
+		if (table === scoreEvents) {
+			const stored = await mockGetScoreEventByIdempotencyKey();
+			return stored ? [stored] : [];
+		}
+		if (table === matches) return overrides?.match ? [overrides.match] : [];
+		return [];
+	};
+	const read = (table: unknown) => ({ rows: () => rowsFor(table) });
 	return {
-		batch: vi.fn(async () => [{}, {}, {}]),
-		// 試合は select … limit 1 で読む
+		batch: vi.fn(async (ops: unknown[]) =>
+			Promise.all(
+				ops.map((op) =>
+					op && typeof op === 'object' && 'rows' in op ? (op as ReturnType<typeof read>).rows() : {}
+				)
+			)
+		),
 		select: vi.fn(() => ({
-			from: () => ({
-				where: () => ({ limit: async () => (overrides?.match ? [overrides.match] : []) })
+			from: (table: unknown) => ({
+				where: () => ({ limit: () => read(table), orderBy: () => read(table) })
 			})
 		})),
 		query: {
@@ -156,7 +172,8 @@ describe('applyMatchActionWithDb – undo fallback for rally_won', () => {
 			})
 		});
 
-		const result = await applyMatchActionWithDb(buildDb() as never, {
+		const db = buildDb();
+		const result = await applyMatchActionWithDb(db as never, {
 			matchId: 'match-1',
 			input: {
 				type: 'rally_won',
@@ -171,6 +188,8 @@ describe('applyMatchActionWithDb – undo fallback for rally_won', () => {
 
 		expect(result.afterState.games[0].score).toEqual({ A: 2, B: 1 });
 		expect(mockGetScoreEventByIdempotencyKey).toHaveBeenCalledTimes(1);
+		// 冪等キーの確認と状態の読み込みは 1 往復。記録済みなので書き込みはしない
+		expect(db.batch).toHaveBeenCalledTimes(1);
 	});
 
 	test('rejects duplicate requests when stored payload has no afterState', async () => {

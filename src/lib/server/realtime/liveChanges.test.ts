@@ -140,6 +140,18 @@ describe('tie and league changes', () => {
 	});
 });
 
+// 名前や得点ルールはどの画面にも出るので、全体に取り直しを促す(トピックも範囲も絞らない)
+describe('team and settings changes', () => {
+	test.each([
+		['teamsChanged', liveChanges.teamsChanged],
+		['settingsChanged', liveChanges.settingsChanged]
+	] as const)('%s asks every live page to reload', (_, change) => {
+		change();
+		expect(mocks.notifyLiveBoard).toHaveBeenCalledWith();
+		expect(mocks.requestBackup).toHaveBeenCalled();
+	});
+});
+
 describe('emergency backup', () => {
 	test('is not requested for each point while the match is going on', async () => {
 		await liveChanges.scoreChanged('m1', score('playing'));

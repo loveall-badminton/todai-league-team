@@ -11,6 +11,7 @@ import { redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { createTeamSchema, importTeamsSchema } from './teams.schema';
 import { parseTeamCsv } from './teamCsv';
+import { teamsChanged } from '#lib/server/realtime/liveChanges.ts';
 
 export const importTeams = form(importTeamsSchema, async ({ file }) => {
 	requireAdmin();
@@ -63,6 +64,7 @@ export const importTeams = form(importTeamsSchema, async ({ file }) => {
 	}
 
 	await importTeamsAndPlayers({ newTeams, players, now: new Date().toISOString() });
+	teamsChanged();
 	const addedCount = players.length;
 	const createdTeams = newTeams.map((team) => team.name);
 
@@ -79,10 +81,12 @@ export const create = form(createTeamSchema, async ({ name, shortName, groupCode
 		displayOrder: existing.length,
 		now: new Date().toISOString()
 	});
+	teamsChanged();
 	redirect(303, `/teams/${id}`);
 });
 
 export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ ids }) => {
 	requireAdmin();
 	await reorderTeams(ids, new Date().toISOString());
+	teamsChanged();
 });

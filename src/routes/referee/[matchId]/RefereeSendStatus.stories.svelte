@@ -45,6 +45,18 @@
 
 <Story name="Sending slowly" args={{ queue: queue('sending', ['東大赤門クラブ 得点']) }} />
 
+<!-- 取り消しの送信待ちで、次の操作を重ねられない。すぐ終わる送信でも理由を出す -->
+<Story
+	name="Blocked until sent"
+	args={{
+		queue: { ...queue('sending', ['取り消し']), showStatus: false },
+		blocked: true
+	}}
+	play={async ({ canvas }) => {
+		await expect(canvas.getByText(/送り終わると操作できます/)).toBeVisible();
+	}}
+/>
+
 <Story
 	name="Dropped after a conflict"
 	args={{

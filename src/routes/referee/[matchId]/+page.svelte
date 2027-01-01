@@ -178,6 +178,13 @@
 	let sideBPlayers = $derived(data.players.filter((player) => player.side === 'B'));
 	let sideAName = $derived(data.match.sides.find((side) => side.side === 'A')?.displayName ?? 'A');
 	let sideBName = $derived(data.match.sides.find((side) => side.side === 'B')?.displayName ?? 'B');
+	// 種目(WD1 など)と対戦の名前。コートが決まっていれば添える
+	let matchLabel = $derived(
+		[data.match.roundName, data.match.eventName, data.match.court?.name].filter(Boolean).join(' · ')
+	);
+	let matchTitle = $derived(
+		[data.match.roundName, `${sideAName}–${sideBName}`].filter(Boolean).join(' ')
+	);
 	let savedRefereeName = $derived(data.match.refereeName ?? '');
 	let winnerConfirmed = $derived(!!data.match.winnerConfirmedAt);
 	let hasRefereeName = $derived(!!savedRefereeName.trim());
@@ -239,13 +246,15 @@
 </script>
 
 <svelte:head>
-	<title>スコア入力 | 東大リーグ団体戦</title>
+	<title>{matchTitle} | スコア入力 | 東大リーグ団体戦</title>
 </svelte:head>
 
 <!-- 試合が確定するまでは画面を消さない(スマホを置いてラリーを見ている間に暗くならないように) -->
-<h1 class="sr-only">スコア入力</h1>
+<h1 class="sr-only">スコア入力: {matchTitle}</h1>
 <div class="grid gap-4" data-unsent={queue.items.length} {@attach !isLocked && keepScreenOn}>
 	<!-- Header -->
+	<!-- 複数の端末で採点するとき、どの試合の画面かをここで見分ける -->
+	<p class="text-sm font-bold text-default">{matchLabel}</p>
 	<div class="flex items-center justify-between text-xs text-muted">
 		<span class="text-center">
 			第{matchState.currentGameNo}ゲーム · ゲームカウント {matchState.gamesWon[
@@ -297,7 +306,7 @@
 		/>
 	{/if}
 
-	<RefereeSendStatus {queue} {dropped} ondismiss={() => (dropped = null)} />
+	<RefereeSendStatus {queue} blocked={view.blocked} {dropped} ondismiss={() => (dropped = null)} />
 
 	{#if !isBeforeStart}
 		<!-- Score + tap buttons -->

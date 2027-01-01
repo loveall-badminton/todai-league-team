@@ -1,6 +1,10 @@
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { rubbers, scoreEvents } from '#lib/server/db/schema.ts';
-import { listTeams, listTies } from '#lib/server/repositories/tokyoLeagueRepository.ts';
+import {
+	getTieSummary,
+	listTeams,
+	listTies
+} from '#lib/server/repositories/tokyoLeagueRepository.ts';
 import { calculateAllGroupStandings } from '#lib/server/services/standingService.ts';
 import type { GroupStanding } from '#lib/server/services/standingService.ts';
 import { asc, eq, inArray } from 'drizzle-orm';
@@ -132,8 +136,7 @@ export async function getScheduleData() {
 export type ScheduleData = Awaited<ReturnType<typeof getScheduleData>>;
 
 export async function getScheduleTieData(tieId: string): Promise<ScheduleData[number] | null> {
-	const tiesRaw = await listTies();
-	const tie = tiesRaw.find((row) => row.id === tieId);
+	const tie = await getTieSummary(tieId);
 	return tie ? mapScheduleTie(tie) : null;
 }
 

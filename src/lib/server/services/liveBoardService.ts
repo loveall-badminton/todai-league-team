@@ -85,9 +85,9 @@ async function attachTeamNames<T extends { teamAId: string | null; teamBId: stri
 	const teamIds = [
 		...new Set(rows.flatMap((t) => [t.teamAId, t.teamBId]).filter((id): id is string => !!id))
 	];
-	const teamRows = teamIds.length
-		? await db.select().from(teams).where(inArray(teams.id, teamIds))
-		: [];
+	const teamRows = await batchQuery(teamIds, (batch) =>
+		db.select().from(teams).where(inArray(teams.id, batch))
+	);
 	const teamNameById = new Map(teamRows.map((team) => [team.id, team.name]));
 	return rows.map((row) => ({
 		...row,
