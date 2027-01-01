@@ -3,10 +3,11 @@ import { now as nowIso } from '#lib/utils/now.ts';
 import { asc, eq } from 'drizzle-orm';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { batchAll } from '#lib/server/db/utils.ts';
+import { expectStatus } from '#lib/server/db/statusGuard.ts';
 import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 import { matchSnapshots, matches, rubbers, ties } from '#lib/server/db/schema.ts';
 import { MatchStateSchema } from '#lib/domain/schemas.ts';
-import { rubberMachine } from '#lib/domain/matchStatus.ts';
+import { matchMachine, rubberMachine } from '#lib/domain/matchStatus.ts';
 import { calculateTieResult, tieMachine } from '#lib/domain/tieProgress.ts';
 import { applyMatchCancellation } from '#lib/domain/scoring.ts';
 import * as v from 'valibot';
@@ -19,9 +20,7 @@ export async function cutoffTie(tieId: string, now = nowIso()) {
 	tieMachine.transition(
 		tie.status,
 		'cutoff',
-		tie.status === 'confirmed'
-			? '確定済みの対戦は打ち切りできません'
-			: '始まっている対戦だけ打ち切りできます'
+		tie.status === 'confirmed' ? '確定済みの対戦は打ち切りできません' : undefined
 	);
 
 	const rubberRows = await db
@@ -41,7 +40,8 @@ export async function cutoffTie(tieId: string, now = nowIso()) {
 		throw new Error('打ち切りできる残りの種目がありません');
 	}
 
-	const ops: Parameters<typeof db.batch>[0][number][] = [];
+	// 読んだあとに対抗戦の状態が変わっていたら断る(種目ごとの確かめは下で入れる)
+	const ops: Parameters<typeof db.batch>[0][number][] = [expectStatus(db, ties, tieId, tie.status)];
 	const affectedMatchIds: string[] = [];
 	for (const rubber of remainingRubbers) {
 		if (rubber.matchId) {
@@ -52,10 +52,11 @@ export async function cutoffTie(tieId: string, now = nowIso()) {
 		}
 
 		ops.push(
+			expectStatus(db, rubbers, rubber.id, rubber.status),
 			db
 				.update(rubbers)
 				.set({
-					status: 'cancelled',
+					status: rubberMachine.transition(rubber.status, 'cancel'),
 					winnerSide: null,
 					updatedAt: now
 				})
@@ -74,7 +75,7 @@ export async function cancelMatchRubber(matchId: string, now = nowIso()) {
 	const db = getRequestDb();
 	const { ops, tieId } = await buildCancelMatchRubberOps(db, matchId, now);
 
-	await db.batch(ops);
+	await batchAll(db, ops);
 	await recalculateTieResult(tieId, now);
 }
 
@@ -88,24 +89,26 @@ async function buildCancelMatchRubberOps(db: RequestDb, matchId: string, now: st
 
 	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, match.rubberId) });
 	if (!rubber) throw new Error('種目が見つかりません');
-	rubberMachine.transition(rubber.status, 'cancel', 'すでに終了している種目は打ち切りできません');
-	let nextSeqNo = 0;
-	let stateJson = '{}';
+	const cancelledRubber = rubberMachine.transition(rubber.status, 'cancel');
+	// 試合の状態も表で決める。スナップショットがなければ、まだ始まっていない試合
+	const cancelledState = snapshot
+		? applyMatchCancellation(v.parse(MatchStateSchema, JSON.parse(snapshot.stateJson)), now)
+		: null;
+	const cancelledMatch = cancelledState?.status ?? matchMachine.transition('scheduled', 'cancel');
+	const nextSeqNo = cancelledState?.lastSeqNo ?? 0;
+	const stateJson = cancelledState ? JSON.stringify(cancelledState) : '{}';
 
-	if (snapshot) {
-		const state = applyMatchCancellation(
-			v.parse(MatchStateSchema, JSON.parse(snapshot.stateJson)),
-			now
-		);
-		nextSeqNo = state.lastSeqNo;
-		stateJson = JSON.stringify(state);
-	}
-
-	const ops: ReturnType<typeof db.batch>[0] = [
-		db.update(matches).set({ status: 'cancelled', updatedAt: now }).where(eq(matches.id, matchId)),
+	// 読んだあとに得点や打ち切りが入っていたら断る
+	const ops: Parameters<typeof db.batch>[0][number][] = [
+		expectStatus(db, matches, matchId, match.status),
+		expectStatus(db, rubbers, rubber.id, rubber.status),
+		db
+			.update(matches)
+			.set({ status: cancelledMatch, updatedAt: now })
+			.where(eq(matches.id, matchId)),
 		db
 			.update(rubbers)
-			.set({ status: 'cancelled', updatedAt: now })
+			.set({ status: cancelledRubber, updatedAt: now })
 			.where(eq(rubbers.id, match.rubberId))
 	];
 

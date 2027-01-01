@@ -42,6 +42,10 @@ export type StatesAccepting<T, Ev extends string> = {
 	[K in StateOf<T>]: Ev extends keyof T[K] ? K : never;
 }[StateOf<T>];
 
+/** 機械の状態とイベント(`StateOfMachine<typeof tieMachine>` のように、機械から型を取り出す) */
+export type StateOfMachine<M> = M extends Machine<infer T> ? StateOf<T> : never;
+export type EventOfMachine<M> = M extends Machine<infer T> ? EventOf<T> : never;
+
 /** 今の状態では受け付けないイベントが来た、または計算した行き先が表にない */
 export class TransitionError extends Error {
 	constructor(
@@ -56,8 +60,19 @@ export class TransitionError extends Error {
 	}
 }
 
+/** 表の外で決めること */
+export interface MachineOptions<T> {
+	/**
+	 * 受け付けないイベントが来たときに、画面に出す言葉(イベントごと)。同じ操作の文言を 1 か所にまとめる。
+	 * 呼び出しで message を渡せば、そちらが優先される
+	 */
+	refusals?: { readonly [Ev in EventOf<T>]?: string };
+}
+
 export interface Machine<T extends MachineTable<T>> {
 	readonly name: string;
+	/** 表のすべての状態 */
+	readonly states: readonly StateOf<T>[];
 	/** 行き先の候補。受け付けないなら空 */
 	targets<K extends StateOf<T>, Ev extends EventsAt<T, K>>(
 		state: K,
@@ -75,7 +90,20 @@ export interface Machine<T extends MachineTable<T>> {
 	): state is Extract<K, StatesAccepting<T, Ev>>;
 	/** その状態で受け付けるイベント */
 	events<K extends StateOf<T>>(state: K): EventsAt<T, K>[];
-	/** 行き先を返す。受け付けないなら TransitionError(message は画面にそのまま出る) */
+	/**
+	 * 受け付けるか確かめる。受け付けないなら TransitionError。
+	 * 行き先が計算で決まるイベントを、計算する前に断るときに使う
+	 * (型を絞る asserts にはしない。呼ぶたびに機械の型を書き添えることになるので。絞るなら can() を使う)
+	 */
+	ensure<K extends StateOf<T>, Ev extends EventsAt<T, K>>(
+		state: K,
+		event: Ev,
+		message?: string
+	): void;
+	/**
+	 * 行き先を返す。受け付けないなら TransitionError。
+	 * message(なければ表の refusals、それもなければ決まった文)が画面にそのまま出る
+	 */
 	transition<K extends StateOf<T>, Ev extends EventsAt<T, K>>(
 		state: K,
 		event: Ev,
@@ -99,7 +127,8 @@ export interface Machine<T extends MachineTable<T>> {
  */
 export function defineMachine<const T extends MachineTable<T>>(
 	name: string,
-	transitions: T
+	transitions: T,
+	options: MachineOptions<T> = {}
 ): Machine<T> {
 	type S = StateOf<T>;
 	const table = transitions as unknown as Record<string, Record<string, S | readonly S[]>>;
@@ -108,11 +137,13 @@ export function defineMachine<const T extends MachineTable<T>>(
 		if (to === undefined) return [];
 		return typeof to === 'string' ? [to] : (to as readonly S[]);
 	};
+	const refusals = (options.refusals ?? {}) as Record<string, string | undefined>;
 	const refuse = (state: string, event: string, message?: string, to?: string) =>
 		new TransitionError(
 			message ??
+				// 計算した行き先が表にないのは、操作ではなくプログラムの誤りなので、refusals の言葉は使わない
 				(to === undefined
-					? `${name}: ${state} では ${event} を受け付けません`
+					? (refusals[event] ?? `${name}: ${state} では ${event} を受け付けません`)
 					: `${name}: ${state} から ${event} で ${to} には移れません`),
 			name,
 			state,
@@ -128,10 +159,14 @@ export function defineMachine<const T extends MachineTable<T>>(
 	};
 	const machine = {
 		name,
+		states: Object.keys(table),
 		targets,
 		next,
 		can: (state: string, event: string) => targets(state, event).length > 0,
 		events: (state: string) => Object.keys(table[state] ?? {}),
+		ensure(state: string, event: string, message?: string) {
+			if (targets(state, event).length === 0) throw refuse(state, event, message);
+		},
 		transition(state: string, event: string, message?: string) {
 			const to = next(state, event);
 			if (to === null) throw refuse(state, event, message);

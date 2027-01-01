@@ -4,8 +4,10 @@ import { now as nowIso } from '#lib/utils/now.ts';
 import { rubberMachine } from '#lib/domain/matchStatus.ts';
 import { eq, inArray } from 'drizzle-orm';
 import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
+import { expectStatus } from '#lib/server/db/statusGuard.ts';
 import {
-	createMatchWithPlayers,
+	buildCreateMatchWithPlayersStatements,
 	type CreateMatchWithPlayersInput
 } from '#lib/server/repositories/matchRepository.ts';
 import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
@@ -107,7 +109,7 @@ export async function createMatchFromRubber(rubberId: string, now = nowIso()): P
 	const rubber = await db.query.rubbers.findFirst({ where: eq(rubbers.id, rubberId) });
 	if (!rubber) throw new Error('種目が見つかりません');
 	if (rubber.matchId) return rubber.matchId;
-	rubberMachine.transition(rubber.status, 'prepare', '打ち切った種目の試合は作れません');
+	const scheduled = rubberMachine.transition(rubber.status, 'prepare');
 
 	// db.batch の中の findFirst は、行がないと drizzle が落ちるので select … limit 1 にする
 	const [[tie], submissions, [scoringRule]] = await db.batch([
@@ -130,11 +132,16 @@ export async function createMatchFromRubber(rubberId: string, now = nowIso()): P
 	const input = buildRubberMatchInput({ tie, rubber, scoringRule, resolvePlayers, now });
 
 	await ensureInternalTournament(now);
-	const matchId = await createMatchWithPlayers(input);
-
-	await db
-		.update(rubbers)
-		.set({ matchId, status: 'scheduled', updatedAt: now })
-		.where(eq(rubbers.id, rubber.id));
+	// 試合の作成と種目の書き換えを 1 つの batch にする。同時に 2 回押されたら、あとの方は断る
+	// (試合が 2 つ作られないように)
+	const { matchId, statements } = buildCreateMatchWithPlayersStatements(db, input);
+	await batchAll(db, [
+		expectStatus(db, rubbers, rubber.id, rubber.status),
+		...statements,
+		db
+			.update(rubbers)
+			.set({ matchId, status: scheduled, updatedAt: now })
+			.where(eq(rubbers.id, rubber.id))
+	]);
 	return matchId;
 }

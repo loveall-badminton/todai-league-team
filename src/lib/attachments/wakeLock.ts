@@ -13,7 +13,7 @@ type WakeLockState = 'released' | 'requesting' | 'held' | 'stopped';
 /** lost: ページが隠れるなどして、ブラウザが手放した */
 type WakeLockEvent = 'request' | 'granted' | 'refused' | 'lost' | 'stop';
 
-const wakeLockMachine = defineMachine('wakeLock', {
+export const wakeLockMachine = defineMachine('wakeLock', {
 	released: { request: 'requesting', stop: 'stopped' },
 	requesting: { granted: 'held', refused: 'released', stop: 'stopped' },
 	held: { lost: 'released', stop: 'stopped' },

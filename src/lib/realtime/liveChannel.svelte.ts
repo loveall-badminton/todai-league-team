@@ -26,7 +26,7 @@ type ChannelState = LiveChannelStatus | 'stopped';
  */
 type ChannelEvent = 'connect' | 'opened' | 'lost' | 'stale' | 'reconnect' | 'stop';
 
-const liveChannelMachine = defineMachine('liveChannel', {
+export const liveChannelMachine = defineMachine('liveChannel', {
 	closed: {
 		connect: 'connecting',
 		reconnect: 'connecting',

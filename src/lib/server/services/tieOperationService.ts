@@ -5,6 +5,7 @@ import { now as nowIso } from '#lib/utils/now.ts';
 import { eq, inArray } from 'drizzle-orm';
 import { getRequestDb } from '#lib/server/db/request.ts';
 import { batchAll } from '#lib/server/db/utils.ts';
+import { expectStatus } from '#lib/server/db/statusGuard.ts';
 import { buildCreateMatchWithPlayersStatements } from '#lib/server/repositories/matchRepository.ts';
 import { lineupSubmissions, matches, rubbers, scoringRules, ties } from '#lib/server/db/schema.ts';
 import { lineupMachine } from '#lib/domain/lineupStatus.ts';
@@ -30,10 +31,13 @@ export async function startTie(tieId: string, options: { now?: string } = {}) {
 		submissions.length >= 2 &&
 		submissions.every((submission) => ['locked', 'revealed'].includes(submission.status));
 	if (!ready) throw new Error('両チームのオーダー承認が必要です');
-	tieMachine.transition(tie.status, 'start', 'オーダーが揃った、開始前の対戦だけ開始できます');
+	const playing = tieMachine.transition(tie.status, 'start');
 
 	const allRubbers = await db.select().from(rubbers).where(eq(rubbers.tieId, tieId));
-	const statements: Parameters<typeof db.batch>[0][number][] = [];
+	// 同時に 2 回押されたら、あとの方は断る(試合が 2 つずつ作られないように)
+	const statements: Parameters<typeof db.batch>[0][number][] = [
+		expectStatus(db, ties, tieId, tie.status)
+	];
 	await ensureInternalTournament(now);
 
 	if (!tie.lineupsRevealedAt) {
@@ -49,8 +53,24 @@ export async function startTie(tieId: string, options: { now?: string } = {}) {
 	const scoringRuleById = new Map(scoringRuleRows.map((rule) => [rule.id, rule]));
 
 	for (const rubber of allRubbers) {
-		if (rubber.matchId) continue;
-		rubberMachine.transition(rubber.status, 'prepare', '打ち切った種目があるため開始できません');
+		if (rubber.matchId) {
+			// 先に試合を作ってあった種目は、まだ準備前の状態なら準備済みにするだけ
+			const prepared = rubberMachine.next(rubber.status, 'prepare');
+			if (prepared) {
+				statements.push(
+					db
+						.update(rubbers)
+						.set({ status: prepared, updatedAt: now })
+						.where(eq(rubbers.id, rubber.id))
+				);
+			}
+			continue;
+		}
+		const scheduled = rubberMachine.transition(
+			rubber.status,
+			'prepare',
+			'打ち切った種目があるため開始できません'
+		);
 		const scoringRule = scoringRuleById.get(rubber.scoringRuleId);
 		if (!scoringRule) throw new Error('Scoring rule not found');
 
@@ -60,7 +80,7 @@ export async function startTie(tieId: string, options: { now?: string } = {}) {
 		statements.push(
 			db
 				.update(rubbers)
-				.set({ matchId: prepared.matchId, status: 'scheduled', updatedAt: now })
+				.set({ matchId: prepared.matchId, status: scheduled, updatedAt: now })
 				.where(eq(rubbers.id, rubber.id))
 		);
 	}
@@ -68,9 +88,8 @@ export async function startTie(tieId: string, options: { now?: string } = {}) {
 	statements.push(
 		db
 			.update(ties)
-			.set({ status: 'playing', actualStartAt: tie.actualStartAt ?? now, updatedAt: now })
-			.where(eq(ties.id, tieId)),
-		db.update(rubbers).set({ status: 'scheduled', updatedAt: now }).where(eq(rubbers.tieId, tieId))
+			.set({ status: playing, actualStartAt: tie.actualStartAt ?? now, updatedAt: now })
+			.where(eq(ties.id, tieId))
 	);
 
 	await batchAll(db, statements);
@@ -82,7 +101,7 @@ export async function unstartTie(tieId: string, now = nowIso()) {
 	const db = getRequestDb();
 	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
 	if (!tie) throw new Error('対戦が見つかりません');
-	tieMachine.transition(tie.status, 'unstart', '開始済みの対戦のみ取り消せます');
+	const lineupSubmitted = tieMachine.transition(tie.status, 'unstart');
 
 	const [rubberRows, submissions] = await db.batch([
 		db.select().from(rubbers).where(eq(rubbers.tieId, tieId)),
@@ -92,24 +111,36 @@ export async function unstartTie(tieId: string, now = nowIso()) {
 		throw new Error('スコアが入力された種目があるため開始を取り消せません');
 	}
 
-	const statements: Parameters<typeof db.batch>[0][number][] = [];
+	// 読んだあとに得点が入っていたら断る(種目の状態も読んだときのままか確かめる)
+	const statements: Parameters<typeof db.batch>[0][number][] = [
+		expectStatus(db, ties, tieId, tie.status),
+		...rubberRows.map((rubber) => expectStatus(db, rubbers, rubber.id, rubber.status))
+	];
 
 	for (const rubber of rubberRows) {
 		if (rubber.matchId) statements.push(db.delete(matches).where(eq(matches.id, rubber.matchId)));
 		statements.push(
 			db
 				.update(rubbers)
-				.set({ matchId: null, status: 'not_ready', winnerSide: null, updatedAt: now })
+				.set({
+					matchId: null,
+					status: rubberMachine.transition(rubber.status, 'unprepare'),
+					winnerSide: null,
+					updatedAt: now
+				})
 				.where(eq(rubbers.id, rubber.id))
 		);
 	}
 
 	for (const submission of submissions) {
-		lineupMachine.transition(submission.status, 'unreveal', '公開済みのオーダーがありません');
 		statements.push(
 			db
 				.update(lineupSubmissions)
-				.set({ status: 'locked', revealedAt: null, updatedAt: now })
+				.set({
+					status: lineupMachine.transition(submission.status, 'unreveal'),
+					revealedAt: null,
+					updatedAt: now
+				})
 				.where(eq(lineupSubmissions.id, submission.id))
 		);
 	}
@@ -118,7 +149,7 @@ export async function unstartTie(tieId: string, now = nowIso()) {
 		db
 			.update(ties)
 			.set({
-				status: 'lineup_submitted',
+				status: lineupSubmitted,
 				lineupsRevealedAt: null,
 				actualStartAt: null,
 				teamScoreA: 0,
@@ -135,6 +166,9 @@ export async function unstartTie(tieId: string, now = nowIso()) {
 export async function confirmTie(tieId: string, now = nowIso()) {
 	const db = getRequestDb();
 	const { status } = await recalculateTieResult(tieId, now);
-	tieMachine.transition(status, 'confirm', '終了した対戦だけ確定できます');
-	await db.update(ties).set({ status: 'confirmed', updatedAt: now }).where(eq(ties.id, tieId));
+	const confirmed = tieMachine.transition(status, 'confirm');
+	await batchAll(db, [
+		expectStatus(db, ties, tieId, status),
+		db.update(ties).set({ status: confirmed, updatedAt: now }).where(eq(ties.id, tieId))
+	]);
 }

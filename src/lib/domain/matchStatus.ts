@@ -53,39 +53,60 @@ const ENDINGS = {
  * 試合の状態の移り変わり。1 点で試合中・インターバル・試合終了のどれになるかのように、
  * 行き先が点数で決まるイベントは候補を並べる(applyScoreEvent が計算した行き先を確かめる)
  */
-export const matchMachine = defineMachine('match', {
-	scheduled: { match_started: 'playing', ...ENDINGS },
-	playing: {
-		rally_won: ['playing', 'interval', 'finished'],
-		let_called: 'playing',
-		correction: 'playing',
-		match_suspended: 'suspended',
-		side_retired: 'retired',
-		undo: UNDO_TARGETS,
-		...ENDINGS
-	},
-	interval: {
-		game_started: 'playing',
-		match_suspended: 'suspended',
-		side_retired: 'retired',
-		undo: UNDO_TARGETS,
-		...ENDINGS
-	},
-	suspended: {
-		// 中断する前の状態に戻る
-		match_resumed: ['playing', 'interval'],
-		correction: 'suspended',
-		side_retired: 'retired',
-		undo: UNDO_TARGETS,
-		...ENDINGS
-	},
-	finished: { match_confirmed: 'confirmed', undo: UNDO_TARGETS },
-	forfeited: { match_confirmed: 'confirmed', undo: UNDO_TARGETS },
-	retired: { match_confirmed: 'confirmed', undo: UNDO_TARGETS },
-	// 承認を解除すると、承認する前の状態に戻る
-	confirmed: { match_unconfirmed: ['finished', 'forfeited', 'retired'] },
-	cancelled: {}
-} satisfies Transitions<MatchStatus, MatchEvent>);
+export const matchMachine = defineMachine(
+	'match',
+	{
+		scheduled: { match_started: 'playing', ...ENDINGS },
+		playing: {
+			rally_won: ['playing', 'interval', 'finished'],
+			let_called: 'playing',
+			correction: 'playing',
+			match_suspended: 'suspended',
+			side_retired: 'retired',
+			undo: UNDO_TARGETS,
+			...ENDINGS
+		},
+		interval: {
+			game_started: 'playing',
+			match_suspended: 'suspended',
+			side_retired: 'retired',
+			undo: UNDO_TARGETS,
+			...ENDINGS
+		},
+		suspended: {
+			// 中断する前の状態に戻る
+			match_resumed: ['playing', 'interval'],
+			correction: 'suspended',
+			side_retired: 'retired',
+			undo: UNDO_TARGETS,
+			...ENDINGS
+		},
+		finished: { match_confirmed: 'confirmed', undo: UNDO_TARGETS },
+		forfeited: { match_confirmed: 'confirmed', undo: UNDO_TARGETS },
+		retired: { match_confirmed: 'confirmed', undo: UNDO_TARGETS },
+		// 承認を解除すると、承認する前の状態に戻る
+		confirmed: { match_unconfirmed: ['finished', 'forfeited', 'retired'] },
+		cancelled: {}
+	} satisfies Transitions<MatchStatus, MatchEvent>,
+	{
+		refusals: {
+			match_started: 'Match can be started only from scheduled',
+			game_started: 'Game can be started only from interval',
+			rally_won: 'Rally can be recorded only while playing',
+			undo: '取り消せる操作がありません',
+			correction: 'スコアを修正できるのは、ゲームの進行中か中断中だけです',
+			let_called: 'Let can be recorded only while playing',
+			match_suspended: 'Match can be suspended only while playing or during interval',
+			match_resumed: 'Match can be resumed only from suspended',
+			side_forfeited: '不戦敗を記録できるのは試合開始前または進行中のみです',
+			side_retired: '棄権を記録できるのは試合進行中のみです',
+			match_confirmed: 'Only terminal matches can be confirmed',
+			match_unconfirmed: 'Only confirmed matches can be unconfirmed',
+			result_entered: '結果を入力できるのは、終わっていない試合だけです',
+			cancel: 'すでに終わっている試合は打ち切りできません'
+		}
+	}
+);
 
 export function isTerminalMatchStatus(status: string): boolean {
 	return (TERMINAL_MATCH_STATUSES as readonly string[]).includes(status);
@@ -141,22 +162,31 @@ export const TERMINAL_RUBBER_STATUSES = [
 export type RubberEvent = 'prepare' | 'unprepare' | 'cancel' | 'matchChanged';
 
 /** 種目の状態の移り変わり。終わった種目は打ち切れない。ready / skipped は今は使っていない */
-export const rubberMachine = defineMachine('rubber', {
-	not_ready: { prepare: 'scheduled', cancel: 'cancelled' },
-	ready: { prepare: 'scheduled', cancel: 'cancelled' },
-	scheduled: {
-		unprepare: 'not_ready',
-		cancel: 'cancelled',
-		// 不戦敗や紙の結果の入力なら、始まらずに終わる
-		matchChanged: ['scheduled', 'playing', 'finished']
-	},
-	playing: { cancel: 'cancelled', matchChanged: ['scheduled', 'playing', 'finished'] },
-	// 取り消しで、試合中や開始前(開始前の不戦敗を取り消したとき)に戻る
-	finished: { matchChanged: ['scheduled', 'playing', 'finished', 'confirmed'] },
-	confirmed: { matchChanged: ['finished', 'confirmed'] },
-	skipped: {},
-	cancelled: {}
-} satisfies Transitions<RubberStatus, RubberEvent>);
+export const rubberMachine = defineMachine(
+	'rubber',
+	{
+		not_ready: { prepare: 'scheduled', cancel: 'cancelled' },
+		ready: { prepare: 'scheduled', cancel: 'cancelled' },
+		scheduled: {
+			unprepare: 'not_ready',
+			cancel: 'cancelled',
+			// 不戦敗や紙の結果の入力なら、始まらずに終わる
+			matchChanged: ['scheduled', 'playing', 'finished']
+		},
+		playing: { cancel: 'cancelled', matchChanged: ['scheduled', 'playing', 'finished'] },
+		// 取り消しで、試合中や開始前(開始前の不戦敗を取り消したとき)に戻る
+		finished: { matchChanged: ['scheduled', 'playing', 'finished', 'confirmed'] },
+		confirmed: { matchChanged: ['finished', 'confirmed'] },
+		skipped: {},
+		cancelled: {}
+	} satisfies Transitions<RubberStatus, RubberEvent>,
+	{
+		refusals: {
+			prepare: '打ち切った種目の試合は作れません',
+			cancel: 'すでに終了している種目は打ち切りできません'
+		}
+	}
+);
 
 export function isTerminalRubberStatus(status: string): boolean {
 	return (TERMINAL_RUBBER_STATUSES as readonly string[]).includes(status);

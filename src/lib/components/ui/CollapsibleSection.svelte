@@ -16,7 +16,7 @@
 	 */
 	type PhaseEvent = 'press' | 'expand' | 'finish' | 'show' | 'hide';
 
-	const collapsibleMachine = defineMachine('collapsible', {
+	export const collapsibleMachine = defineMachine('collapsible', {
 		closed: { press: 'opening', show: 'open', hide: 'closed' },
 		opening: { press: 'opening', expand: 'open', show: 'open', hide: 'closed' },
 		open: { press: 'closing', show: 'open', hide: 'closed' },

@@ -4,6 +4,8 @@ import { RUBBER_DEFINITIONS, type RubberCode } from '#lib/domain/tokyoLeague.ts'
 import { lineupMachine } from '#lib/domain/lineupStatus.ts';
 import { tieMachine } from '#lib/domain/tieProgress.ts';
 import { getRequestDb } from '#lib/server/db/request.ts';
+import { batchAll } from '#lib/server/db/utils.ts';
+import { StatusConflictError, expectStatus } from '#lib/server/db/statusGuard.ts';
 import { lineupItems, lineupSubmissions, teamPlayers, ties } from '#lib/server/db/schema.ts';
 import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
 
@@ -132,13 +134,7 @@ export async function saveLineupDraft(params: {
 			eq(lineupSubmissions.teamId, params.teamId)
 		)
 	});
-	if (existing) {
-		lineupMachine.transition(
-			existing.status,
-			'save',
-			'承認済みまたは公開済みのオーダーは編集できません'
-		);
-	}
+	const draft = existing && lineupMachine.transition(existing.status, 'save');
 
 	const submissionId = existing?.id ?? crypto.randomUUID();
 	if (!existing) {
@@ -151,11 +147,14 @@ export async function saveLineupDraft(params: {
 			createdAt: now,
 			updatedAt: now
 		});
-	} else {
-		await db
-			.update(lineupSubmissions)
-			.set({ status: 'draft', updatedAt: now })
-			.where(eq(lineupSubmissions.id, submissionId));
+	} else if (draft) {
+		await batchAll(db, [
+			expectStatus(db, lineupSubmissions, submissionId, existing.status),
+			db
+				.update(lineupSubmissions)
+				.set({ status: draft, updatedAt: now })
+				.where(eq(lineupSubmissions.id, submissionId))
+		]);
 	}
 
 	await db
@@ -195,11 +194,14 @@ export async function submitLineup(params: { tieId: string; teamId: string; now?
 		now
 	});
 	if (validation.errors.length > 0) throw new Error(validation.errors.join('\n'));
-	lineupMachine.transition(submission.status, 'submit', '承認済みまたは公開済みのオーダーです');
-	await db
-		.update(lineupSubmissions)
-		.set({ status: 'submitted', submittedAt: now, updatedAt: now })
-		.where(eq(lineupSubmissions.id, submission.id));
+	const submitted = lineupMachine.transition(submission.status, 'submit');
+	await batchAll(db, [
+		expectStatus(db, lineupSubmissions, submission.id, submission.status),
+		db
+			.update(lineupSubmissions)
+			.set({ status: submitted, submittedAt: now, updatedAt: now })
+			.where(eq(lineupSubmissions.id, submission.id))
+	]);
 	await updateTieLineupStatus(params.tieId, now);
 	return validation;
 }
@@ -208,11 +210,14 @@ export async function lockLineup(params: { tieId: string; teamId: string; now?: 
 	const db = getRequestDb();
 	const now = params.now ?? nowIso();
 	const submission = await getSubmission(params.tieId, params.teamId);
-	lineupMachine.transition(submission.status, 'lock', '提出済みのオーダーだけ承認できます');
-	await db
-		.update(lineupSubmissions)
-		.set({ status: 'locked', lockedAt: now, updatedAt: now })
-		.where(eq(lineupSubmissions.id, submission.id));
+	const locked = lineupMachine.transition(submission.status, 'lock');
+	await batchAll(db, [
+		expectStatus(db, lineupSubmissions, submission.id, submission.status),
+		db
+			.update(lineupSubmissions)
+			.set({ status: locked, lockedAt: now, updatedAt: now })
+			.where(eq(lineupSubmissions.id, submission.id))
+	]);
 	await updateTieLineupStatus(params.tieId, now);
 }
 
@@ -220,15 +225,14 @@ export async function unlockLineup(params: { tieId: string; teamId: string; now?
 	const db = getRequestDb();
 	const now = params.now ?? nowIso();
 	const submission = await getSubmission(params.tieId, params.teamId);
-	lineupMachine.transition(
-		submission.status,
-		'unlock',
-		'承認済みで、まだ公開していないオーダーだけ承認を解除できます'
-	);
-	await db
-		.update(lineupSubmissions)
-		.set({ status: 'submitted', lockedAt: null, updatedAt: now })
-		.where(eq(lineupSubmissions.id, submission.id));
+	const submitted = lineupMachine.transition(submission.status, 'unlock');
+	await batchAll(db, [
+		expectStatus(db, lineupSubmissions, submission.id, submission.status),
+		db
+			.update(lineupSubmissions)
+			.set({ status: submitted, lockedAt: null, updatedAt: now })
+			.where(eq(lineupSubmissions.id, submission.id))
+	]);
 	await updateTieLineupStatus(params.tieId, now);
 }
 
@@ -243,15 +247,19 @@ export function buildRevealLineupsStatements(
 	for (const s of submissions) {
 		if (s.status === 'draft')
 			throw new Error('下書き状態のオーダーがあります。先に提出してください');
-		lineupMachine.transition(s.status, 'reveal', '両チームのオーダー承認が必要です');
 	}
 	return [
-		...submissions.map((submission) =>
+		...submissions.flatMap((submission) => [
+			expectStatus(db, lineupSubmissions, submission.id, submission.status),
 			db
 				.update(lineupSubmissions)
-				.set({ status: 'revealed', revealedAt: now, updatedAt: now })
+				.set({
+					status: lineupMachine.transition(submission.status, 'reveal'),
+					revealedAt: now,
+					updatedAt: now
+				})
 				.where(eq(lineupSubmissions.id, submission.id))
-		),
+		]),
 		db.update(ties).set({ lineupsRevealedAt: now, updatedAt: now }).where(eq(ties.id, tieId))
 	];
 }
@@ -339,7 +347,12 @@ export async function getLineupItemsForTeam(tieId: string, teamId: string) {
 	return { submission: submission ?? null, items };
 }
 
-async function updateTieLineupStatus(tieId: string, now: string) {
+/**
+ * オーダーの提出状況から、対抗戦の状態(オーダー待ち・揃った)を決め直す。
+ * 両チームが同時に提出すると、先に書いた方の結果で状態が変わっていることがある。
+ * そのときは読み直して決め直す(提出そのものはもう保存されているので、利用者には断らない)
+ */
+async function updateTieLineupStatus(tieId: string, now: string, attempts = 3) {
 	const db = getRequestDb();
 	const submissions = await db
 		.select()
@@ -350,6 +363,14 @@ async function updateTieLineupStatus(tieId: string, now: string) {
 	const tie = await db.query.ties.findFirst({ where: eq(ties.id, tieId) });
 	// 始まったあとの対抗戦の状態は、オーダーでは変えない
 	const status = tie && tieMachine.next(tie.status, ready ? 'lineupsReady' : 'lineupsPending');
-	if (!status) return;
-	await db.update(ties).set({ status, updatedAt: now }).where(eq(ties.id, tieId));
+	if (!tie || !status) return;
+	try {
+		await batchAll(db, [
+			expectStatus(db, ties, tieId, tie.status),
+			db.update(ties).set({ status, updatedAt: now }).where(eq(ties.id, tieId))
+		]);
+	} catch (error) {
+		if (!(error instanceof StatusConflictError) || attempts <= 1) throw error;
+		await updateTieLineupStatus(tieId, now, attempts - 1);
+	}
 }

@@ -15,6 +15,7 @@ import {
 } from './rankingTiebreakerStatus';
 import { officiatingMachine } from './officiatingStatus';
 import type { MatchStatus } from './types';
+import { projectionProblems } from '#lib/stateMachine/check.ts';
 
 describe('lineupMachine', () => {
 	it('lets a team edit only before the organisers approve', () => {
@@ -134,27 +135,19 @@ describe('matchMachine', () => {
 
 	// 種目と順位決定再試合の状態は、試合の状態を写したもの。試合が表のとおりに動けば、写した先も表のとおりに動く
 	it('moves rubbers and ranking tiebreakers only along their own tables', () => {
-		for (const from of statuses) {
-			for (const event of matchMachine.events(from)) {
-				for (const to of matchMachine.targets(from, event)) {
-					const rubberFrom = rubberStatusForMatchStatus(from)!;
-					const rubberTo = rubberStatusForMatchStatus(to)!;
-					const rubberEvent = event === 'cancel' ? 'cancel' : 'matchChanged';
-					expect(
-						rubberMachine.targets(rubberFrom, rubberEvent),
-						`rubber ${rubberFrom} → ${rubberTo} (${event})`
-					).toContain(rubberTo);
-
-					const tbFrom = rankingTiebreakerStatusForMatchStatus(from);
-					const tbTo = rankingTiebreakerStatusForMatchStatus(to);
-					if (tbFrom === null || tbTo === null) continue;
-					expect(
-						rankingTiebreakerMachine.targets(tbFrom, 'matchChanged'),
-						`tiebreaker ${tbFrom} → ${tbTo} (${event})`
-					).toContain(tbTo);
-				}
-			}
-		}
+		expect(
+			projectionProblems(matchMachine, rubberMachine, rubberStatusForMatchStatus, (event) =>
+				event === 'cancel' ? 'cancel' : 'matchChanged'
+			)
+		).toEqual([]);
+		expect(
+			projectionProblems(
+				matchMachine,
+				rankingTiebreakerMachine,
+				rankingTiebreakerStatusForMatchStatus,
+				() => 'matchChanged'
+			)
+		).toEqual([]);
 	});
 });
 
