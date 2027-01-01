@@ -1,6 +1,7 @@
 import * as v from 'valibot';
 import { requireUser } from '#lib/server/auth/access.ts';
 import { clientErrorReportSchema } from '#lib/clientErrors.ts';
+import { readLimitedBody } from '#lib/server/readLimitedBody.ts';
 import type { RequestHandler } from './$types';
 
 /** 報告 1 件の大きさの上限(スキーマの上限の合計より少し大きい) */
@@ -14,8 +15,8 @@ const MAX_BODY_BYTES = 8_000;
 export const POST: RequestHandler = async ({ request }) => {
 	const user = requireUser();
 
-	const text = await request.text();
-	if (text.length > MAX_BODY_BYTES) return new Response(null, { status: 413 });
+	const text = await readLimitedBody(request, MAX_BODY_BYTES);
+	if (text === null) return new Response(null, { status: 413 });
 
 	let json: unknown;
 	try {

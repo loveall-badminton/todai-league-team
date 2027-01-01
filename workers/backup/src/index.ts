@@ -62,12 +62,17 @@ async function resolveTournamentIdForDownload(env: Env): Promise<string | null> 
 
 const app = new Hono<{ Bindings: Env }>();
 
-function timingSafeEqual(a: string, b: string): boolean {
+/**
+ * 秘密の値を、かかる時間から中身も長さも漏らさずに比べる。長さが違っても早く返さず、
+ * 同じ長さどうしを比べてから結果を打ち消す(Cloudflare の例 "Using timingSafeEqual" と同じ形)。
+ */
+function timingSafeEqual(given: string, secret: string): boolean {
 	const encoder = new TextEncoder();
-	const bufA = encoder.encode(a);
-	const bufB = encoder.encode(b);
-	if (bufA.byteLength !== bufB.byteLength) return false;
-	return crypto.subtle.timingSafeEqual(bufA, bufB);
+	const givenBytes = encoder.encode(given);
+	const secretBytes = encoder.encode(secret);
+	return givenBytes.byteLength === secretBytes.byteLength
+		? crypto.subtle.timingSafeEqual(givenBytes, secretBytes)
+		: !crypto.subtle.timingSafeEqual(givenBytes, givenBytes);
 }
 
 // ダウンロード系: ?token=<DOWNLOAD_TOKEN> による簡易認証

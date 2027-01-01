@@ -51,7 +51,7 @@ export function cloudflareEnvironment(mode: string | undefined): CloudflareEnvir
 }
 
 /** 両方の Worker で揃える互換性の設定 */
-export const COMPATIBILITY_DATE = '2026-06-03';
+export const COMPATIBILITY_DATE = '2026-12-31';
 export const COMPATIBILITY_FLAGS = ['nodejs_als', 'nodejs_compat'];
 
 export const OBSERVABILITY = {

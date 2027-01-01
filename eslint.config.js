@@ -90,6 +90,14 @@ export default defineConfig(
 		}
 	},
 	{
+		// Promise は await・return するか、void で捨てると明示するか、waitUntil に渡す。投げっぱなしだと
+		// 失敗に気づけない(Cloudflare の Workers Best Practices)。型の情報が要るので projectService で読む
+		files: ['src/**/*.ts', 'src/**/*.svelte', 'workers/*/src/**/*.ts'],
+		ignores: ['**/*.test.ts', '**/*.spec.ts', '**/*.stories.svelte', 'src/stories/**'],
+		languageOptions: { parserOptions: { projectService: true } },
+		rules: { '@typescript-eslint/no-floating-promises': 'error' }
+	},
+	{
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {}
