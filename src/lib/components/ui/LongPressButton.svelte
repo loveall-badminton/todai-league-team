@@ -11,7 +11,7 @@
 	type PressEvent = 'down' | 'up' | 'cancel' | 'fire';
 
 	// 押しているあいだの 2 本目の指は受け付けない(1 本目の長押しだけを数える)
-	const pressMachine = defineMachine('longPress', {
+	export const pressMachine = defineMachine('longPress', {
 		idle: { down: 'pressing' },
 		pressing: { up: 'idle', cancel: 'idle', fire: 'idle' }
 	} satisfies Transitions<PressState, PressEvent>);

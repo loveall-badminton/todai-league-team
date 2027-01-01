@@ -14,6 +14,7 @@ import {
 	tournaments
 } from '#lib/server/db/schema.ts';
 import { createCfTestDb, type CfTestDb } from '#lib/server/cfTestDb.ts';
+import { StatusConflictError } from '#lib/server/db/statusGuard.ts';
 import { asc, eq } from 'drizzle-orm';
 import { env } from 'cloudflare:workers';
 import { beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -50,7 +51,11 @@ import {
 	ensureRubbersForTie,
 	generateGroupRoundRobinTies
 } from './tieService';
-import { ensureDefaultSettings, resetTournamentEnsured } from './tokyoLeagueSetupService';
+import {
+	ensureDefaultSettings,
+	ensureInternalTournament,
+	resetTournamentEnsured
+} from './tokyoLeagueSetupService';
 
 type RubberInsert = typeof rubbers.$inferInsert;
 
@@ -418,6 +423,31 @@ describe('tieOperationService DB state transitions', () => {
 		expect(rubberRows).toHaveLength(5);
 		expect(rubberRows.every((rubber) => rubber.status === 'scheduled')).toBe(true);
 		expect(rubberRows.every((rubber) => rubber.matchId)).toBe(true);
+	});
+
+	test('startTie pressed twice at once starts the tie once and makes one match per rubber', async () => {
+		await seedTeams();
+		const tieId = await createTieWithRubbers({
+			tieCode: 'T-2',
+			phase: 'group_a',
+			groupCode: 'A',
+			teamAId: 'team-a',
+			teamBId: 'team-b',
+			scoringRuleId: 'GROUP_15',
+			now
+		});
+		await seedApprovedLineups(tieId);
+		// 内部の大会は最初の 1 回だけ作られる。ここで比べたいのは対抗戦の開始なので、先に作っておく
+		await ensureInternalTournament(now);
+
+		const results = await Promise.allSettled([startTie(tieId, { now }), startTie(tieId, { now })]);
+
+		expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+		const [refused] = results.filter((r) => r.status === 'rejected');
+		// 読んだときにはまだ始まっていなかったので、書く直前に食い違いに気づいて断る
+		expect(refused.reason).toBeInstanceOf(StatusConflictError);
+		// データベースにある対抗戦はこの 1 つだけ
+		expect(await cfTestDb.db.select().from(matches)).toHaveLength(5);
 	});
 
 	test('unstartTie reverses startTie back to lineup_submitted before any score is entered', async () => {

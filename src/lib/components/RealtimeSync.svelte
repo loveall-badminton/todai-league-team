@@ -5,7 +5,7 @@
 	export type RealtimeSyncStatus = 'off' | 'connecting' | 'live' | 'polling';
 	type RealtimeSyncEvent = 'enable' | 'disable' | 'open' | 'lose' | 'fallback';
 
-	const realtimeSyncMachine = defineMachine('realtimeSync', {
+	export const realtimeSyncMachine = defineMachine('realtimeSync', {
 		off: { enable: 'connecting' },
 		connecting: { open: 'live', lose: 'connecting', fallback: 'polling', disable: 'off' },
 		live: { open: 'live', lose: 'connecting', disable: 'off' },

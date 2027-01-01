@@ -1,5 +1,6 @@
 import type { BatchItem } from 'drizzle-orm/batch';
 import type { RequestDb } from '#lib/server/repositories/matchStateStore.ts';
+import { StatusConflictError, findFailedGuard } from './statusGuard';
 
 /**
  * Runs multiple queries in batches of values to stay under D1's 100 bind variable limit.
@@ -36,11 +37,19 @@ export function chunkRows<T>(rows: T[], valuesPerRow: number): T[][] {
  * db.batch() の型は非空タプル (readonly [BatchItem, ...BatchItem[]]) を要求するが、
  * .map()/spread で作った配列は T[] としてしか推論されずタプルに一致しない。
  * このヘルパーに型アサーションを一箇所へ集約する。
+ * 状態の書き換えを含む batch は、先頭に expectStatus(statusGuard.ts)を入れて、これで送る。
  */
 export async function batchAll<T extends BatchItem<'sqlite'>>(
 	db: RequestDb,
 	queries: T[]
 ): Promise<void> {
 	if (queries.length === 0) return;
-	await db.batch(queries as [T, ...T[]]);
+	try {
+		await db.batch(queries as [T, ...T[]]);
+	} catch (error) {
+		// expectStatus(statusGuard.ts)が断ったのなら、画面に出せる言葉で知らせる
+		const guard = findFailedGuard(error, queries);
+		if (guard) throw new StatusConflictError(guard.table, guard.id, guard.expected);
+		throw error;
+	}
 }

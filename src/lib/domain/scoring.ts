@@ -19,7 +19,7 @@ import {
 	createInitialSinglesServiceState,
 	otherSide
 } from './service';
-import { matchMachine, type MatchEvent } from './matchStatus';
+import { matchMachine } from './matchStatus';
 
 import { isGameWon, isMatchWon } from './scoringRules';
 import { checkEnteredResult } from './enteredResult';
@@ -84,31 +84,11 @@ export function applyScoreEvent(params: {
 		throw new Error('承認済みの試合は変更できません。運営が承認を解除してください。');
 	}
 	// 今の状態で受け付けるイベントか、計算した行き先が表にあるかを matchMachine で確かめる
-	if (!matchMachine.can(state.status, input.type)) {
-		throw new Error(MATCH_EVENT_REFUSALS[input.type]);
-	}
+	matchMachine.ensure(state.status, input.type);
 	const after = applyEvent(state, input, players);
 	matchMachine.transitionTo(state.status, input.type, after.status);
 	return withSeq(after, now);
 }
-
-/** 今の状態では受け付けないイベントが来たときのメッセージ */
-const MATCH_EVENT_REFUSALS: Record<MatchEvent, string> = {
-	match_started: 'Match can be started only from scheduled',
-	game_started: 'Game can be started only from interval',
-	rally_won: 'Rally can be recorded only while playing',
-	undo: '取り消せる操作がありません',
-	correction: 'スコアを修正できるのは、ゲームの進行中か中断中だけです',
-	let_called: 'Let can be recorded only while playing',
-	match_suspended: 'Match can be suspended only while playing or during interval',
-	match_resumed: 'Match can be resumed only from suspended',
-	side_forfeited: '不戦敗を記録できるのは試合開始前または進行中のみです',
-	side_retired: '棄権を記録できるのは試合進行中のみです',
-	match_confirmed: 'Only terminal matches can be confirmed',
-	match_unconfirmed: 'Only confirmed matches can be unconfirmed',
-	result_entered: '結果を入力できるのは、終わっていない試合だけです',
-	cancel: 'すでに終わっている試合は打ち切りできません'
-};
 
 /**
  * イベント種別ごとの状態遷移。どの状態で受け付けるかは matchMachine が決める(applyScoreEvent)。
@@ -166,7 +146,7 @@ function applyEvent(state: MatchState, input: ScoreEventInput, players: MatchPla
  * 種目打ち切り時のスナップショット更新に使う。
  */
 export function applyMatchCancellation(state: MatchState, now: string): MatchState {
-	const status = matchMachine.transition(state.status, 'cancel', MATCH_EVENT_REFUSALS.cancel);
+	const status = matchMachine.transition(state.status, 'cancel');
 	return withSeq({ ...state, status, service: null }, now);
 }
 

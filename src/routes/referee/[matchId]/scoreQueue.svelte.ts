@@ -43,7 +43,7 @@ export type QueueStatus = 'idle' | 'sending' | 'waiting';
 type QueueEvent = 'send' | 'drain' | 'fail' | 'retry' | 'reset';
 
 /** 送り直しを待っているあいだは送らない。待ちが明けるのは retry(時間・通信の回復・ボタン)だけ */
-const queueMachine = defineMachine('scoreQueue', {
+export const queueMachine = defineMachine('scoreQueue', {
 	idle: { send: 'sending', drain: 'idle', reset: 'idle' },
 	sending: { send: 'sending', drain: 'idle', fail: 'waiting', reset: 'idle' },
 	waiting: { retry: 'idle', reset: 'idle' }
