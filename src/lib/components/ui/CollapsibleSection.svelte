@@ -3,7 +3,7 @@
 ふだんは閉じておく中身。見出しを押すと開く。ブラウザの `<details>` / `<summary>` で、開け閉めは高さを伸び縮みさせて見せる。
 -->
 <script module lang="ts">
-	import { defineMachine } from '#lib/stateMachine/machine.ts';
+	import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 
 	/**
 	 * closed: 閉じている / opening: 中身を描いたが、まだ高さ 0 / open: 開いている /
@@ -16,13 +16,13 @@
 	 */
 	type PhaseEvent = 'press' | 'expand' | 'finish' | 'show' | 'hide';
 
-	const collapsibleMachine = defineMachine<Phase, PhaseEvent>('collapsible', {
+	const collapsibleMachine = defineMachine('collapsible', {
 		closed: { press: 'opening', show: 'open', hide: 'closed' },
 		opening: { press: 'opening', expand: 'open', show: 'open', hide: 'closed' },
 		open: { press: 'closing', show: 'open', hide: 'closed' },
 		// 縮めている途中に押したら、開き直す
 		closing: { press: 'opening', finish: 'closed', show: 'open', hide: 'closed' }
-	});
+	} satisfies Transitions<Phase, PhaseEvent>);
 </script>
 
 <script lang="ts">
@@ -46,14 +46,16 @@
 	let closeTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const phase = new MachineState(collapsibleMachine, 'closed', {
-		onTransition(to, from) {
-			if (from === 'closing') clearTimeout(closeTimer);
-			if (to === 'opening' && from !== 'opening') void expandAfterPaint();
-			if (to === 'closing') {
-				const ms = transitionMs();
-				if (ms === 0) phase.send('finish');
-				// transitionend が来なかったときのため
-				else closeTimer = setTimeout(() => phase.send('finish'), ms + 100);
+		states: {
+			opening: { enter: () => void expandAfterPaint() },
+			closing: {
+				enter() {
+					const ms = transitionMs();
+					if (ms === 0) phase.send('finish');
+					// transitionend が来なかったときのため
+					else closeTimer = setTimeout(() => phase.send('finish'), ms + 100);
+				},
+				exit: () => clearTimeout(closeTimer)
 			}
 		}
 	});

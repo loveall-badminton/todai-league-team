@@ -1,6 +1,6 @@
 import type { LiveTopicPayloadMap } from '#lib/realtime/channels.ts';
 import { errorMessage } from '#lib/utils/errorMessage.ts';
-import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 import { MachineState } from '#lib/stateMachine/machineState.svelte.ts';
 import { PersistedState } from '#lib/utils/persistedState.svelte.ts';
 import { PendingScoresSchema, type PendingAction, type PendingScore } from './pendingScores';
@@ -43,11 +43,11 @@ export type QueueStatus = 'idle' | 'sending' | 'waiting';
 type QueueEvent = 'send' | 'drain' | 'fail' | 'retry' | 'reset';
 
 /** 送り直しを待っているあいだは送らない。待ちが明けるのは retry(時間・通信の回復・ボタン)だけ */
-const queueMachine = defineMachine<QueueStatus, QueueEvent>('scoreQueue', {
+const queueMachine = defineMachine('scoreQueue', {
 	idle: { send: 'sending', drain: 'idle', reset: 'idle' },
 	sending: { send: 'sending', drain: 'idle', fail: 'waiting', reset: 'idle' },
 	waiting: { retry: 'idle', reset: 'idle' }
-});
+} satisfies Transitions<QueueStatus, QueueEvent>);
 
 const DEFAULT_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 15000] as const;
 const DEFAULT_SLOW_AFTER_MS = 1500;

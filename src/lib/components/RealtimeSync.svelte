@@ -1,16 +1,16 @@
 <script module lang="ts">
-	import { defineMachine } from '#lib/stateMachine/machine.ts';
+	import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 
 	/** off: 自動更新を切った / connecting: つなぎに行っている / live: WebSocket で受け取っている / polling: つながらないので定期的に取り直している(5 秒つながらなかったら) */
 	export type RealtimeSyncStatus = 'off' | 'connecting' | 'live' | 'polling';
 	type RealtimeSyncEvent = 'enable' | 'disable' | 'open' | 'lose' | 'fallback';
 
-	const realtimeSyncMachine = defineMachine<RealtimeSyncStatus, RealtimeSyncEvent>('realtimeSync', {
+	const realtimeSyncMachine = defineMachine('realtimeSync', {
 		off: { enable: 'connecting' },
 		connecting: { open: 'live', lose: 'connecting', fallback: 'polling', disable: 'off' },
 		live: { open: 'live', lose: 'connecting', disable: 'off' },
 		polling: { open: 'live', lose: 'polling', disable: 'off' }
-	});
+	} satisfies Transitions<RealtimeSyncStatus, RealtimeSyncEvent>);
 </script>
 
 <script lang="ts" generics="TTopic extends LiveTopic">
@@ -115,14 +115,17 @@
 
 	// 開いたときは connecting から始める(ページを読んでから購読を始めるまでの更新は届かない)
 	const sync = new MachineState(realtimeSyncMachine, 'connecting', {
-		onTransition(to, from) {
-			if (to === 'connecting' && from !== 'connecting') startWaiting();
-			if (to === 'live' || to === 'off') stopWaiting();
-			// つながった時点で一度だけ取り直す。最初の接続までの更新と、
-			// 切れていた・自動更新を切っていたあいだの更新は届いていないかもしれない
-			if (to === 'live' && from !== 'live') {
-				void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
-			}
+		states: {
+			connecting: { enter: startWaiting },
+			live: {
+				enter() {
+					stopWaiting();
+					// つながった時点で一度だけ取り直す。最初の接続までの更新と、
+					// 切れていた・自動更新を切っていたあいだの更新は届いていないかもしれない
+					void handleUpdate({ topics: [...topics], source: 'poll', fresh: true, channel });
+				}
+			},
+			off: { enter: stopWaiting }
 		}
 	});
 	let enabled = $derived(!sync.is('off'));

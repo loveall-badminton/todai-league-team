@@ -1,4 +1,4 @@
-import { defineMachine } from '#lib/stateMachine/machine.ts';
+import { defineMachine, type Transitions } from '#lib/stateMachine/machine.ts';
 import type { MatchStatus, ScoreEventInput } from './types';
 
 /**
@@ -53,7 +53,7 @@ const ENDINGS = {
  * 試合の状態の移り変わり。1 点で試合中・インターバル・試合終了のどれになるかのように、
  * 行き先が点数で決まるイベントは候補を並べる(applyScoreEvent が計算した行き先を確かめる)
  */
-export const matchMachine = defineMachine<MatchStatus, MatchEvent>('match', {
+export const matchMachine = defineMachine('match', {
 	scheduled: { match_started: 'playing', ...ENDINGS },
 	playing: {
 		rally_won: ['playing', 'interval', 'finished'],
@@ -85,7 +85,7 @@ export const matchMachine = defineMachine<MatchStatus, MatchEvent>('match', {
 	// 承認を解除すると、承認する前の状態に戻る
 	confirmed: { match_unconfirmed: ['finished', 'forfeited', 'retired'] },
 	cancelled: {}
-});
+} satisfies Transitions<MatchStatus, MatchEvent>);
 
 export function isTerminalMatchStatus(status: string): boolean {
 	return (TERMINAL_MATCH_STATUSES as readonly string[]).includes(status);
@@ -141,7 +141,7 @@ export const TERMINAL_RUBBER_STATUSES = [
 export type RubberEvent = 'prepare' | 'unprepare' | 'cancel' | 'matchChanged';
 
 /** 種目の状態の移り変わり。終わった種目は打ち切れない。ready / skipped は今は使っていない */
-export const rubberMachine = defineMachine<RubberStatus, RubberEvent>('rubber', {
+export const rubberMachine = defineMachine('rubber', {
 	not_ready: { prepare: 'scheduled', cancel: 'cancelled' },
 	ready: { prepare: 'scheduled', cancel: 'cancelled' },
 	scheduled: {
@@ -156,7 +156,7 @@ export const rubberMachine = defineMachine<RubberStatus, RubberEvent>('rubber', 
 	confirmed: { matchChanged: ['finished', 'confirmed'] },
 	skipped: {},
 	cancelled: {}
-});
+} satisfies Transitions<RubberStatus, RubberEvent>);
 
 export function isTerminalRubberStatus(status: string): boolean {
 	return (TERMINAL_RUBBER_STATUSES as readonly string[]).includes(status);
