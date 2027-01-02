@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { RemoteQueryUpdate } from '$app/server';
 	import AppInput from '#lib/components/ui/AppInput.svelte';
 	import AppCheckbox from '#lib/components/ui/AppCheckbox.svelte';
 	import AppMultipleSelect from '#lib/components/ui/AppMultipleSelect.svelte';
@@ -24,12 +25,15 @@
 		tie,
 		teams = [],
 		id,
+		updates = [],
 		onSaved,
 		children
 	}: {
 		tie: TieFields;
 		teams?: EntityOption[];
 		id: string;
+		/** 保存の応答で一緒に読み直すクエリ(この欄を置いた画面のもの) */
+		updates?: RemoteQueryUpdate[];
 		onSaved?: () => void;
 		children?: Snippet;
 	} = $props();
@@ -51,7 +55,7 @@
 
 <form
 	{...updateTieInstance.enhance(async (form) => {
-		if (await form.submit()) {
+		if (await form.submit().updates(...updates)) {
 			onSaved?.();
 		}
 	})}

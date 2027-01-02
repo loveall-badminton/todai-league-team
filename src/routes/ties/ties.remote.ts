@@ -88,4 +88,6 @@ export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ 
 	requireAdmin();
 	await reorderTies(ids, new Date().toISOString());
 	liveChanges.tieOrderChanged(ids);
+	// 並び替えた一覧をこの応答に載せて返す(画面が読み直す往復を省く)
+	void getTiesData().refresh();
 });

@@ -103,8 +103,8 @@
 
 	async function runGenerate(generate: () => Promise<{ message?: string } | undefined>) {
 		try {
+			// 組み合わせは生成の応答に載って届く(finals.remote.ts)
 			const result = await generate();
-			await finalsData.refresh();
 			if (result?.message) toast.success(result.message);
 		} catch (e) {
 			toast.error(errorMessage(e, '組み合わせの作成に失敗しました'));
@@ -233,6 +233,16 @@
 		orderedTies.filter((t) => t.phase === 'final' || t.phase === 'third_place')
 	)}
 
-	<FinalsTieSection label="準決勝 / 5位決定戦" ties={semis} teams={finalsTeams} />
-	<FinalsTieSection label="決勝 / 3位決定戦" ties={finals} teams={finalsTeams} />
+	<FinalsTieSection
+		label="準決勝 / 5位決定戦"
+		ties={semis}
+		teams={finalsTeams}
+		updates={[finalsData]}
+	/>
+	<FinalsTieSection
+		label="決勝 / 3位決定戦"
+		ties={finals}
+		teams={finalsTeams}
+		updates={[finalsData]}
+	/>
 {/if}

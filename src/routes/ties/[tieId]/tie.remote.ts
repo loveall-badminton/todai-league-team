@@ -1,4 +1,4 @@
-import { command, getRequestEvent, query } from '$app/server';
+import { command, getRequestEvent, query, requested } from '$app/server';
 import { requireAdmin } from '#lib/server/auth/access.ts';
 import * as liveChanges from '#lib/server/realtime/liveChanges.ts';
 import { deleteTie as deleteTieRepo } from '#lib/server/repositories/tokyoLeagueRepository.ts';
@@ -49,6 +49,7 @@ export const confirmTie = command(async () => {
 	const tieId = requireAdminTieId();
 	await confirmTieService(tieId);
 	liveChanges.tieResultChanged(tieId);
+	void getTieAdminPage(tieId).refresh();
 });
 
 export const cutoffTie = command(async () => {
@@ -99,11 +100,13 @@ export const confirmMatch = command(v.object({ matchId: v.string() }), async ({ 
 		error(400, '試合確定には審判名、勝者確認、運営承認の3点が必要です');
 	}
 	await applyLifecycleMatchAction(matchId, 'match_confirmed', admin);
+	await refreshRequestedTieAdminPage();
 });
 
 export const unconfirmMatch = command(v.object({ matchId: v.string() }), async ({ matchId }) => {
 	const admin = requireAdmin();
 	await applyLifecycleMatchAction(matchId, 'match_unconfirmed', admin);
+	await refreshRequestedTieAdminPage();
 });
 
 const PaperResultSchema = v.object({
@@ -157,6 +160,7 @@ export const enterPaperResult = command(
 			updatedAt: now
 		});
 		await liveChanges.scoreChanged(matchId, scorePayload);
+		await refreshRequestedTieAdminPage();
 	}
 );
 
@@ -170,10 +174,20 @@ async function runAdminMutation<T>(action: () => Promise<T>, notify: (tieId: str
 	try {
 		const result = await action();
 		notify(tieId);
+		// 変わった画面のデータをこの応答に載せて返す(画面が読み直す往復を省く)
+		void getTieAdminPage(tieId).refresh();
 		return result;
 	} catch (caught) {
 		error(400, errorMessage(caught, '操作に失敗しました'));
 	}
+}
+
+/**
+ * 試合単位のコマンドは、どの対戦の画面から呼ばれたかを引数に持たない。画面が
+ * `.updates(getTieAdminPage)` で頼んだ対戦の画面データを、この応答に載せて返す
+ */
+async function refreshRequestedTieAdminPage() {
+	await requested(getTieAdminPage, 1).refreshAll();
 }
 
 async function applyLifecycleMatchAction(

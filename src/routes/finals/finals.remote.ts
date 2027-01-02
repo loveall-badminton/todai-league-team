@@ -27,6 +27,7 @@ const fifthPlaceSelectionSchema = v.object({
 	x3TeamBId: v.string()
 });
 
+// 生成のコマンドは、変わった getFinalsData をその応答に載せて返す(画面が読み直す往復を省く)
 export const getFinalsData = query(async () => {
 	requireAdmin();
 	const [allTies, allTeams, standings] = await Promise.all([
@@ -59,6 +60,7 @@ export const generateSemifinals = command(semifinalSelectionSchema, async (selec
 	try {
 		const changed = await generateSemifinalsService(selection, new Date().toISOString());
 		liveChanges.finalsGenerated();
+		void getFinalsData().refresh();
 		return { message: `${changed}件の準決勝を生成しました。` };
 	} catch (err) {
 		error(400, errorMessage(err, '生成に失敗しました'));
@@ -70,6 +72,7 @@ export const generateFifthPlace = command(fifthPlaceSelectionSchema, async (sele
 	try {
 		const changed = await generateFifthPlaceService(selection, new Date().toISOString());
 		liveChanges.finalsGenerated();
+		void getFinalsData().refresh();
 		return { message: `${changed}件の5位決定戦を生成しました。` };
 	} catch (err) {
 		error(400, errorMessage(err, '生成に失敗しました'));
@@ -81,6 +84,7 @@ export const generateFinals = command(async () => {
 	try {
 		const changed = await generateFinalAndThirdPlace(new Date().toISOString());
 		liveChanges.finalsGenerated();
+		void getFinalsData().refresh();
 		return { message: `${changed}件の決勝・3位決定戦を生成しました。` };
 	} catch (err) {
 		error(400, errorMessage(err, '生成に失敗しました'));

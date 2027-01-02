@@ -9,7 +9,7 @@
 	import { rubberStatusLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { RubberRow } from '#lib/types/entities.ts';
 	import { cn } from '#lib/utils/cn.ts';
-	import { confirmMatch, unconfirmMatch } from './tie.remote';
+	import { confirmMatch, getTieAdminPage, unconfirmMatch } from './tie.remote';
 	import { statusTextClass } from '#lib/utils/statusTone.ts';
 	import TiePaperResultDialog from './TiePaperResultDialog.svelte';
 
@@ -23,8 +23,8 @@
 		row: RubberRow;
 		teamAName: string;
 		teamBName: string;
-		/** 結果を変えたあと(対戦画面を取り直す) */
-		onChanged: () => Promise<void>;
+		/** 結果を変えたあと。画面のデータは操作の応答に載って届いている */
+		onChanged: () => void;
 	} = $props();
 </script>
 
@@ -61,8 +61,8 @@
 		{#if row.matchId && row.matchStatus === 'confirmed'}
 			<ConfirmDialog
 				onConfirm={async () => {
-					await unconfirmMatch({ matchId: row.matchId! });
-					await onChanged();
+					await unconfirmMatch({ matchId: row.matchId! }).updates(getTieAdminPage);
+					onChanged();
 				}}
 				triggerLabel="承認解除"
 				triggerVariant="warningSoft"
@@ -76,8 +76,8 @@
 		{:else if row.matchId && isConfirmableMatchStatus(row.matchStatus ?? '') && row.refereeName && row.winnerConfirmedAt && row.winnerConfirmedBySide}
 			<ConfirmDialog
 				onConfirm={async () => {
-					await confirmMatch({ matchId: row.matchId! });
-					await onChanged();
+					await confirmMatch({ matchId: row.matchId! }).updates(getTieAdminPage);
+					onChanged();
 				}}
 				triggerLabel="運営承認"
 				triggerVariant="successSoft"

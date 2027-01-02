@@ -93,11 +93,11 @@
 			allTies = v;
 		},
 		async (ids) => {
+			// 並び替えた一覧は reorder の応答に載って届く(ties.remote.ts)。失敗したら読み直して元の並びに戻す
 			try {
 				await reorder({ ids });
 			} catch (e) {
 				toast.error(errorMessage(e, '並び替えに失敗しました'));
-			} finally {
 				await tiesQuery.refresh();
 			}
 		}
@@ -162,7 +162,13 @@
 	<DragDropProvider {onDragStart} {onDragOver} {onDragEnd}>
 		<div class="space-y-1.5">
 			{#each filteredTies as tie, index (tie.id)}
-				<SortableTieItem {tie} {index} sortable={filter === 'all'} teams={tiesPage.teams} />
+				<SortableTieItem
+					{tie}
+					{index}
+					sortable={filter === 'all'}
+					teams={tiesPage.teams}
+					updates={[tiesQuery]}
+				/>
 			{/each}
 		</div>
 		<DragOverlay dropAnimation={null}>
