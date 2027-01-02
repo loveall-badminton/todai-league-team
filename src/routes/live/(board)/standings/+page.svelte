@@ -6,7 +6,8 @@
 	import { getFreshStandingsPageData, getStandingsPageData } from './standings.remote';
 
 	const standingsQuery = getStandingsPageData();
-	let standings = $derived({ current: standingsQuery.current ?? null });
+	// サーバーで描くときもデータを待ち、最初の HTML に順位表を入れる
+	let standings = $derived({ current: await standingsQuery });
 
 	async function refreshStandings({ fresh }: RefreshOptions) {
 		if (fresh) standingsQuery.set(await getFreshStandingsPageData());

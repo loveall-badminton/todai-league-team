@@ -87,6 +87,7 @@ scripts/                # deploy.mjs (all deploy flows), local.mjs (dev/preview/
 - Use `command` for mutations called from components; use `form` for submissions that redirect or return page data.
 - Every control inside a remote `form` must take its name from the field: `{...myForm.fields.x.as('text')}`, or `name={myForm.fields.x.as('select').name}` for custom components. SvelteKit 3 rejects the whole submission if any control has a hand-written `name`. In e2e, select such controls with `[name^="x/"]` (the name ends in `/<form id>`).
 - Remote `query` functions cannot read `event.url`, `event.params` or `event.route`; pass what they need as arguments.
+- Every page is server-rendered, the live pages included. Await the page's query in the script (`let data = $derived(await myQuery)`), so the first HTML already holds the data and the browser does not fetch it again. Reading only `myQuery.current` renders the loading state on the server. Values kept in the browser (localStorage) load in `onMount`.
 
 ## State machines (`src/lib/stateMachine/`)
 

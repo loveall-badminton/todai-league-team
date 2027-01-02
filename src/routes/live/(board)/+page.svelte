@@ -14,15 +14,17 @@
 	import type { RefreshOptions } from '#lib/realtime/queryFlow.ts';
 
 	const scheduleQuery = getSchedulePageData();
+	// サーバーで描くときもデータを待ち、最初の HTML に進行表を入れる
+	let scheduleData = $derived(await scheduleQuery);
 	let myTeamId = $derived(page.data.authProfile?.teamId ?? null);
 	// 対戦の行。リアルタイムで届いた対戦を updatedAt を版にして重ねる
 	const scheduleTies = new LiveCollection({
-		getServerItems: () => scheduleQuery.current ?? [],
+		getServerItems: () => scheduleData,
 		getId: (tie) => tie.id,
 		getVersion: (tie) => (tie.updatedAt ? Date.parse(tie.updatedAt) || 0 : 0)
 	});
 	let scheduleRows = $derived(scheduleTies.items);
-	let schedule = $derived({ current: scheduleQuery.current ? scheduleRows : null });
+	let schedule = $derived({ current: scheduleRows });
 
 	let playingTies = $derived(scheduleRows.filter((t) => t.status === 'playing'));
 	let playingCount = $derived(playingTies.length);

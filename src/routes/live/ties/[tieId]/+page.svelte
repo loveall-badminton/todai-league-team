@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Skeleton from '#lib/components/ui/Skeleton.svelte';
+	import EmptyState from '#lib/components/ui/EmptyState.svelte';
 	import { onDestroy } from 'svelte';
 	import { page } from '$app/state';
 	import PageHeader from '#lib/components/ui/PageHeader.svelte';
@@ -25,6 +25,7 @@
 	// tieId is always present for this route
 	const tieId = page.params.tieId!;
 
+	// サーバーで描くときもデータを待ち、最初の HTML に種目と点数を入れる
 	const tieDetailQuery = getTieDetail(tieId);
 	let tieDetailData = $derived(await tieDetailQuery);
 
@@ -122,10 +123,8 @@
 <PageHeader title="試合詳細" titleHidden actions={headerActions} />
 
 {#if tieDetailData == null}
-	<div class="space-y-4" role="status" aria-label="読み込み中">
-		<Skeleton shape="block" class="h-28 rounded-container" />
-		<Skeleton shape="block" class="h-48 rounded-container" />
-	</div>
+	<!-- データはサーバーで待ってから描くので、null はこの対戦がないということ -->
+	<EmptyState message="この対戦は見つかりませんでした。" />
 {:else}
 	<LiveTieDetail
 		tie={tieDetailData.tie}
