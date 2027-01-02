@@ -133,10 +133,11 @@
 		liveRubbers.prune();
 	}
 
+	// 操作のコマンドは、変わった画面のデータを応答に載せて返す(tie.remote.ts)ので読み直さない
 	async function run(fn: () => Promise<void>) {
 		try {
 			await fn();
-			await refreshAdminPage();
+			liveRubbers.prune();
 		} catch (err) {
 			toast.error(errorMessage(err, '操作に失敗しました'));
 		}
@@ -267,9 +268,10 @@
 			{tie}
 			id={tie.id}
 			{teams}
+			updates={[tieAdminQuery]}
 			onSaved={() => {
 				editing = false;
-				void refreshAdminPage();
+				liveRubbers.prune();
 			}}
 		>
 			<div class="flex items-center gap-3 pt-1">
@@ -305,7 +307,7 @@
 			{row}
 			teamAName={teamName(tie.teamAId)}
 			teamBName={teamName(tie.teamBId)}
-			onChanged={refreshAdminPage}
+			onChanged={() => liveRubbers.prune()}
 		/>
 	{/snippet}
 

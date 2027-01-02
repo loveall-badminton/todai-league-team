@@ -27,6 +27,7 @@ function parseGroupCode(value: string): 'A' | 'B' {
 	error(404, 'Group not found');
 }
 
+// 変更系は、変わった getGroupRealtimeData をその応答に載せて返す(画面が読み直す往復を省く)
 export const getGroupRealtimeData = query(v.string(), async (groupCodeValue) => {
 	requireAdmin();
 	const groupCode = parseGroupCode(groupCodeValue);
@@ -82,6 +83,7 @@ export const generateRoundRobin = command(async () => {
 		now: new Date().toISOString()
 	});
 	liveChanges.groupTiesGenerated(groupCode);
+	void getGroupRealtimeData(groupCode).refresh();
 	return { message: `${created}件の対戦を生成しました` };
 });
 
@@ -97,6 +99,7 @@ export const setManualRank = form(setManualRankSchema, async ({ teamId, manualRa
 		now: new Date().toISOString()
 	});
 	liveChanges.standingsChanged(groupCode);
+	void getGroupRealtimeData(groupCode).refresh();
 	return { message: '手動順位を保存しました' };
 });
 
@@ -128,6 +131,7 @@ export const createTiebreaker = form(
 			now: new Date().toISOString()
 		});
 		liveChanges.tiebreakerCreated(groupCode);
+		void getGroupRealtimeData(groupCode).refresh();
 		return { message: `順位決定再試合を作成しました: ${result.matchId}` };
 	}
 );
@@ -138,6 +142,7 @@ export const syncTiebreaker = command(v.object({ matchId: v.string() }), async (
 	const groupCode = parseGroupCode(event.params.groupCode!);
 	await syncRankingTiebreakerResult(matchId, new Date().toISOString());
 	liveChanges.tiebreakerResultSynced(groupCode);
+	void getGroupRealtimeData(groupCode).refresh();
 });
 
 export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ ids }) => {
@@ -146,4 +151,5 @@ export const reorder = command(v.object({ ids: v.array(v.string()) }), async ({ 
 	const groupCode = parseGroupCode(event.params.groupCode!);
 	await reorderTies(ids, new Date().toISOString());
 	liveChanges.tieOrderChanged(ids, groupCode);
+	void getGroupRealtimeData(groupCode).refresh();
 });

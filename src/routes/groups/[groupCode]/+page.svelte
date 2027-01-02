@@ -47,11 +47,11 @@
 			allTies = v;
 		},
 		async (ids) => {
+			// 並び替えた一覧は reorder の応答に載って届く(group.remote.ts)。失敗したら読み直して元の並びに戻す
 			try {
 				await reorder({ ids });
 			} catch (e) {
 				toast.error(errorMessage(e, '並び替えに失敗しました'));
-			} finally {
 				await groupPageQuery.refresh();
 			}
 		}
@@ -76,8 +76,8 @@
 
 	async function run(fn: () => Promise<unknown>) {
 		try {
+			// 変わったデータはコマンドの応答に載って届く(group.remote.ts)
 			const result = await fn();
-			await groupPageQuery.refresh();
 			if (result && typeof result === 'object' && 'message' in result) {
 				toast.success(String((result as { message: string }).message));
 			}
@@ -157,7 +157,7 @@
 		<DragDropProvider {onDragStart} {onDragOver} {onDragEnd}>
 			<div class="space-y-2">
 				{#each allTies as tie, index (tie.id)}
-					<SortableTieItem {tie} {index} teams={groupStatic.allTeams} />
+					<SortableTieItem {tie} {index} teams={groupStatic.allTeams} updates={[groupPageQuery]} />
 				{/each}
 			</div>
 			<DragOverlay dropAnimation={null}>

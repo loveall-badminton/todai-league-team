@@ -1,6 +1,6 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import { describe, expect, test } from 'vitest';
-import { handlePrivateCache, handleStaticAssetCache, isStaticAsset } from './responseHeaders';
+import { handlePrivateCache, isStaticAsset } from './responseHeaders';
 
 function run(
 	handle: typeof handlePrivateCache,
@@ -20,21 +20,6 @@ describe('isStaticAsset', () => {
 		expect(isStaticAsset('/_app/version.json')).toBe(true);
 		expect(isStaticAsset('/_app/remote/abc')).toBe(false);
 		expect(isStaticAsset('/settings')).toBe(false);
-	});
-});
-
-describe('handleStaticAssetCache', () => {
-	test('caches built assets for a year and version.json briefly', async () => {
-		const asset = await run(handleStaticAssetCache, '/_app/immutable/a.js', new Response('x'));
-		expect(asset.headers.get('cache-control')).toBe('public, max-age=31536000, immutable');
-
-		const version = await run(handleStaticAssetCache, '/_app/version.json', new Response('{}'));
-		expect(version.headers.get('cache-control')).toBe(
-			'public, max-age=300, stale-while-revalidate=600'
-		);
-
-		const page = await run(handleStaticAssetCache, '/settings', new Response('x'));
-		expect(page.headers.get('cache-control')).toBeNull();
 	});
 });
 

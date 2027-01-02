@@ -8,6 +8,7 @@
 	import AppButton from '#lib/components/ui/AppButton.svelte';
 	import IconMeta from '#lib/components/ui/IconMeta.svelte';
 	import StatusBadge from '#lib/components/StatusBadge.svelte';
+	import type { RemoteQueryUpdate } from '$app/server';
 	import type { TieSummary } from '#lib/server/repositories/tokyoLeagueRepository.ts';
 	import TieEditForm from '#lib/components/TieEditForm.svelte';
 	import type { EntityOption } from '#lib/types/entities.ts';
@@ -17,12 +18,15 @@
 		tie,
 		index,
 		sortable: sortableEnabled = true,
-		teams = []
+		teams = [],
+		updates = []
 	}: {
 		tie: TieSummary;
 		index: number;
 		sortable?: boolean;
 		teams?: EntityOption[];
+		/** 編集の保存で一緒に読み直すクエリ(TieEditForm に渡す) */
+		updates?: RemoteQueryUpdate[];
 	} = $props();
 
 	let open = $state(false);
@@ -128,7 +132,7 @@
 
 		{#if open}
 			<div class="border-t border-zinc-100 px-5 py-4">
-				<TieEditForm {tie} {teams} id={tie.id}>
+				<TieEditForm {tie} {teams} id={tie.id} {updates}>
 					<div class="flex items-center justify-between">
 						<AppButton variant="primary">保存</AppButton>
 						<a

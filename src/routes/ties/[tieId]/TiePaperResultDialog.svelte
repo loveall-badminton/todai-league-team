@@ -6,7 +6,7 @@
 	import { rubberLabel } from '#lib/domain/tokyoLeagueLabels.ts';
 	import type { RubberRow } from '#lib/types/entities.ts';
 	import { errorMessage } from '#lib/utils/errorMessage.ts';
-	import { enterPaperResult } from './tie.remote';
+	import { enterPaperResult, getTieAdminPage } from './tie.remote';
 	import { paperGamesFromRows, type PaperGameRow } from './tiePageHelpers';
 
 	// システムが止まっていた間に紙のスコアシートで終えた試合の、勝敗とゲームスコアを入力する。
@@ -19,8 +19,8 @@
 		row: RubberRow;
 		teamAName: string;
 		teamBName: string;
-		/** 入力できたあと(対戦画面を取り直す) */
-		onEntered: () => Promise<void>;
+		/** 入力できたあと。画面のデータは入力の応答に載って届いている */
+		onEntered: () => void;
 	} = $props();
 
 	const GAME_COUNT = 3;
@@ -49,10 +49,13 @@
 		}
 		submitting = true;
 		try {
-			await enterPaperResult({ matchId: row.matchId!, refereeName, games });
+			// 対戦画面のデータは、入力の応答に載せて返してもらう
+			await enterPaperResult({ matchId: row.matchId!, refereeName, games }).updates(
+				getTieAdminPage
+			);
 			toast.success(`${rubberLabel(row.code)} の結果を入力しました`);
 			open = false;
-			await onEntered();
+			onEntered();
 		} catch (caught) {
 			toast.error(errorMessage(caught, '結果を入力できませんでした'));
 		} finally {
