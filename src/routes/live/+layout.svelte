@@ -111,6 +111,7 @@
 	<nav aria-label="ライブの表示" class="mb-4 flex w-fit gap-0.5 rounded-control bg-zinc-100 p-0.5">
 		<a
 			href={livePath}
+			aria-current={isTabActive(livePath) ? 'page' : undefined}
 			class={cn(
 				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(livePath)
@@ -122,6 +123,7 @@
 		</a>
 		<a
 			href={standingsPath}
+			aria-current={isTabActive(standingsPath) ? 'page' : undefined}
 			class={cn(
 				'rounded-control px-4 py-1.5 text-sm font-normal',
 				isTabActive(standingsPath)
